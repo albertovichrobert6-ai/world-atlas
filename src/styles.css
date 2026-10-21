@@ -58,3 +58,4 @@
 .dock-actions button{flex:0 0 29px;cursor:grab;user-select:none}
 .dock-actions button:active{cursor:grabbing}
 .dock-actions button[data-dragging="true"]{opacity:.45}
+.map .maplibregl-canvas-container{cursor:grab}.map .maplibregl-canvas-container:active{cursor:grabbing}

@@ -41,6 +41,7 @@ export default function App() {
   languageRef.current = data.language
   const [apiReady, setApiReady] = useState(false)
   const [map, setMap] = useState<MapLibreMap | null>(null)
+  const activeMapRef = useRef<MapLibreMap | null>(null)
   const [mapReady, setMapReady] = useState(false)
   const [spaceMode, setSpaceMode] = useState(false)
   const [mapError, setMapError] = useState('')
@@ -71,6 +72,8 @@ export default function App() {
   const searchSequence = useRef(0)
   const editToken = useRef(0)
   const lastCoordsUpdate = useRef(0)
+  const hoveredCountryCode = useRef<string | null>(null)
+  const mapDragActive = useRef(false)
   const mapView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number } | null>(null)
   const t = (ru: string, en: string) => data.language === 'ru' ? ru : en
   const categoryLabel = (value: string) => data.language === 'ru' ? value : ({ 'Хочу переехать':'Move here', 'Рассматриваю':'Considering', 'Отпало':'Not interested', 'Был':'Visited', 'Свои':'Custom' }[value] || value)
@@ -163,6 +166,7 @@ export default function App() {
       minZoom: 0,
       fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheZoomLevels: 4,
     })
+    activeMapRef.current = instance
     let lastMarineDedupeKey = ''
     let inSpace = false
     const updateSpaceMode = () => {
@@ -215,6 +219,17 @@ export default function App() {
       setMapReady(true)
       setMapError('')
       try {
+        void import('./data/country-boundaries.json').then(({default: world}) => {
+          if (activeMapRef.current !== instance || !instance.getStyle() || instance.getSource('atlas-country-hover')) return
+          instance.addSource('atlas-country-hover', { type: 'geojson', data: world as any, promoteId: 'iso_a2' })
+          const firstSymbol = instance.getStyle().layers.find(layer => layer.type === 'symbol')?.id
+          instance.addLayer({ id: 'atlas-country-hit', type: 'fill', source: 'atlas-country-hover', paint: { 'fill-color': '#65d9ac', 'fill-opacity': 0.001 } }, firstSymbol)
+          instance.addLayer({ id: 'atlas-country-hover-fill', type: 'fill', source: 'atlas-country-hover', paint: {
+            'fill-color': '#65d9ac',
+            'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.2, 0],
+            'fill-outline-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#65d9ac', 'rgba(0,0,0,0)'],
+          } }, firstSymbol)
+        }).catch(() => {})
         instance.addSource('atlas-pins', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-pin-dots', type: 'circle', source: 'atlas-pins', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#10151b' } })
         instance.addLayer({ id: 'atlas-pin-labels', type: 'symbol', source: 'atlas-pins', layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#f7f6ef', 'text-halo-color': '#10151b', 'text-halo-width': 1.5 } })
@@ -262,10 +277,25 @@ export default function App() {
     })
     instance.on('mousemove', e => {
       const lon = e.lngLat.lng, lat = e.lngLat.lat
+      const hoverFeature = instance.getLayer('atlas-country-hit') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-country-hit'] })[0] : undefined
+      const nextCountryCode = String(hoverFeature?.properties?.iso_a2 || '') || null
+      if (nextCountryCode !== hoveredCountryCode.current) {
+        if (hoveredCountryCode.current) instance.setFeatureState({ source: 'atlas-country-hover', id: hoveredCountryCode.current }, { hover: false })
+        if (nextCountryCode) instance.setFeatureState({ source: 'atlas-country-hover', id: nextCountryCode }, { hover: true })
+        hoveredCountryCode.current = nextCountryCode
+      }
+      instance.getCanvas().style.cursor = mapDragActive.current ? 'grabbing' : nextCountryCode ? 'pointer' : 'grab'
       if (performance.now() - lastCoordsUpdate.current > 200) {
         lastCoordsUpdate.current = performance.now()
         setCoords({ lon, lat })
       }
+    })
+    instance.on('dragstart', () => { mapDragActive.current = true; instance.getCanvas().style.cursor = 'grabbing' })
+    instance.on('dragend', () => { mapDragActive.current = false; instance.getCanvas().style.cursor = hoveredCountryCode.current ? 'pointer' : 'grab' })
+    instance.on('mouseout', () => {
+      if (hoveredCountryCode.current) instance.setFeatureState({ source: 'atlas-country-hover', id: hoveredCountryCode.current }, { hover: false })
+      hoveredCountryCode.current = null
+      if (!mapDragActive.current) instance.getCanvas().style.cursor = 'grab'
     })
     instance.on('click', e => {
       const cluster = instance.getLayer('atlas-conflict-clusters') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-clusters'] })[0] : undefined
@@ -279,17 +309,20 @@ export default function App() {
       const found = instance.queryRenderedFeatures(e.point, { layers: ['atlas-pin-dots'] })[0]
       if (found?.properties?.id) { save({ selected: String(found.properties.id) }); return }
       const activeLanguage = languageRef.current
+      const countryFeature = instance.getLayer('atlas-country-hit') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-country-hit'] })[0] : undefined
       const clickedLabel = instance.queryRenderedFeatures(e.point).find(feature => feature.layer.type === 'symbol' && (feature.properties?.[`name:${activeLanguage}`] || feature.properties?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || feature.properties?.name))
       const p = clickedLabel?.properties
       const clickedName = String(p?.[`name:${activeLanguage}`] || p?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || p?.name || '')
-      const clickedCountry = countryFromMapProperties(p, activeLanguage, clickedName)
-      const countryLabel = isCountryMapLabel(p, clickedName, activeLanguage)
+      const countryProperties = countryFeature?.properties
+      const polygonCountryName = localizedCountryFromCode(countryProperties?.iso_a2, activeLanguage) || String(countryProperties?.[`name_${activeLanguage}`] || countryProperties?.name_en || countryProperties?.name_ru || '')
+      const clickedCountry = countryFromMapProperties(p, activeLanguage, clickedName) || polygonCountryName
+      const countryLabel = isCountryMapLabel(p, clickedName, activeLanguage) || (!clickedName && Boolean(countryFeature))
       const nameAliases = [p?.['name:en'],p?.name_en,p?.['name:ru'],p?.name_ru,p?.name].filter((name:any) => typeof name === 'string' && name.trim()) as string[]
       void startDraftAt(e.lngLat.lng, e.lngLat.lat, countryLabel ? '' : clickedName, clickedCountry, nameAliases)
     })
     setMap(instance)
     setMapReady(false)
-    return () => { if (instance.loaded()) mapView.current = { center: instance.getCenter().toArray() as [number,number], zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch() }; instance.remove(); setMap(null); setMapReady(false) }
+    return () => { if (instance.loaded()) mapView.current = { center: instance.getCenter().toArray() as [number,number], zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch() }; if (activeMapRef.current === instance) activeMapRef.current = null; instance.remove(); setMap(null); setMapReady(false) }
     // map is recreated only when base style changes
   }, [data.theme])
 
