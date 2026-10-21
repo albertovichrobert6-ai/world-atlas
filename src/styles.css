@@ -49,3 +49,9 @@
 .left-rail button{flex:0 0 32px;width:34px;height:32px}
 .left-rail .rail-divider{flex:0 0 1px;margin:3px 0}
 .left-rail .rail-bottom-controls{gap:3px}
+
+.dock-tabs{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.dock-tabs::-webkit-scrollbar{display:none}
+.dock-tabs button{flex:0 0 auto;cursor:grab;user-select:none}
+.dock-tabs button:active{cursor:grabbing}
+.dock-tabs button[data-dragging="true"]{opacity:.45}
