@@ -1,0 +1,10 @@
+Planet surface maps included in this directory are from the NASA/JPL-Caltech Solar System Simulator texture archive:
+https://space.jpl.nasa.gov/tmaps/
+
+earth.jpg — USGS topography and land/ocean map, distributed by JPL/Caltech/USGS.
+venus.jpg — Magellan radar mosaic, distributed by JPL/Caltech.
+mars.jpg — Viking image mosaic, processed by USGS and distributed by JPL/Caltech/USGS.
+jupiter.jpg — Voyager-derived representative cloud map, distributed by JPL/Caltech.
+neptune.jpg — Representative cloud texture by Don Davis, distributed by JPL/Caltech.
+
+JPL notes that some map areas are enhanced or filled where spacecraft coverage is incomplete; the gas-giant textures are representative and are not scientific data.
