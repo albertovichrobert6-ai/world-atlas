@@ -1,0 +1,35 @@
+{
+  "name": "world-atlas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 127.0.0.1\"",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "vite": "latest",
+    "typescript": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "maplibre-gl": "^6.15.0",
+    "lucide-react": "latest",
+    "zustand": "latest",
+    "recharts": "latest",
+    "express": "^5.1.0",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@types/express": "latest",
+    "@types/pg": "latest",
+    "tsx": "latest",
+    "concurrently": "latest"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

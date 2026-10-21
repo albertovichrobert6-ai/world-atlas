@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/postgresql/
+data/postgresql.log
+data/pgpass.tmp
+.tools/
+.logs/
+npm-debug.log*
