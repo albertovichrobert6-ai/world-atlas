@@ -55,7 +55,10 @@ export default function App() {
   const [placeLookupPending, setPlaceLookupPending] = useState(false)
   const [draft, setDraft] = useState<Partial<Place>>({})
   const [notice, setNotice] = useState('')
-  const [layers, setLayers] = useState({ borders: true, labels: true, currents: true, markers: true, grid: false, conflicts: true })
+  const [layers, setLayers] = useState(() => {
+    try { return { borders: true, labels: true, currents: true, markers: true, grid: false, conflicts: true, ...JSON.parse(localStorage.getItem('world-atlas-map-layers') || '{}') } }
+    catch { return { borders: true, labels: true, currents: true, markers: true, grid: false, conflicts: true } }
+  })
   const [conflicts, setConflicts] = useState<{ updatedAt: string; features: any[]; error?: string }>({ updatedAt: '', features: [] })
   const [conflictsBusy, setConflictsBusy] = useState(false)
   const [eventsLimit, setEventsLimit] = useState(100)
@@ -139,6 +142,7 @@ export default function App() {
       setApiReady(true)
     }).catch(() => setApiReady(true))
   }, [])
+  useEffect(() => { localStorage.setItem('world-atlas-map-layers', JSON.stringify(layers)) }, [layers])
   useEffect(() => {
     void refreshConflicts()
     const timer = window.setInterval(() => void refreshConflicts(), 15 * 60_000)
@@ -178,6 +182,8 @@ export default function App() {
         instance.addSource('atlas-pins', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-pin-dots', type: 'circle', source: 'atlas-pins', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#10151b' } })
         instance.addLayer({ id: 'atlas-pin-labels', type: 'symbol', source: 'atlas-pins', layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#f7f6ef', 'text-halo-color': '#10151b', 'text-halo-width': 1.5 } })
+        instance.addSource('atlas-graticule', { type: 'geojson', data: createGraticule() })
+        instance.addLayer({ id: 'atlas-graticule-lines', type: 'line', source: 'atlas-graticule', paint: { 'line-color': '#71849a', 'line-opacity': 0.28, 'line-width': 0.8, 'line-dasharray': [2, 3] }, layout: { visibility: layers.grid ? 'visible' : 'none' } })
         if (data.theme === 'Политическая') {
           instance.addSource('atlas-conflicts', { type: 'geojson', data: { type: 'FeatureCollection', features: conflicts.features }, cluster: true, clusterMaxZoom: 3, clusterRadius: 42 })
           instance.addLayer({ id: 'atlas-conflict-clusters', type: 'circle', source: 'atlas-conflicts', filter: ['has', 'point_count'], paint: { 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22], 'circle-color': '#e85e66', 'circle-opacity': 0.82, 'circle-stroke-color': '#fff0e9', 'circle-stroke-width': 1.3 } })
@@ -296,6 +302,11 @@ export default function App() {
   useEffect(() => { if (map && mapReady) { try { map.setProjection({ type: data.projection as any }); map.resize() } catch {} } }, [map, mapReady, data.projection])
   useEffect(() => { if (map && mapReady && map.getSource('atlas-pins')) syncPins(map, data.places) }, [map, mapReady, data.places])
   useEffect(() => {
+    if (!map || !mapReady) return
+    for (const id of ['atlas-pin-dots','atlas-pin-labels']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.markers ? 'visible' : 'none')
+    if (map.getLayer('atlas-graticule-lines')) map.setLayoutProperty('atlas-graticule-lines', 'visibility', layers.grid ? 'visible' : 'none')
+  }, [map, mapReady, layers.markers, layers.grid])
+  useEffect(() => {
     if (!map || !mapReady || data.theme !== 'Политическая' || !map.getSource('atlas-conflicts')) return
     ;(map.getSource('atlas-conflicts') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: conflicts.features })
     for (const id of ['atlas-conflict-points', 'atlas-conflict-clusters', 'atlas-conflict-cluster-count']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.conflicts && conflicts.features.length ? 'visible' : 'none')
@@ -308,8 +319,13 @@ export default function App() {
     for (const layer of style?.layers || []) {
       if (layer.id.toLowerCase().includes('boundary') || layer.id.toLowerCase().includes('admin')) map.setLayoutProperty(layer.id, 'visibility', layers.borders ? 'visible' : 'none')
       if (layer.type === 'symbol' && !layer.id.includes('atlas-pin')) map.setLayoutProperty(layer.id, 'visibility', layers.labels ? 'visible' : 'none')
+      if (data.theme === 'Регионы' && layer.type === 'line' && /boundary_(3|4|5|6)|admin_(3|4|5|6)/i.test(layer.id)) {
+        map.setPaintProperty(layer.id, 'line-color', '#557f79')
+        map.setPaintProperty(layer.id, 'line-width', ['interpolate', ['linear'], ['zoom'], 3, 0.7, 7, 1.35, 11, 2])
+        map.setPaintProperty(layer.id, 'line-opacity', 0.78)
+      }
     }
-  }, [map, mapReady, layers])
+  }, [map, mapReady, layers, data.theme])
   useEffect(() => { map?.resize() }, [map, data.dockHeight, data.dockOpen])
   useEffect(() => {
     const sequence = ++searchSequence.current
@@ -689,6 +705,13 @@ function translateTree(node: ReactNode): ReactNode {
   if (!isValidElement<{ children?: ReactNode }>(node) || node.props.children === undefined) return node
   const translated = translateTree(node.props.children)
   return cloneElement(node, { ...node.props, children: translated })
+}
+
+function createGraticule() {
+  const features: any[] = []
+  for (let lon = -180; lon < 180; lon += 15) features.push({ type: 'Feature', properties: { axis: 'longitude' }, geometry: { type: 'LineString', coordinates: [[lon, -75], [lon, 75]] } })
+  for (let lat = -75; lat <= 75; lat += 15) features.push({ type: 'Feature', properties: { axis: 'latitude' }, geometry: { type: 'LineString', coordinates: [[-180, lat], [180, lat]] } })
+  return { type: 'FeatureCollection' as const, features }
 }
 
 function syncPins(map: MapLibreMap, places: Place[]) {
