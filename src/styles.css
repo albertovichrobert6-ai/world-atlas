@@ -58,5 +58,3 @@
 .dock-actions button{flex:0 0 29px;cursor:grab;user-select:none}
 .dock-actions button:active{cursor:grabbing}
 .dock-actions button[data-dragging="true"]{opacity:.45}
-.left-rail{left:auto;right:20px}
-.layers-pop{left:auto;right:76px}
