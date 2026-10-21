@@ -2,6 +2,7 @@ import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, 
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import marineLabels from './data/marine-labels.json'
+import './space.css'
 import {
   Activity, ArrowDownUp, BookOpen, Bookmark, ChartNoAxesCombined, Check, ChevronDown, Expand,
   ChevronLeft, ChevronRight, CircleHelp, Crosshair, Download,
@@ -40,6 +41,8 @@ export default function App() {
   const [apiReady, setApiReady] = useState(false)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [mapReady, setMapReady] = useState(false)
+  const [spaceMode, setSpaceMode] = useState(false)
+  const [selectedPlanet, setSelectedPlanet] = useState<string | null>(null)
   const [mapError, setMapError] = useState('')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<any[]>([])
@@ -155,11 +158,28 @@ export default function App() {
       style: data.theme === 'Тёмная'
         ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
         : 'https://tiles.openfreemap.org/styles/liberty',
-      center: mapView.current?.center || [33.6, -0.9], zoom: mapView.current?.zoom || 2.2, bearing: mapView.current?.bearing || 0, pitch: mapView.current?.pitch || 0,
+      center: mapView.current?.center || [33.6, -0.9], zoom: mapView.current?.zoom ?? 2.2, bearing: mapView.current?.bearing || 0, pitch: mapView.current?.pitch || 0,
       attributionControl: false, renderWorldCopies: false, maxPitch: 70,
+      minZoom: 0,
       fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheZoomLevels: 4,
     })
     let lastMarineDedupeKey = ''
+    let inSpace = false
+    const updateSpaceMode = () => {
+      const zoom = instance.getZoom()
+      const next = inSpace ? zoom < 1.05 : zoom < 0.48
+      if (next !== inSpace) {
+        inSpace = next
+        setSpaceMode(next)
+        if (next) {
+          try { instance.setProjection({ type: 'globe' }) } catch {}
+          save({ projection: 'globe' })
+        }
+        if (!next) setSelectedPlanet(null)
+      }
+    }
+    instance.on('zoom', updateSpaceMode)
+    instance.on('load', updateSpaceMode)
     const refreshMarineLabels = () => {
       if (!instance.getSource('atlas-marine-labels') || !instance.isSourceLoaded('openmaptiles')) return
       const existingNames = new Set<string>()
@@ -418,9 +438,23 @@ export default function App() {
   }
   const filteredPlaces = useMemo(() => data.places.filter(p => p.category === data.category), [data.places, data.category])
 
-  const appView = <main className={data.dark ? 'app dark' : 'app light'} data-map-style={data.theme}>
+  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${spaceMode ? ' space-active' : ''}`} data-map-style={data.theme}>
     <div className="map" ref={mapNode} />
     <div className="map-vignette" />
+    <section className={`space-scene ${spaceMode ? 'scene-visible' : 'scene-hidden'}${selectedPlanet ? ` planet-selected selected-${selectedPlanet}` : ''}`} aria-label="Solar system">
+      <div className="space-stars space-stars-far"/><div className="space-stars space-stars-near"/>
+      <div className="solar-orbit orbit-one"/><div className="solar-orbit orbit-two"/><div className="solar-orbit orbit-three"/>
+      <div className="solar-system">
+        {[
+          { id:'mercury', ru:'Меркурий', en:'Mercury', cls:'mercury' }, { id:'venus', ru:'Венера', en:'Venus', cls:'venus' },
+          { id:'mars', ru:'Марс', en:'Mars', cls:'mars' }, { id:'jupiter', ru:'Юпитер', en:'Jupiter', cls:'jupiter' },
+          { id:'saturn', ru:'Сатурн', en:'Saturn', cls:'saturn' }, { id:'uranus', ru:'Уран', en:'Uranus', cls:'uranus' },
+          { id:'neptune', ru:'Нептун', en:'Neptune', cls:'neptune' },
+        ].map(planet => <button key={planet.id} className={`planet ${planet.cls}${selectedPlanet === planet.id ? ' focused' : ''}`} onClick={() => setSelectedPlanet(selectedPlanet === planet.id ? null : planet.id)} aria-label={data.language === 'ru' ? planet.ru : planet.en} title={data.language === 'ru' ? planet.ru : planet.en}><i/><span>{data.language === 'ru' ? planet.ru : planet.en}</span></button>)}
+      </div>
+      <div className="space-caption"><Sparkles size={14}/>{selectedPlanet ? (data.language === 'ru' ? 'Выберите Землю, чтобы вернуться к карте' : 'Select Earth to return to the map') : (data.language === 'ru' ? 'Солнечная система' : 'Solar system')}</div>
+      <button className="space-earth" onClick={() => { setSelectedPlanet(null); map?.easeTo({ zoom: 2.2, duration: 1800, essential: true }) }}><span className="earth-mini"/><span>{data.language === 'ru' ? 'Земля · вернуться к карте' : 'Earth · return to map'}</span></button>
+    </section>
     {mapError && <div className="map-problem"><b>Не загрузилась подложка карты</b><span>{mapError}</span></div>}
     <header className="topbar">
     <div className="searchbox"><Search size={17}/><input className="search-input" value={query} onChange={e => { setQuery(e.target.value); setActiveResult(-1) }} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setActiveResult(i => Math.min(results.length - 1, i + 1)) } else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveResult(i => Math.max(0, i - 1)) } else if (e.key === 'Enter' && results[activeResult]) { e.preventDefault(); chooseResult(results[activeResult]) } else if (e.key === 'Escape') setResults([]) }} placeholder={t('Страна, город или место…', 'Country, city, or place…')} aria-autocomplete="list" aria-expanded={Boolean(query)}/><kbd>/</kbd>{query && <button className="search-clear" onClick={() => { setQuery('');setResults([]) }}><X size={15}/></button>}
@@ -432,9 +466,10 @@ export default function App() {
     {showMapCredits && <section className="map-credits-panel"><button className="map-credits-close" aria-label="Close" onClick={() => setShowMapCredits(false)}><X size={15}/></button><b>Map credits</b><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">&copy; OpenMapTiles</a><a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></section>}
 
 
-    <div className="mode-switch"><button onClick={() => save({ projection: 'globe' })} className={data.projection === 'globe' ? 'active' : ''}><Globe2 size={15}/> {t('Глобус','Globe')}</button><button onClick={() => save({ projection: 'mercator' })} className={data.projection === 'mercator' ? 'active' : ''}><MapIcon size={15}/> {t('Плоская карта','Flat map')}</button></div>
+    <div className="mode-switch"><button onClick={() => { setSelectedPlanet(null); save({ projection: 'globe' }) }} className={data.projection === 'globe' && !spaceMode ? 'active' : ''}><Globe2 size={15}/> {t('Глобус','Globe')}</button><button onClick={() => save({ projection: 'mercator' })} className={data.projection === 'mercator' ? 'active' : ''}><MapIcon size={15}/> {t('Плоская карта','Flat map')}</button></div>
     {showLayers && <div className="layers-pop" style={{ right:22, bottom:data.dockOpen ? data.dockHeight+14 : 58, top:"auto", left:"auto" }}><div className="pop-title"><b>{t('Карта и слои','Map and layers')}</b><button onClick={() => setShowLayers(false)}><X size={15}/></button></div><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{[['Политическая','Political'],['Физическая','Physical'],['Регионы','Regions'],['Категории','Categories'],['Тёмная','Dark']].map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setShowLayers(false); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}<div className="layer-note">{t('Настройки карты сохраняются автоматически','Map settings are saved automatically')}</div></div>}
 
+    <button className="space-launch" onClick={() => { save({ projection: 'globe' }); map?.easeTo({ zoom: 0, duration: 2200, essential: true }) }}><Sparkles size={14}/>{data.language === 'ru' ? 'Космос' : 'Space'}</button>
     <div className="map-footer"><span><Crosshair size={13}/> {coords.lat.toFixed(2)}°, {coords.lon.toFixed(2)}°</span></div>
 
     {selectedConflict && <aside className="place-card conflict-card" style={{ top:'auto', bottom:data.dockOpen ? data.dockHeight + 12 : 58, maxHeight:`calc(100% - ${data.dockOpen ? data.dockHeight + 24 : 70}px)` }}><button className="close-card" onClick={() => setSelectedConflict(null)}><X size={16}/></button><span className="eyebrow">{t('СОБЫТИЕ В НОВОСТНОМ ПОТОКЕ · ПРОВЕРЬТЕ ИСТОЧНИК','NEWS-CODED EVENT · VERIFY SOURCE')}</span><h2>{String(selectedConflict.name || t('Место события','Event location'))}</h2><p>{String(selectedConflict.actors || '')} · CAMEO {String(selectedConflict.eventCode || '')}<br/>{selectedConflict.occurredAt ? new Date(String(selectedConflict.occurredAt)).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US') : ''}</p><button className="delete-place" onClick={() => save({ dockTab: 'События', dockOpen: true })}>{t('Открыть публикации и источники','Open articles and sources')}</button></aside>}
