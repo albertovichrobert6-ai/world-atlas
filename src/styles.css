@@ -43,3 +43,9 @@
 .app[data-map-style="\0422\0451\043c\043d\0430\044f"]{--map-foreground:#f3f6f4}
 .map-footer,.map-footer>span,.map-footer svg{color:var(--map-foreground)!important;opacity:1!important;filter:none!important;text-shadow:none!important}
 .map .maplibregl-ctrl-scale{color:var(--map-foreground)!important;border-color:var(--map-foreground)!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important}
+
+/* Keep the map tools grouped instead of stretching the rail to the viewport height. */
+.left-rail{bottom:auto;height:max-content;max-height:calc(100vh - 130px);gap:3px;padding:6px;overflow-y:auto}
+.left-rail button{flex:0 0 32px;width:34px;height:32px}
+.left-rail .rail-divider{flex:0 0 1px;margin:3px 0}
+.left-rail .rail-bottom-controls{gap:3px}
