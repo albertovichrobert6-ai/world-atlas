@@ -47,9 +47,6 @@ export default function App() {
   const [searchError, setSearchError] = useState(false)
   const [activeResult, setActiveResult] = useState(-1)
   const [coords, setCoords] = useState({ lon: 33.6, lat: -0.9 })
-  const [hoverName, setHoverName] = useState('')
-  const [hoverDetail, setHoverDetail] = useState<any>(null)
-  const [reverseBusy, setReverseBusy] = useState(false)
   const [showLayers, setShowLayers] = useState(false)
   const [showMapCredits, setShowMapCredits] = useState(false)
   const [showEditor, setShowEditor] = useState(false)
@@ -67,12 +64,8 @@ export default function App() {
   const mapNode = useRef<HTMLDivElement>(null)
   const importNode = useRef<HTMLInputElement>(null)
   const debounce = useRef<number | undefined>(undefined)
-  const hoverTimer = useRef<number | undefined>(undefined)
-  const reverseAbort = useRef<AbortController | null>(null)
   const searchAbort = useRef<AbortController | null>(null)
   const searchSequence = useRef(0)
-  const currentHoverName = useRef('')
-  const geoCache = useRef(new Map<string, any>())
   const editToken = useRef(0)
   const lastCoordsUpdate = useRef(0)
   const mapView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number } | null>(null)
@@ -254,68 +247,7 @@ export default function App() {
         lastCoordsUpdate.current = performance.now()
         setCoords({ lon, lat })
       }
-      const f = instance.queryRenderedFeatures(e.point)
-      const activeLanguage = languageRef.current
-      const namedFeature = f.find(feature => feature.layer.type === 'symbol' && (feature.properties?.[`name:${activeLanguage}`] || feature.properties?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || feature.properties?.name)) || f.find(feature => feature.properties?.name)
-      const properties: Record<string, any> | undefined = namedFeature?.properties as Record<string, any> | undefined
-      const vectorName = String(properties?.[`name:${activeLanguage}`] || properties?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || properties?.name || '')
-      if (vectorName) {
-        const countryLabel = isCountryMapLabel(properties, vectorName, activeLanguage)
-        const detail: Record<string, any> = { ...properties, name: vectorName }
-        const inferredCountry = countryFromMapProperties(properties, activeLanguage, vectorName)
-        if (countryLabel) detail.country = vectorName
-        else if (inferredCountry && !detail.country) detail.country = inferredCountry
-        window.clearTimeout(hoverTimer.current)
-        reverseAbort.current?.abort()
-        setReverseBusy(false)
-        if (currentHoverName.current !== vectorName) {
-          currentHoverName.current = vectorName
-          setHoverName(vectorName)
-          setHoverDetail(detail)
-        }
-        if (!countryLabel && !detail.city && !detail.state && !detail.country) {
-          hoverTimer.current = window.setTimeout(async () => {
-            if (currentHoverName.current !== vectorName) return
-            const lookupLanguage = languageRef.current
-            const key = `${Math.round(lat * 3) / 3}:${Math.round(lon * 3) / 3}:${lookupLanguage}`
-            const cached = geoCache.current.get(key)
-            if (cached) {
-              setHoverDetail((old: any) => old?.name === vectorName ? { ...old, ...cached, name: vectorName } : old)
-              return
-            }
-            const controller = new AbortController()
-            reverseAbort.current = controller
-            setReverseBusy(true)
-            try {
-              const place = await reverseGeocode(lon, lat, lookupLanguage, controller.signal)
-              if (place && currentHoverName.current === vectorName && lookupLanguage === languageRef.current) {
-                geoCache.current.set(key, place)
-                setHoverDetail((old: any) => old?.name === vectorName ? { ...old, ...place, name: vectorName } : old)
-              }
-            } catch {} finally {
-              if (!controller.signal.aborted) setReverseBusy(false)
-            }
-          }, 450)
-        }
-        return
-      }
-      if (currentHoverName.current) { setHoverName(''); setHoverDetail(null) }
-      currentHoverName.current = ''
-      window.clearTimeout(hoverTimer.current)
-      reverseAbort.current?.abort()
-      hoverTimer.current = window.setTimeout(async () => {
-        const lookupLanguage = languageRef.current
-        const key = `${Math.round(lat * 3) / 3}:${Math.round(lon * 3) / 3}:${lookupLanguage}`
-        const cached = geoCache.current.get(key)
-        if (cached) { const name = cached.name || cached.city || cached.country || ''; currentHoverName.current = name; setHoverDetail({ ...cached, name }); setHoverName(name); return }
-        const controller = new AbortController(); reverseAbort.current = controller; setReverseBusy(true)
-        try {
-          const place = await reverseGeocode(lon, lat, lookupLanguage, controller.signal)
-          if (place && lookupLanguage === languageRef.current) { const name = place.name || place.city || place.country || ''; geoCache.current.set(key, place); currentHoverName.current = name; setHoverDetail({ ...place, name }); setHoverName(name) }
-        } catch {} finally { if (!controller.signal.aborted) setReverseBusy(false) }
-      }, 500)
     })
-    instance.on('mouseout', () => { window.clearTimeout(hoverTimer.current); reverseAbort.current?.abort(); currentHoverName.current = ''; setHoverDetail(null); setHoverName(''); setReverseBusy(false) })
     instance.on('click', e => {
       const cluster = instance.getLayer('atlas-conflict-clusters') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-clusters'] })[0] : undefined
       if (cluster?.properties?.cluster_id !== undefined) {
@@ -338,7 +270,7 @@ export default function App() {
     })
     setMap(instance)
     setMapReady(false)
-    return () => { if (instance.loaded()) mapView.current = { center: instance.getCenter().toArray() as [number,number], zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch() }; window.clearTimeout(hoverTimer.current); instance.remove(); setMap(null); setMapReady(false) }
+    return () => { if (instance.loaded()) mapView.current = { center: instance.getCenter().toArray() as [number,number], zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch() }; instance.remove(); setMap(null); setMapReady(false) }
     // map is recreated only when base style changes
   }, [data.theme])
 
@@ -503,7 +435,6 @@ export default function App() {
     <div className="mode-switch"><button onClick={() => save({ projection: 'globe' })} className={data.projection === 'globe' ? 'active' : ''}><Globe2 size={15}/> {t('Глобус','Globe')}</button><button onClick={() => save({ projection: 'mercator' })} className={data.projection === 'mercator' ? 'active' : ''}><MapIcon size={15}/> {t('Плоская карта','Flat map')}</button></div>
     {showLayers && <div className="layers-pop" style={{ right:22, bottom:data.dockOpen ? data.dockHeight+14 : 58, top:"auto", left:"auto" }}><div className="pop-title"><b>{t('Карта и слои','Map and layers')}</b><button onClick={() => setShowLayers(false)}><X size={15}/></button></div><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{[['Политическая','Political'],['Физическая','Physical'],['Регионы','Regions'],['Категории','Categories'],['Тёмная','Dark']].map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setShowLayers(false); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}<div className="layer-note">{t('Настройки карты сохраняются автоматически','Map settings are saved automatically')}</div></div>}
 
-    {hoverDetail && <div className="geo-hover"><div className="geo-hover-icon"><MapPinned size={16}/></div><div><b>{hoverDetail.name || hoverDetail.city || hoverName}</b><small>{isCountryMapLabel(hoverDetail, hoverDetail.name || hoverName, data.language) ? t('\u0421\u0442\u0440\u0430\u043d\u0430','Country') : [hoverDetail.city, hoverDetail.state, hoverDetail.country].filter((v: string, i: number, a: string[]) => v && a.indexOf(v) === i).join(', ') || (reverseBusy ? t('\u041e\u043f\u0440\u0435\u0434\u0435\u043b\u044f\u044e \u043c\u0435\u0441\u0442\u043e\u2026','Identifying place...') : isWaterMapFeature(hoverDetail) ? t('\u041c\u043e\u0440\u0435 / \u043e\u043a\u0435\u0430\u043d','Sea / ocean') : '')}</small><small>{coords.lat.toFixed(3)}{'\u00b0'}, {coords.lon.toFixed(3)}{'\u00b0'}</small></div></div>}
     <div className="map-footer"><span><Crosshair size={13}/> {coords.lat.toFixed(2)}°, {coords.lon.toFixed(2)}°</span></div>
 
     {selectedConflict && <aside className="place-card conflict-card" style={{ top:'auto', bottom:data.dockOpen ? data.dockHeight + 12 : 58, maxHeight:`calc(100% - ${data.dockOpen ? data.dockHeight + 24 : 70}px)` }}><button className="close-card" onClick={() => setSelectedConflict(null)}><X size={16}/></button><span className="eyebrow">{t('СОБЫТИЕ В НОВОСТНОМ ПОТОКЕ · ПРОВЕРЬТЕ ИСТОЧНИК','NEWS-CODED EVENT · VERIFY SOURCE')}</span><h2>{String(selectedConflict.name || t('Место события','Event location'))}</h2><p>{String(selectedConflict.actors || '')} · CAMEO {String(selectedConflict.eventCode || '')}<br/>{selectedConflict.occurredAt ? new Date(String(selectedConflict.occurredAt)).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US') : ''}</p><button className="delete-place" onClick={() => save({ dockTab: 'События', dockOpen: true })}>{t('Открыть публикации и источники','Open articles and sources')}</button></aside>}
@@ -553,12 +484,6 @@ function countryFromMapProperties(properties: Record<string, any> | undefined, l
   const isCountry = kind.includes('country') || level === 2
   if (isCountry) return codedCountry || selectedName || String(properties.country || '')
   return String(properties.country || properties.country_name || codedCountry || '')
-}
-function isWaterMapFeature(properties: Record<string, any> | undefined) {
-  if (!properties) return false
-  const kind = [properties.class, properties.type, properties.kind, properties.place, properties.natural, properties.water]
-    .filter(Boolean).join(' ').toLowerCase()
-  return /sea|ocean|marine|water|bay|strait|gulf/.test(kind)
 }
 function isCountryMapLabel(properties: Record<string, any> | undefined, name: string, language: 'ru' | 'en') {
   if (!properties) return getCountryNames().some(country => normalizeSearchText(country[language]) === normalizeSearchText(name))
