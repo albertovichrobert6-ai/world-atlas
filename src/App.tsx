@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
+import marineLabels from './data/marine-labels.geojson'
 import {
   Activity, ArrowDownUp, BookOpen, Bookmark, ChartNoAxesCombined, Check, ChevronDown, Expand,
   ChevronLeft, ChevronRight, CircleHelp, Crosshair, Download,
@@ -184,6 +185,27 @@ export default function App() {
         instance.addLayer({ id: 'atlas-pin-labels', type: 'symbol', source: 'atlas-pins', layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#f7f6ef', 'text-halo-color': '#10151b', 'text-halo-width': 1.5 } })
         instance.addSource('atlas-graticule', { type: 'geojson', data: createGraticule() })
         instance.addLayer({ id: 'atlas-graticule-lines', type: 'line', source: 'atlas-graticule', paint: { 'line-color': '#71849a', 'line-opacity': 0.28, 'line-width': 0.8, 'line-dasharray': [2, 3] }, layout: { visibility: layers.grid ? 'visible' : 'none' } })
+        instance.addSource('atlas-marine-labels', { type: 'geojson', data: marineLabels as any, maxzoom: 6 })
+        const marineLabelBands = [
+          { id: 'atlas-marine-major', max: 2, minzoom: 1 },
+          { id: 'atlas-marine-regional', max: 4, minzoom: 2.8 },
+          { id: 'atlas-marine-local', max: 6, minzoom: 4.2 },
+          { id: 'atlas-marine-detail', max: Infinity, minzoom: 5.5 },
+        ]
+        for (const band of marineLabelBands) {
+          instance.addLayer({
+            id: band.id, type: 'symbol', source: 'atlas-marine-labels', minzoom: band.minzoom, beforeId: 'atlas-pin-dots',
+            filter: band.max === Infinity ? ['>', ['get', 'min_label'], 6] : ['<=', ['get', 'min_label'], band.max],
+            layout: {
+              'text-field': ['coalesce', ['get', 'name:' + data.language], ['get', data.language === 'en' ? 'name_en' : 'name_ru'], ['get', 'name']],
+              'text-font': ['Noto Sans Italic'],
+              'text-size': ['interpolate', ['linear'], ['zoom'], 2, 10, 6, 13, 10, 15],
+              'text-max-width': 8,
+              'text-letter-spacing': 0.08,
+            },
+            paint: { 'text-color': '#56798d', 'text-halo-color': '#dcebf0', 'text-halo-width': 1.1, 'text-opacity': 0.92 },
+          })
+        }
         if (data.theme === 'Политическая') {
           instance.addSource('atlas-conflicts', { type: 'geojson', data: { type: 'FeatureCollection', features: conflicts.features }, cluster: true, clusterMaxZoom: 3, clusterRadius: 42 })
           instance.addLayer({ id: 'atlas-conflict-clusters', type: 'circle', source: 'atlas-conflicts', filter: ['has', 'point_count'], paint: { 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22], 'circle-color': '#e85e66', 'circle-opacity': 0.82, 'circle-stroke-color': '#fff0e9', 'circle-stroke-width': 1.3 } })
@@ -298,6 +320,12 @@ export default function App() {
   }, [data.theme])
 
   useEffect(() => { if (map && mapReady) applyMapLanguage(map, data.language) }, [map, mapReady, data.language])
+  useEffect(() => {
+    if (!map || !mapReady) return
+    for (const id of ['atlas-marine-major', 'atlas-marine-regional', 'atlas-marine-local', 'atlas-marine-detail']) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'text-field', ['coalesce', ['get', 'name:' + data.language], ['get', data.language === 'en' ? 'name_en' : 'name_ru'], ['get', 'name']])
+    }
+  }, [map, mapReady, data.language])
 
   useEffect(() => { if (map && mapReady) { try { map.setProjection({ type: data.projection as any }); map.resize() } catch {} } }, [map, mapReady, data.projection])
   useEffect(() => { if (map && mapReady && map.getSource('atlas-pins')) syncPins(map, data.places) }, [map, mapReady, data.places])
@@ -446,7 +474,7 @@ export default function App() {
       <div className="header-actions"><button className="lang-toggle" onClick={() => save({ language: data.language === 'ru' ? 'en' : 'ru' })} title="Русский / English">{data.language === 'ru' ? 'RU' : 'EN'}</button><button className="icon-btn" title={t('Помощь','Help')}><CircleHelp size={18}/></button><button className="icon-btn" onClick={() => save({ dark: !data.dark })} title={t('Сменить тему интерфейса','Toggle interface theme')}>{data.dark ? <Sun size={18}/> : <Sparkles size={18}/>}</button><button className="avatar">R</button></div>
     </header>
 
-    {showMapCredits && <section className="map-credits-panel"><button className="map-credits-close" aria-label="Close" onClick={() => setShowMapCredits(false)}><X size={15}/></button><b>Map credits</b><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">&copy; OpenMapTiles</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></section>}
+    {showMapCredits && <section className="map-credits-panel"><button className="map-credits-close" aria-label="Close" onClick={() => setShowMapCredits(false)}><X size={15}/></button><b>Map credits</b><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">&copy; OpenMapTiles</a><a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></section>}
 
 
     <div className="mode-switch"><button onClick={() => save({ projection: 'globe' })} className={data.projection === 'globe' ? 'active' : ''}><Globe2 size={15}/> {t('Глобус','Globe')}</button><button onClick={() => save({ projection: 'mercator' })} className={data.projection === 'mercator' ? 'active' : ''}><MapIcon size={15}/> {t('Плоская карта','Flat map')}</button></div>
