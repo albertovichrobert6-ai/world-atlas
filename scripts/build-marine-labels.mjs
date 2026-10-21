@@ -66,5 +66,5 @@ const features = source.features.flatMap(feature => {
   return [{ type: 'Feature', properties: { name: p.name, name_en: p.name_en, name_ru: p.name_ru, kind: p.featurecla, min_label: Number(p.min_label), source: 'Natural Earth' }, geometry: { type: 'Point', coordinates: anchorForPolygon(polygon) } }]
 })
 features.push({ type: 'Feature', properties: { name: 'Northwest Passage', name_en: 'Northwest Passage', name_ru: 'Северо-Западный проход', kind: 'passage', min_label: 3, source: 'Open map label' }, geometry: { type: 'Point', coordinates: [-96.4, 74.2] } })
-await writeFile(new URL('../src/data/marine-labels.geojson', import.meta.url), `${JSON.stringify({ type: 'FeatureCollection', features })}\n`)
+await writeFile(new URL('../src/data/marine-labels.json', import.meta.url), `${JSON.stringify({ type: 'FeatureCollection', features })}\n`)
 console.log(`Generated ${features.length} marine labels from Natural Earth plus Northwest Passage.`)

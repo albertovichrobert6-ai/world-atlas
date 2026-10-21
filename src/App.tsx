@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import marineLabels from './data/marine-labels.geojson'
+import marineLabels from './data/marine-labels.json'
 import {
   Activity, ArrowDownUp, BookOpen, Bookmark, ChartNoAxesCombined, Check, ChevronDown, Expand,
   ChevronLeft, ChevronRight, CircleHelp, Crosshair, Download,
@@ -194,7 +194,7 @@ export default function App() {
         ]
         for (const band of marineLabelBands) {
           instance.addLayer({
-            id: band.id, type: 'symbol', source: 'atlas-marine-labels', minzoom: band.minzoom, beforeId: 'atlas-pin-dots',
+            id: band.id, type: 'symbol', source: 'atlas-marine-labels', minzoom: band.minzoom,
             filter: band.max === Infinity ? ['>', ['get', 'min_label'], 6] : ['<=', ['get', 'min_label'], band.max],
             layout: {
               'text-field': ['coalesce', ['get', 'name:' + data.language], ['get', data.language === 'en' ? 'name_en' : 'name_ru'], ['get', 'name']],
