@@ -57,7 +57,7 @@ function anchorForPolygon(polygon) {
 }
 
 const polygonsOf = geometry => geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.type === 'MultiPolygon' ? geometry.coordinates : []
-const features = source.features.flatMap(feature => {
+let features = source.features.flatMap(feature => {
   const p = feature.properties
   if (!p.name_en || !p.name_ru || !Number.isFinite(Number(p.min_label))) return []
   const polygons = polygonsOf(feature.geometry)
@@ -65,6 +65,14 @@ const features = source.features.flatMap(feature => {
   const polygon = polygons.reduce((best, current) => Math.abs(ringAreaAndCentroid(current[0]).area) > Math.abs(ringAreaAndCentroid(best[0]).area) ? current : best)
   return [{ type: 'Feature', properties: { name: p.name, name_en: p.name_en, name_ru: p.name_ru, kind: p.featurecla, min_label: Number(p.min_label), source: 'Natural Earth' }, geometry: { type: 'Point', coordinates: anchorForPolygon(polygon) } }]
 })
-features.push({ type: 'Feature', properties: { name: 'Northwest Passage', name_en: 'Northwest Passage', name_ru: 'Северо-Западный проход', kind: 'passage', min_label: 3, source: 'Open map label' }, geometry: { type: 'Point', coordinates: [-96.4, 74.2] } })
+const uniqueFeatures = new Map()
+for (const feature of features.sort((a, b) => a.properties.min_label - b.properties.min_label)) {
+  if (feature.properties.name_en === 'Northwest Passage') continue
+  const key = feature.properties.name_en.trim().toLocaleLowerCase() + '|' + feature.properties.name_ru.trim().toLocaleLowerCase()
+  if (!uniqueFeatures.has(key)) uniqueFeatures.set(key, feature)
+}
+features = [...uniqueFeatures.values()]
+
+features.push({ type: 'Feature', properties: { name: 'Northwest Passage', name_en: 'Northwest Passage', name_ru: '\u0421\u0435\u0432\u0435\u0440\u043e-\u0417\u0430\u043f\u0430\u0434\u043d\u044b\u0439 \u043f\u0440\u043e\u0445\u043e\u0434', kind: 'passage', min_label: 3, source: 'Open map label' }, geometry: { type: 'Point', coordinates: [-96.4, 74.2] } })
 await writeFile(new URL('../src/data/marine-labels.json', import.meta.url), `${JSON.stringify({ type: 'FeatureCollection', features })}\n`)
 console.log(`Generated ${features.length} marine labels from Natural Earth plus Northwest Passage.`)

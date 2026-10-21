@@ -166,6 +166,29 @@ export default function App() {
       attributionControl: false, renderWorldCopies: false, maxPitch: 70,
       fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheZoomLevels: 4,
     })
+    let lastMarineDedupeKey = ''
+    const refreshMarineLabels = () => {
+      if (!instance.getSource('atlas-marine-labels') || !instance.isSourceLoaded('openmaptiles')) return
+      const existingNames = new Set<string>()
+      try {
+        for (const feature of instance.querySourceFeatures('openmaptiles', { sourceLayer: 'water_name' })) {
+          const properties = feature.properties || {}
+          for (const key of ['name:en', 'name_en', 'name:ru', 'name_ru', 'name']) {
+            const value = properties[key]
+            if (typeof value === 'string' && value.trim()) existingNames.add(value.trim().toLocaleLowerCase())
+          }
+        }
+      } catch { return }
+      const features = (marineLabels as any).features.filter((feature: any) => {
+        const properties = feature.properties || {}
+        return ![properties.name_en, properties.name_ru, properties.name].filter(Boolean).some((name: string) => existingNames.has(name.trim().toLocaleLowerCase()))
+      })
+      const dedupeKey = features.map((feature: any) => feature.properties.name_en).sort().join('|')
+      if (dedupeKey === lastMarineDedupeKey) return
+      lastMarineDedupeKey = dedupeKey
+      ;(instance.getSource('atlas-marine-labels') as maplibregl.GeoJSONSource).setData({ ...(marineLabels as any), features })
+    }
+    instance.on('idle', refreshMarineLabels)
     instance.on('error', e => {
       const message = e.error?.message || 'Не удалось загрузить слой карты'
       setMapError(message)
