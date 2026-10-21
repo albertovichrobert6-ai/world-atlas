@@ -3,9 +3,9 @@ import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import {
   Activity, ArrowDownUp, BookOpen, Bookmark, ChartNoAxesCombined, Check, ChevronDown,
-  ChevronLeft, ChevronRight, CircleHelp, Compass, Crosshair, Download, Expand,
+  ChevronLeft, ChevronRight, CircleHelp, Crosshair, Download,
   Eye, Globe2, Layers2, LocateFixed, Map as MapIcon, MapPinned, Maximize2,
-  Minus, MoreHorizontal, Mountain, Navigation, PanelBottom, Pin, Plus, Search,
+  MoreHorizontal, Mountain, Navigation, PanelBottom, Pin, Plus, Search,
   Settings2, SlidersHorizontal, Sparkles, Star, Sun, Table2, Target, Thermometer,
   Upload, Waves, X
 } from 'lucide-react'
@@ -13,7 +13,7 @@ import {
 type Place = { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; score: number }
 type AtlasData = { places: Place[]; selected: string | null; category: string; theme: string; projection: string; dockTab: string; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
 const defaults: AtlasData = { places: [], selected: null, category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', dockTab: 'Обзор', dockOpen: true, dockHeight: 226, pinned: false, dark: true, language: 'ru' }
-const keys = ['Обзор', 'Слои', 'Легенда', 'Таблица', 'Сравнение', 'Графики']
+const keys = ['Обзор', 'События', 'Слои', 'Легенда', 'Таблица', 'Сравнение', 'Графики']
 const categories = ['Хочу переехать', 'Рассматриваю', 'Отпало', 'Был', 'Свои']
 const categoryColors: Record<string, string> = { 'Хочу переехать': '#55d6a2', 'Рассматриваю': '#f3bd62', 'Отпало': '#f07575', 'Был': '#7ba9ff', 'Свои': '#ba8df4' }
 function load(): AtlasData {
@@ -22,6 +22,8 @@ function load(): AtlasData {
 
 export default function App() {
   const [data, setData] = useState<AtlasData>(load)
+  const languageRef = useRef(data.language)
+  languageRef.current = data.language
   const [apiReady, setApiReady] = useState(false)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [mapReady, setMapReady] = useState(false)
@@ -29,16 +31,23 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<any[]>([])
   const [searching, setSearching] = useState(false)
+  const [searchError, setSearchError] = useState(false)
   const [activeResult, setActiveResult] = useState(-1)
   const [coords, setCoords] = useState({ lon: 33.6, lat: -0.9 })
   const [hoverName, setHoverName] = useState('')
   const [hoverDetail, setHoverDetail] = useState<any>(null)
   const [reverseBusy, setReverseBusy] = useState(false)
   const [showLayers, setShowLayers] = useState(false)
+  const [showMapCredits, setShowMapCredits] = useState(false)
   const [showEditor, setShowEditor] = useState(false)
+  const [placeLookupPending, setPlaceLookupPending] = useState(false)
   const [draft, setDraft] = useState<Partial<Place>>({})
   const [notice, setNotice] = useState('')
-  const [layers, setLayers] = useState({ borders: true, labels: true, currents: true, markers: true, grid: false })
+  const [layers, setLayers] = useState({ borders: true, labels: true, currents: true, markers: true, grid: false, conflicts: true })
+  const [conflicts, setConflicts] = useState<{ updatedAt: string; features: any[]; error?: string }>({ updatedAt: '', features: [] })
+  const [conflictsBusy, setConflictsBusy] = useState(false)
+  const [eventsLimit, setEventsLimit] = useState(100)
+  const [selectedConflict, setSelectedConflict] = useState<any>(null)
   const mapNode = useRef<HTMLDivElement>(null)
   const importNode = useRef<HTMLInputElement>(null)
   const debounce = useRef<number | undefined>(undefined)
@@ -52,8 +61,18 @@ export default function App() {
   const mapView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number } | null>(null)
   const t = (ru: string, en: string) => data.language === 'ru' ? ru : en
   const categoryLabel = (value: string) => data.language === 'ru' ? value : ({ 'Хочу переехать':'Move here', 'Рассматриваю':'Considering', 'Отпало':'Not interested', 'Был':'Visited', 'Свои':'Custom' }[value] || value)
-  const tabLabel = (value: string) => data.language === 'ru' ? value : ({ 'Обзор':'Overview', 'Слои':'Layers', 'Легенда':'Legend', 'Таблица':'Table', 'Сравнение':'Compare', 'Графики':'Charts' }[value] || value)
+  const tabLabel = (value: string) => data.language === 'ru' ? value : ({ 'Обзор':'Overview', 'События':'Events', 'Слои':'Layers', 'Легенда':'Legend', 'Таблица':'Table', 'Сравнение':'Compare', 'Графики':'Charts' }[value] || value)
   const currentPlace = data.places.find(p => p.id === data.selected)
+  const refreshConflicts = useCallback(async () => {
+    setConflictsBusy(true)
+    try {
+      const response = await fetch('/api/conflicts', { cache: 'no-store' })
+      const json = await response.json()
+      if (!response.ok) throw new Error(json.detail || json.error || `HTTP ${response.status}`)
+      setConflicts(json)
+    } catch (error) { setConflicts(old => ({ ...old, error: String(error) })) }
+    finally { setConflictsBusy(false) }
+  }, [])
   const visitedCount = data.places.length
   const selectedCount = data.places.filter(p => p.category === 'Хочу переехать').length
   const avgScore = data.places.length ? (data.places.reduce((a, p) => a + p.score, 0) / data.places.length).toFixed(1) : '—'
@@ -75,6 +94,11 @@ export default function App() {
     }).catch(() => setApiReady(true))
   }, [])
   useEffect(() => {
+    void refreshConflicts()
+    const timer = window.setInterval(() => void refreshConflicts(), 15 * 60_000)
+    return () => window.clearInterval(timer)
+  }, [refreshConflicts])
+  useEffect(() => {
     if (!apiReady) return
     const timer = window.setTimeout(() => { fetch('/api/places', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ places:data.places }) }).catch(() => {}) }, 300)
     return () => window.clearTimeout(timer)
@@ -89,14 +113,14 @@ export default function App() {
         : 'https://tiles.openfreemap.org/styles/liberty',
       center: mapView.current?.center || [33.6, -0.9], zoom: mapView.current?.zoom || 2.2, bearing: mapView.current?.bearing || 0, pitch: mapView.current?.pitch || 0,
       attributionControl: false, renderWorldCopies: false, maxPitch: 70,
-      fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), maxTileCacheZoomLevels: 4,
+      fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheZoomLevels: 4,
     })
     instance.on('error', e => {
       const message = e.error?.message || 'Не удалось загрузить слой карты'
       setMapError(message)
       console.error('[World Atlas map]', e.error || e)
     })
-    instance.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
+    instance.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right')
     instance.on('style.load', () => {
       try { instance.setProjection({ type: data.projection as any }) } catch {}
       applyMapLanguage(instance, data.language)
@@ -108,6 +132,12 @@ export default function App() {
         instance.addSource('atlas-pins', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-pin-dots', type: 'circle', source: 'atlas-pins', paint: { 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#10151b' } })
         instance.addLayer({ id: 'atlas-pin-labels', type: 'symbol', source: 'atlas-pins', layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#f7f6ef', 'text-halo-color': '#10151b', 'text-halo-width': 1.5 } })
+        if (data.theme === 'Политическая') {
+          instance.addSource('atlas-conflicts', { type: 'geojson', data: { type: 'FeatureCollection', features: conflicts.features }, cluster: true, clusterMaxZoom: 3, clusterRadius: 42 })
+          instance.addLayer({ id: 'atlas-conflict-clusters', type: 'circle', source: 'atlas-conflicts', filter: ['has', 'point_count'], paint: { 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22], 'circle-color': '#e85e66', 'circle-opacity': 0.82, 'circle-stroke-color': '#fff0e9', 'circle-stroke-width': 1.3 } })
+          instance.addLayer({ id: 'atlas-conflict-cluster-count', type: 'symbol', source: 'atlas-conflicts', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 10, 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#fff', 'text-halo-color': '#6b2228', 'text-halo-width': 0.8 } })
+          instance.addLayer({ id: 'atlas-conflict-points', type: 'circle', source: 'atlas-conflicts', filter: ['!', ['has', 'point_count']], paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'count'], 1, 4, 20, 8], 'circle-color': '#f07171', 'circle-opacity': 0.88, 'circle-stroke-color': '#fff0e9', 'circle-stroke-width': 1.2 } })
+        }
         instance.addSource('atlas-terrain', { type: 'raster-dem', tiles: ['https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 15 })
         instance.addLayer({ id: 'atlas-hillshade', type: 'hillshade', source: 'atlas-terrain', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#263a32', 'hillshade-highlight-color': '#e6d5a8' }, layout: { visibility: data.theme === 'Физическая' ? 'visible' : 'none' } })
         instance.addSource('atlas-currents', { type: 'geojson', data: { type: 'FeatureCollection', features: [
@@ -128,16 +158,47 @@ export default function App() {
         setCoords({ lon, lat })
       }
       const f = instance.queryRenderedFeatures(e.point)
-      const properties = f[0]?.properties
-      const vectorName = String(properties?.[`name:${data.language}`] || properties?.[data.language === 'en' ? 'name_en' : 'name_ru'] || properties?.name || '')
+      const activeLanguage = languageRef.current
+      const namedFeature = f.find(feature => feature.layer.type === 'symbol' && (feature.properties?.[`name:${activeLanguage}`] || feature.properties?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || feature.properties?.name)) || f.find(feature => feature.properties?.name)
+      const properties = namedFeature?.properties
+      const vectorName = String(properties?.[`name:${activeLanguage}`] || properties?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || properties?.name || '')
       if (vectorName) {
+        const countryLabel = isCountryMapLabel(properties, vectorName, activeLanguage)
+        const detail = { ...properties, name: vectorName }
+        const inferredCountry = countryFromMapProperties(properties, activeLanguage, vectorName)
+        if (countryLabel) detail.country = vectorName
+        else if (inferredCountry && !detail.country) detail.country = inferredCountry
         window.clearTimeout(hoverTimer.current)
         reverseAbort.current?.abort()
         setReverseBusy(false)
         if (currentHoverName.current !== vectorName) {
           currentHoverName.current = vectorName
           setHoverName(vectorName)
-          setHoverDetail({ ...properties, name: vectorName })
+          setHoverDetail(detail)
+        }
+        if (!countryLabel && !detail.city && !detail.state && !detail.country) {
+          hoverTimer.current = window.setTimeout(async () => {
+            if (currentHoverName.current !== vectorName) return
+            const lookupLanguage = languageRef.current
+            const key = `${Math.round(lat * 3) / 3}:${Math.round(lon * 3) / 3}:${lookupLanguage}`
+            const cached = geoCache.current.get(key)
+            if (cached) {
+              setHoverDetail(old => old?.name === vectorName ? { ...old, ...cached, name: vectorName } : old)
+              return
+            }
+            const controller = new AbortController()
+            reverseAbort.current = controller
+            setReverseBusy(true)
+            try {
+              const place = await reverseGeocode(lon, lat, lookupLanguage, controller.signal)
+              if (place && currentHoverName.current === vectorName && lookupLanguage === languageRef.current) {
+                geoCache.current.set(key, place)
+                setHoverDetail(old => old?.name === vectorName ? { ...old, ...place, name: vectorName } : old)
+              }
+            } catch {} finally {
+              if (!controller.signal.aborted) setReverseBusy(false)
+            }
+          }, 450)
         }
         return
       }
@@ -146,21 +207,37 @@ export default function App() {
       window.clearTimeout(hoverTimer.current)
       reverseAbort.current?.abort()
       hoverTimer.current = window.setTimeout(async () => {
-        const key = `${Math.round(lat * 3) / 3}:${Math.round(lon * 3) / 3}:${data.language}`
+        const lookupLanguage = languageRef.current
+        const key = `${Math.round(lat * 3) / 3}:${Math.round(lon * 3) / 3}:${lookupLanguage}`
         const cached = geoCache.current.get(key)
         if (cached) { const name = cached.name || cached.city || cached.country || ''; currentHoverName.current = name; setHoverDetail({ ...cached, name }); setHoverName(name); return }
         const controller = new AbortController(); reverseAbort.current = controller; setReverseBusy(true)
         try {
-          const place = await reverseGeocode(lon, lat, data.language, controller.signal)
-          if (place) { const name = place.name || place.city || place.country || ''; geoCache.current.set(key, place); currentHoverName.current = name; setHoverDetail({ ...place, name }); setHoverName(name) }
+          const place = await reverseGeocode(lon, lat, lookupLanguage, controller.signal)
+          if (place && lookupLanguage === languageRef.current) { const name = place.name || place.city || place.country || ''; geoCache.current.set(key, place); currentHoverName.current = name; setHoverDetail({ ...place, name }); setHoverName(name) }
         } catch {} finally { if (!controller.signal.aborted) setReverseBusy(false) }
       }, 500)
     })
     instance.on('mouseout', () => { window.clearTimeout(hoverTimer.current); reverseAbort.current?.abort(); currentHoverName.current = ''; setHoverDetail(null); setHoverName(''); setReverseBusy(false) })
     instance.on('click', e => {
+      const cluster = instance.getLayer('atlas-conflict-clusters') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-clusters'] })[0] : undefined
+      if (cluster?.properties?.cluster_id !== undefined) {
+        const source = instance.getSource('atlas-conflicts') as maplibregl.GeoJSONSource
+        void source.getClusterExpansionZoom(Number(cluster.properties.cluster_id)).then(zoom => instance.easeTo({ center: (cluster.geometry as any).coordinates, zoom, duration: 500 })).catch(() => {})
+        return
+      }
+      const conflict = instance.getLayer('atlas-conflict-points') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-points'] })[0] : undefined
+      if (conflict?.properties) { setSelectedConflict(conflict.properties); return }
       const found = instance.queryRenderedFeatures(e.point, { layers: ['atlas-pin-dots'] })[0]
       if (found?.properties?.id) { save({ selected: String(found.properties.id) }); return }
-      void startDraftAt(e.lngLat.lng, e.lngLat.lat)
+      const activeLanguage = languageRef.current
+      const clickedLabel = instance.queryRenderedFeatures(e.point).find(feature => feature.layer.type === 'symbol' && (feature.properties?.[`name:${activeLanguage}`] || feature.properties?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || feature.properties?.name))
+      const p = clickedLabel?.properties
+      const clickedName = String(p?.[`name:${activeLanguage}`] || p?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || p?.name || '')
+      const clickedCountry = countryFromMapProperties(p, activeLanguage, clickedName)
+      const countryLabel = isCountryMapLabel(p, clickedName, activeLanguage)
+      const nameAliases = [p?.['name:en'],p?.name_en,p?.['name:ru'],p?.name_ru,p?.name].filter((name:any) => typeof name === 'string' && name.trim()) as string[]
+      void startDraftAt(e.lngLat.lng, e.lngLat.lat, countryLabel ? '' : clickedName, clickedCountry, nameAliases)
     })
     setMap(instance)
     setMapReady(false)
@@ -172,6 +249,11 @@ export default function App() {
 
   useEffect(() => { if (map && mapReady) { try { map.setProjection({ type: data.projection as any }); map.resize() } catch {} } }, [map, mapReady, data.projection])
   useEffect(() => { if (map && mapReady && map.getSource('atlas-pins')) syncPins(map, data.places) }, [map, mapReady, data.places])
+  useEffect(() => {
+    if (!map || !mapReady || data.theme !== 'Политическая' || !map.getSource('atlas-conflicts')) return
+    ;(map.getSource('atlas-conflicts') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: conflicts.features })
+    for (const id of ['atlas-conflict-points', 'atlas-conflict-clusters', 'atlas-conflict-cluster-count']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.conflicts && conflicts.features.length ? 'visible' : 'none')
+  }, [map, mapReady, conflicts.features, data.theme, layers.conflicts])
   useEffect(() => { if (map && mapReady && map.getLayer('atlas-hillshade')) map.setLayoutProperty('atlas-hillshade', 'visibility', data.theme === 'Физическая' ? 'visible' : 'none') }, [map, mapReady, data.theme])
   useEffect(() => { if (map && mapReady) for (const id of ['atlas-current-lines','atlas-current-labels']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.currents && data.theme === 'Физическая' ? 'visible' : 'none') }, [map, mapReady, layers.currents, data.theme])
   useEffect(() => {
@@ -184,19 +266,17 @@ export default function App() {
   }, [map, mapReady, layers])
   useEffect(() => { map?.resize() }, [map, data.dockHeight, data.dockOpen])
   useEffect(() => {
-    if (!query.trim()) { setResults([]); setSearching(false); return }
+    if (query.trim().length < 2) { setResults([]); setSearching(false); setSearchError(false); return }
     window.clearTimeout(debounce.current)
     searchAbort.current?.abort()
     setSearching(true)
     debounce.current = window.setTimeout(async () => {
       const controller = new AbortController(); searchAbort.current = controller
       try {
-        const zoom = map?.getZoom() ?? 2
-        const params = new URLSearchParams({ q: query.trim(), limit: '8', lang: data.language, lat: String(coords.lat), lon: String(coords.lon), zoom: String(Math.round(zoom)) })
-        const r = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: controller.signal })
-        if (!r.ok) throw new Error('Search unavailable')
-        const j = await r.json(); setResults(j.features || []); setActiveResult(-1)
-      } catch { if (!controller.signal.aborted) setResults([]) }
+        setSearchError(false)
+        const found = await findPlaceSuggestions(query.trim(), data.language, coords, controller.signal)
+        setResults(found); setActiveResult(-1)
+      } catch { if (!controller.signal.aborted) { setResults([]); setSearchError(true) } }
       finally { if (!controller.signal.aborted) setSearching(false) }
     }, 320)
     return () => { window.clearTimeout(debounce.current); searchAbort.current?.abort() }
@@ -212,19 +292,52 @@ export default function App() {
   useEffect(() => { if (!notice) return; const t = window.setTimeout(() => setNotice(''), 2200); return () => window.clearTimeout(t) }, [notice])
 
   function fly(lon: number, lat: number, zoom = 5) { map?.flyTo({ center: [lon, lat], zoom, duration: 1600 }); setResults([]); setQuery('') }
-  async function startDraftAt(lon: number, lat: number) {
+  async function startDraftAt(lon: number, lat: number, clickedName = '', clickedCountry = '', nameAliases: string[] = []) {
     const token = ++editToken.current
-    setDraft({ lon: +lon.toFixed(4), lat: +lat.toFixed(4), category: data.category, score: 5, name: '', country: '' })
+    setPlaceLookupPending(true)
+    setDraft({ lon: +lon.toFixed(4), lat: +lat.toFixed(4), category: data.category, score: 5, name: clickedName, country: clickedCountry })
     setShowEditor(true)
     try {
-      const place = await reverseGeocode(lon, lat, data.language)
-      if (token !== editToken.current || !place) return
-      setDraft(old => ({ ...old, name: old.name || place.name || place.city || place.state || '', country: old.country || place.country || place.state || '' }))
-    } catch {}
+      let place: any = null
+      let requestedLanguage: 'ru' | 'en'
+      do {
+        requestedLanguage = languageRef.current
+        const aliases = [...new Set([clickedName,...nameAliases].filter(Boolean))].slice(0,2)
+        const localCountryPromise = findCountryAt(lon,lat,requestedLanguage).catch(() => '')
+        void localCountryPromise.then(country => {
+          if (country && token === editToken.current) setDraft(old => ({...old,country:!old.country || old.country === clickedCountry ? country : old.country}))
+        })
+        const [reversePlace, aliasPlaces, localCountry] = await Promise.all([
+          reverseGeocode(lon, lat, requestedLanguage).catch(() => null),
+          Promise.all(aliases.map(name => forwardGeocodeContext(name, lon, lat, requestedLanguage).catch(() => null))),
+          localCountryPromise
+        ])
+        const namedPlace = aliasPlaces.find(candidate => candidate?.country) || aliasPlaces.find(Boolean) || null
+        place = reversePlace || namedPlace
+        if (reversePlace && namedPlace) place = { ...namedPlace, ...reversePlace, country: reversePlace.country || namedPlace.country, countrycode: reversePlace.countrycode || namedPlace.countrycode }
+        if (localCountry) place = {...(place || {}), country:localCountry}
+        if (token !== editToken.current) return
+      } while (requestedLanguage !== languageRef.current)
+      if (!place) {
+        setNotice(languageRef.current === 'ru' ? 'Не удалось определить место. Проверьте подключение к интернету.' : 'Could not detect this place. Check your internet connection.')
+        return
+      }
+      const zoom = map?.getZoom() ?? 5
+      const detectedName = zoom < 4
+        ? place.country || place.name || ''
+        : zoom < 6
+          ? place.state || place.county || place.name || place.country || ''
+          : place.name || place.city || place.town || place.village || place.state || place.country || ''
+      const countryCode = String(place.countrycode || '').toUpperCase()
+      const translatedCountry = getCountryNames().find(item => item.code === countryCode)?.[requestedLanguage]
+      const detectedCountry = place.country || clickedCountry || translatedCountry || place.state || ''
+      setDraft(old => ({ ...old, name: !old.name || old.name === clickedName ? detectedName || old.name : old.name, country: old.country && old.country !== clickedCountry ? old.country : detectedCountry || old.country }))
+    } catch {} finally { if (token === editToken.current) setPlaceLookupPending(false) }
   }
   function chooseResult(f: any) {
     const [lon, lat] = f.geometry.coordinates; const p = f.properties
     ++editToken.current
+    setPlaceLookupPending(false)
     setDraft({ name: p.name || p.city || p.state || '', country: p.country || '', lon, lat, category: data.category, score: 5 })
     fly(lon, lat, 5); setShowEditor(true)
   }
@@ -258,48 +371,193 @@ export default function App() {
     <div className="map-vignette" />
     {mapError && <div className="map-problem"><b>Не загрузилась подложка карты</b><span>{mapError}</span></div>}
     <header className="topbar">
-      <div className="searchbox"><Search size={17}/><input className="search-input" value={query} onChange={e => { setQuery(e.target.value); setActiveResult(-1) }} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setActiveResult(i => Math.min(results.length - 1, i + 1)) } else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveResult(i => Math.max(0, i - 1)) } else if (e.key === 'Enter' && results[activeResult]) { e.preventDefault(); chooseResult(results[activeResult]) } else if (e.key === 'Escape') setResults([]) }} placeholder={t('Страна, город или место…', 'Country, city, or place…')} aria-autocomplete="list" aria-expanded={Boolean(query)}/><kbd>/</kbd>{query && <button className="search-clear" onClick={() => { setQuery('');setResults([]) }}><X size={15}/></button>}
-        {(results.length > 0 || (query.trim().length > 1 && (searching || !results.length))) && <div className="search-results">{searching && !results.length ? <div className="search-state">{t('Ищу места…','Searching places…')}</div> : results.length ? results.map((f, i) => <button className={activeResult === i ? 'active' : ''} key={`${f.properties.osm_id || ''}-${i}`} onMouseEnter={() => setActiveResult(i)} onClick={() => chooseResult(f)}><MapPinned size={16}/><span><b>{f.properties.name || f.properties.city || f.properties.state}</b><small>{[f.properties.city, f.properties.state, f.properties.country].filter(Boolean).join(' · ')}</small></span><ChevronRight size={15}/></button>) : <div className="search-state">{t('Ничего не найдено','No places found')}</div>}</div>}
+    <div className="searchbox"><Search size={17}/><input className="search-input" value={query} onChange={e => { setQuery(e.target.value); setActiveResult(-1) }} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setActiveResult(i => Math.min(results.length - 1, i + 1)) } else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveResult(i => Math.max(0, i - 1)) } else if (e.key === 'Enter' && results[activeResult]) { e.preventDefault(); chooseResult(results[activeResult]) } else if (e.key === 'Escape') setResults([]) }} placeholder={t('Страна, город или место…', 'Country, city, or place…')} aria-autocomplete="list" aria-expanded={Boolean(query)}/><kbd>/</kbd>{query && <button className="search-clear" onClick={() => { setQuery('');setResults([]) }}><X size={15}/></button>}
+        {(results.length > 0 || (query.trim().length > 1 && (searching || !results.length))) && <div className="search-results">{searching && !results.length ? <div className="search-state">{t('Ищу места…','Searching places…')}</div> : results.length ? results.map((f, i) => <button className={activeResult === i ? 'active' : ''} key={`${f.properties.osm_id || ''}-${i}`} onMouseEnter={() => setActiveResult(i)} onClick={() => chooseResult(f)}><MapPinned size={16}/><span><b>{f.properties.name || f.properties.city || f.properties.state}</b><small>{[f.properties.city, f.properties.state, f.properties.country].filter(Boolean).join(' · ')}</small></span><ChevronRight size={15}/></button>) : <div className="search-state">{searchError ? t('Сервис поиска временно недоступен','Search service is temporarily unavailable') : t('Ничего не найдено','No places found')}</div>}</div>}
       </div>
       <div className="header-actions"><button className="lang-toggle" onClick={() => save({ language: data.language === 'ru' ? 'en' : 'ru' })} title="Русский / English">{data.language === 'ru' ? 'RU' : 'EN'}</button><button className="icon-btn" title={t('Помощь','Help')}><CircleHelp size={18}/></button><button className="icon-btn" onClick={() => save({ dark: !data.dark })} title={t('Сменить тему интерфейса','Toggle interface theme')}>{data.dark ? <Sun size={18}/> : <Sparkles size={18}/>}</button><button className="avatar">R</button></div>
     </header>
 
+    {showMapCredits && <section className="map-credits-panel"><button className="map-credits-close" aria-label="Close" onClick={() => setShowMapCredits(false)}><X size={15}/></button><b>Map credits</b><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">&copy; OpenMapTiles</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></section>}
     <aside className="left-rail">
       <button className="rail-active" title="Карта"><MapIcon size={19}/></button><button title="Избранное" onClick={() => save({ dockTab: 'Таблица', dockOpen: true })}><Bookmark size={19}/></button><button title="Сравнение" onClick={() => save({ dockTab: 'Сравнение', dockOpen: true })}><ArrowDownUp size={19}/></button><span className="rail-divider"/><button title="Слои" onClick={() => setShowLayers(!showLayers)}><Layers2 size={19}/></button><button title="Настройки"><Settings2 size={19}/></button>
-      <div className="rail-spacer"/><button title="Закрепить атлас" className={data.pinned ? 'pin-on' : ''} onClick={() => save({ pinned: !data.pinned })}><Pin size={18}/></button>
+      <button title={t('Закрепить атлас','Pin atlas')} className={data.pinned ? 'pin-on' : ''} onClick={() => save({ pinned: !data.pinned })}><Pin size={18}/></button><div className="rail-spacer"/><span className="rail-divider"/><div className="rail-bottom-controls"><button title={t('Показать весь мир','Show the whole world')} aria-label={t('Показать весь мир','Show the whole world')} onClick={() => map?.fitBounds([[-168,-54],[180,76]],{padding:60,duration:1200})}><LocateFixed size={18}/></button><button title={t('Полный экран','Fullscreen')} aria-label={t('Полный экран','Fullscreen')} onClick={() => { const el=document.documentElement; if(!document.fullscreenElement) el.requestFullscreen?.(); else document.exitFullscreen?.() }}><Maximize2 size={18}/></button></div>
     </aside>
 
     <div className="mode-switch"><button onClick={() => save({ projection: 'globe' })} className={data.projection === 'globe' ? 'active' : ''}><Globe2 size={15}/> {t('Глобус','Globe')}</button><button onClick={() => save({ projection: 'mercator' })} className={data.projection === 'mercator' ? 'active' : ''}><MapIcon size={15}/> {t('Плоская карта','Flat map')}</button></div>
-    <div className="map-controls"><button onClick={() => map?.zoomIn()} aria-label="Приблизить"><Plus size={18}/></button><button onClick={() => map?.zoomOut()} aria-label="Отдалить"><Minus size={18}/></button><i/><button onClick={() => map?.easeTo({ bearing: 0, pitch: 0, duration: 800 })} aria-label="Сбросить направление"><Compass size={18}/></button><button onClick={() => { map?.fitBounds([[-168, -54], [180, 76]], { padding: 60, duration: 1200 }) }} aria-label="Показать мир"><LocateFixed size={18}/></button><i/><button onClick={() => { const el = document.documentElement; if (!document.fullscreenElement) el.requestFullscreen?.(); else document.exitFullscreen?.() }} aria-label="Полный экран"><Expand size={17}/></button></div>
-    <div className="theme-pill"><span>{t('ТЕМА КАРТЫ','MAP STYLE')}</span><select value={data.theme} onChange={e => { save({ theme: e.target.value }); setNotice(e.target.value === 'Физическая' ? t('Физическая подложка: рельеф включён','Physical map: terrain enabled') : t('Тема карты обновлена','Map style updated')) }}><option value="Политическая">{t('Политическая','Political')}</option><option value="Физическая">{t('Физическая','Physical')}</option><option value="Регионы">{t('Регионы','Regions')}</option><option value="Категории">{t('Категории','Categories')}</option><option value="Тёмная">{t('Тёмная','Dark')}</option></select><ChevronDown size={14}/></div>
+    {showLayers && <div className="layers-pop"><div className="pop-title"><b>{t('Карта и слои','Map and layers')}</b><button onClick={() => setShowLayers(false)}><X size={15}/></button></div><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{[['Политическая','Political'],['Физическая','Physical'],['Регионы','Regions'],['Категории','Categories'],['Тёмная','Dark']].map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setShowLayers(false); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}<div className="layer-note">{t('Настройки карты сохраняются автоматически','Map settings are saved automatically')}</div></div>}
 
-    {showLayers && <div className="layers-pop"><div className="pop-title"><b>Слои карты</b><button onClick={() => setShowLayers(false)}><X size={15}/></button></div>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат']].map(([key,label])=><label className="check-row" key={key}><span>{label}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}<div className="layer-note">Настройки карты сохраняются автоматически</div></div>}
+    {hoverDetail && <div className="geo-hover"><div className="geo-hover-icon"><MapPinned size={16}/></div><div><b>{hoverDetail.name || hoverDetail.city || hoverName}</b><small>{isCountryMapLabel(hoverDetail, hoverDetail.name || hoverName, data.language) ? t('\u0421\u0442\u0440\u0430\u043d\u0430','Country') : [hoverDetail.city, hoverDetail.state, hoverDetail.country].filter((v: string, i: number, a: string[]) => v && a.indexOf(v) === i).join(', ') || (reverseBusy ? t('\u041e\u043f\u0440\u0435\u0434\u0435\u043b\u044f\u044e \u043c\u0435\u0441\u0442\u043e\u2026','Identifying place...') : isWaterMapFeature(hoverDetail) ? t('\u041c\u043e\u0440\u0435 / \u043e\u043a\u0435\u0430\u043d','Sea / ocean') : '')}</small><small>{coords.lat.toFixed(3)}{'\u00b0'}, {coords.lon.toFixed(3)}{'\u00b0'}</small></div></div>}
+    <div className="map-footer"><span><Crosshair size={13}/> {coords.lat.toFixed(2)}°, {coords.lon.toFixed(2)}°</span></div>
 
-    {hoverDetail && <div className="geo-hover"><div className="geo-hover-icon"><MapPinned size={16}/></div><div><b>{hoverDetail.name || hoverDetail.city || hoverName || t('Морская область','Ocean area')}</b><small>{[hoverDetail.city, hoverDetail.state, hoverDetail.country].filter((v: string, i: number, a: string[]) => v && a.indexOf(v) === i).join(' · ') || (reverseBusy ? t('Определяю место…','Identifying place…') : t('Морская область','Ocean area'))}</small><small>{coords.lat.toFixed(3)}°, {coords.lon.toFixed(3)}°</small></div></div>}
-    <div className="map-footer"><span><Crosshair size={13}/> {coords.lat.toFixed(2)}°, {coords.lon.toFixed(2)}°</span><span className="scale">{hoverName || t('Мир','World')} <i/> 1 000 {t('км','km')}</span></div>
-
-    {currentPlace && <aside className="place-card"><button className="close-card" onClick={() => save({ selected: null })}><X size={16}/></button><span className="eyebrow">{categoryLabel(currentPlace.category).toUpperCase()}</span><h2>{currentPlace.name}</h2><p>{currentPlace.country || `${currentPlace.lat.toFixed(2)}°, ${currentPlace.lon.toFixed(2)}°`}</p><div className="score-row"><span>Моя оценка</span><div className="stars">{[1,2,3,4,5].map(x=><button key={x} onClick={() => updatePlace({ score: x * 2 })}><Star size={14} fill={x * 2 <= currentPlace.score ? 'currentColor' : 'none'}/></button>)}</div><b>{currentPlace.score}/10</b></div><textarea value={currentPlace.note} onChange={e => updatePlace({ note: e.target.value })} placeholder={t('Заметка об этом месте…','Note about this place…')}/><select value={currentPlace.category} onChange={e => updatePlace({ category: e.target.value })}>{categories.map(c=><option key={c}>{categoryLabel(c)}</option>)}</select><button className="delete-place" onClick={() => { save({ places: data.places.filter(p => p.id !== currentPlace.id), selected: null }); setNotice(t('Место удалено','Place removed')) }}>{t('Удалить из атласа','Remove from atlas')}</button></aside>}
+    {selectedConflict && <aside className="place-card conflict-card" style={{ top:'auto', bottom:data.dockOpen ? data.dockHeight + 12 : 58, maxHeight:`calc(100% - ${data.dockOpen ? data.dockHeight + 24 : 70}px)` }}><button className="close-card" onClick={() => setSelectedConflict(null)}><X size={16}/></button><span className="eyebrow">{t('СОБЫТИЕ В НОВОСТНОМ ПОТОКЕ · ПРОВЕРЬТЕ ИСТОЧНИК','NEWS-CODED EVENT · VERIFY SOURCE')}</span><h2>{String(selectedConflict.name || t('Место события','Event location'))}</h2><p>{String(selectedConflict.actors || '')} · CAMEO {String(selectedConflict.eventCode || '')}<br/>{selectedConflict.occurredAt ? new Date(String(selectedConflict.occurredAt)).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US') : ''}</p><button className="delete-place" onClick={() => save({ dockTab: 'События', dockOpen: true })}>{t('Открыть публикации и источники','Open articles and sources')}</button></aside>}
+    {currentPlace && <aside className="place-card" style={{ top:'auto', bottom:data.dockOpen ? data.dockHeight + 12 : 58, maxHeight:`calc(100% - ${data.dockOpen ? data.dockHeight + 24 : 70}px)` }}><button className="close-card" onClick={() => save({ selected: null })}><X size={16}/></button><span className="eyebrow">{categoryLabel(currentPlace.category).toUpperCase()}</span><h2>{currentPlace.name}</h2><GeoAutocomplete value={currentPlace.country} language={data.language} location={{lon:currentPlace.lon,lat:currentPlace.lat}} placeholder={t('Найдите страну или регион','Search country or region')} onChange={country => updatePlace({country})} onSelect={feature => {const p=feature.properties;updatePlace({country:p.type==='country'?(p.name||currentPlace.country):(p.country||p.name||currentPlace.country)})}}/><div className="score-row"><span>{t('Моя оценка','My rating')}</span><div className="stars">{[1,2,3,4,5].map(x=><button key={x} onClick={() => updatePlace({ score: x * 2 })}><Star size={14} fill={x * 2 <= currentPlace.score ? 'currentColor' : 'none'}/></button>)}</div><b>{currentPlace.score}/10</b></div><textarea value={currentPlace.note} onChange={e => updatePlace({ note: e.target.value })} placeholder={t('Заметка об этом месте…','Note about this place…')}/><select value={currentPlace.category} onChange={e => updatePlace({ category: e.target.value })}>{categories.map(c=><option key={c}>{categoryLabel(c)}</option>)}</select><button className="delete-place" onClick={() => { save({ places: data.places.filter(p => p.id !== currentPlace.id), selected: null }); setNotice(t('Место удалено','Place removed')) }}>{t('Удалить из атласа','Remove from atlas')}</button></aside>}
 
     <div className="dock" style={{ height: data.dockOpen ? data.dockHeight : 43 }}>
       <div className="dock-grip" onPointerDown={e => { if (!data.dockOpen) return; e.currentTarget.setPointerCapture(e.pointerId); const y = e.clientY; const h = data.dockHeight; const move = (ev: PointerEvent) => save({ dockHeight: Math.max(160, Math.min(window.innerHeight * .68, h + y - ev.clientY)) }); const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }}><span/></div>
       <input ref={importNode} type="file" accept="application/json,.json" hidden onChange={e => { void importAtlas(e.target.files?.[0]); e.currentTarget.value = '' }}/>
-      <div className="dock-head"><div className="dock-heading"><span className="dock-icon"><ChartNoAxesCombined size={17}/></span><div><b>Ваш атлас</b><small>{visitedCount ? `${visitedCount} мест сохранено` : 'Ваши места и идеи'}</small></div></div><div className="dock-tabs">{keys.map((key, i)=><button key={key} onClick={() => save({ dockTab:key, dockOpen:true })} className={data.dockTab === key ? 'active' : ''}>{key === 'Обзор' ? <Activity size={14}/> : key === 'Слои' ? <SlidersHorizontal size={14}/> : key === 'Легенда' ? <Eye size={14}/> : key === 'Таблица' ? <Table2 size={14}/> : key === 'Сравнение' ? <ArrowDownUp size={14}/> : <ChartNoAxesCombined size={14}/>}<span>{tabLabel(key)}</span></button>)}</div><div className="dock-actions"><button title="Импортировать JSON" onClick={() => importNode.current?.click()}><Upload size={15}/></button><button title={data.dockTab === 'Таблица' ? 'Экспортировать CSV' : 'Скачать резервную копию JSON'} onClick={exportAtlas}><Download size={15}/></button><button title="Закрепить" className={data.pinned ? 'selected' : ''} onClick={() => save({ pinned: !data.pinned })}><Pin size={15}/></button><button title="Развернуть" onClick={() => save({ dockHeight: data.dockHeight > 400 ? 226 : Math.round(window.innerHeight * .62) })}><Maximize2 size={15}/></button><button title={data.dockOpen ? 'Свернуть' : 'Развернуть'} onClick={() => save({ dockOpen: !data.dockOpen })}>{data.dockOpen ? <ChevronDown size={17}/> : <ChevronLeft size={17}/>}</button></div></div>
-      {data.dockOpen && <div className="dock-body">{data.dockTab === 'Обзор' ? <>
+      <div className="dock-head"><div className="dock-heading"><span className="dock-icon"><ChartNoAxesCombined size={17}/></span><div><b>Ваш атлас</b><small>{visitedCount ? `${visitedCount} мест сохранено` : 'Ваши места и идеи'}</small></div></div><div className="dock-tabs">{keys.map(key=><button key={key} onClick={() => save({ dockTab:key, dockOpen:true })} className={data.dockTab === key ? 'active' : ''}>{key === 'Обзор' ? <Activity size={14}/> : key === 'События' ? <Activity size={14}/> : key === 'Слои' ? <SlidersHorizontal size={14}/> : key === 'Легенда' ? <Eye size={14}/> : key === 'Таблица' ? <Table2 size={14}/> : key === 'Сравнение' ? <ArrowDownUp size={14}/> : <ChartNoAxesCombined size={14}/>}<span>{tabLabel(key)}</span>{key === 'События' && conflicts.features.length > 0 && <i className="event-count">{conflicts.features.length}</i>}</button>)}</div><div className="dock-actions"><button title="Импортировать JSON" onClick={() => importNode.current?.click()}><Upload size={15}/></button><button title={data.dockTab === 'Таблица' ? 'Экспортировать CSV' : 'Скачать резервную копию JSON'} onClick={exportAtlas}><Download size={15}/></button><button title="Закрепить" className={data.pinned ? 'selected' : ''} onClick={() => save({ pinned: !data.pinned })}><Pin size={15}/></button><button title="Развернуть" onClick={() => save({ dockHeight: data.dockHeight > 400 ? 226 : Math.round(window.innerHeight * .62) })}><Maximize2 size={15}/></button><button title={data.dockOpen ? 'Свернуть' : 'Развернуть'} onClick={() => save({ dockOpen: !data.dockOpen })}>{data.dockOpen ? <ChevronDown size={17}/> : <ChevronLeft size={17}/>}</button></div></div>
+      {data.dockOpen && <div className="dock-body">{data.dockTab === 'События' ? <section className="events-panel"><header><div><b>{t('Глобальные события в новостях','Global news-coded events')}</b><small>{t('Кодированные события GDELT · источники — публикации СМИ','GDELT coded events · sources are media articles')}</small></div><button className="outline-btn" onClick={() => void refreshConflicts()} disabled={conflictsBusy}><Activity size={14}/>{conflictsBusy ? t('Обновление…','Updating…') : t('Обновить','Refresh')}</button></header><p className="events-disclaimer">{t('Это автоматически извлечённые события из новостей, а не подтверждённые сводки. Классификация и геопривязка могут ошибаться; сверяйте каждую запись с источником. Начальная загрузка охватывает последние 2 часа, затем события накапливаются за скользящие 24 часа. Маркеры видны на политической карте.','These are automatically coded news events, not verified reports. Classification and geocoding can be wrong; check each item against its source. Initial load covers the last 2 hours, then data accumulates in a rolling 24-hour window. Markers appear on the political map.')}</p><div className="events-meta"><span>{conflicts.features.length} {t('событий','events')}</span><span>{conflicts.updatedAt ? `${t('Обновлено','Updated')} ${new Date(conflicts.updatedAt).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US')}` : conflicts.error || t('Нет данных','No data')}</span></div><div className="event-list">{conflicts.features.slice(0, eventsLimit).map((feature: any) => { const p = feature.properties || {}; return <article key={p.id}><button className="event-locate" onClick={() => { const [lon,lat] = feature.geometry.coordinates; map?.flyTo({ center:[lon,lat], zoom:5, duration:900 }); save({ dockOpen:false }) }}><b>{p.name}</b><small>{p.actors} · CAMEO {p.eventCode} · {new Date(p.occurredAt).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US')}</small></button><div>{(p.articles || []).map((a: any, i: number) => <a key={i} href={a.url} target="_blank" rel="noreferrer">{a.title || a.url}</a>)}</div></article> })}{conflicts.features.length > eventsLimit && <button className="outline-btn events-more" onClick={() => setEventsLimit(n => n + 100)}>{t('Показать ещё 100','Show 100 more')}</button>}{!conflicts.features.length && <div className="event-empty">{conflictsBusy ? t('Загружаем события…','Loading events…') : conflicts.error ? t('Источник сейчас недоступен. Попробуйте обновить позже.','Source is currently unavailable. Try again later.') : t('За выбранный период событий не найдено.','No events found in this period.')}</div>}</div></section> : data.dockTab === 'Обзор' ? <>
         <div className="overview-left"><div className="overview-intro"><b>Планируйте следующий шаг</b><p>Сохраняйте города, сравнивайте страны и отмечайте то, что важно именно вам.</p><button className="primary-btn" onClick={() => { void startDraftAt(coords.lon, coords.lat) }}><Plus size={15}/> Добавить место</button></div><div className="stats"><div><span>МЕСТ В АТЛАСЕ</span><b>{String(visitedCount).padStart(2,'0')}</b><small>всего добавлено</small></div><div><span>В ИЗБРАННОМ</span><b>{String(selectedCount).padStart(2,'0')}</b><small>хочу переехать</small></div><div><span>СРЕДНЯЯ ОЦЕНКА</span><b>{avgScore}<em>/10</em></b><small>по вашим заметкам</small></div></div></div>
         <div className="places-area"><div className="places-title"><div><b>Ваш список</b><small>Места, которые вы изучаете</small></div><select value={data.category} onChange={e => save({ category:e.target.value })}>{categories.map(c=><option key={c}>{categoryLabel(c)}</option>)}</select></div><div className="place-list">{filteredPlaces.length ? filteredPlaces.slice(0, 6).map(p=><button className="place-row" key={p.id} onClick={() => { save({ selected:p.id }); fly(p.lon,p.lat,5) }}><span className="place-dot" style={{ background:categoryColors[p.category] }}/><span className="place-info"><b>{p.name}</b><small>{p.country || `${p.lat.toFixed(1)}°, ${p.lon.toFixed(1)}°`}</small></span><span className="place-score"><Star size={12} fill="currentColor"/> {p.score}</span><ChevronRight size={14}/></button>) : <div className="empty-places"><span className="empty-icon"><MapPinned size={18}/></span><span><b>Здесь пока пусто</b><small>Добавьте город на карте — и он появится в этом списке.</small></span><button onClick={() => { void startDraftAt(coords.lon, coords.lat) }}><Plus size={17}/></button></div>}</div></div>
       </> : data.dockTab === 'Слои' ? <div className="dock-settings"><div><b>Отображение карты</b><small>Соберите удобный вид под свою задачу</small></div><div className="setting-cards"><button onClick={() => save({ theme:'Политическая' })}><Globe2 size={18}/><b>Политическая</b><small>Страны и границы</small></button><button onClick={() => save({ theme:'Физическая' })}><Mountain size={18}/><b>Физическая</b><small>Рельеф и высоты</small></button><button onClick={() => save({ theme:'Регионы' })}><Layers2 size={18}/><b>Регионы</b><small>Группы стран</small></button><button onClick={() => setShowLayers(!showLayers)}><Waves size={18}/><b>Доп. слои</b><small>Сетка, подписи, метки</small></button></div></div> : data.dockTab === 'Легенда' ? <div className="legend-content"><div><span className="legend-chip" style={{background:'#55d6a2'}}/>Хочу переехать</div><div><span className="legend-chip" style={{background:'#f3bd62'}}/>Рассматриваю</div><div><span className="legend-chip" style={{background:'#f07575'}}/>Отпало</div><div><span className="legend-chip" style={{background:'#7ba9ff'}}/>Был</div><div><span className="legend-chip" style={{background:'#ba8df4'}}/>Свои места</div><small>Метки на карте окрашены по вашей категории.</small></div> : data.dockTab === 'Таблица' ? <div className="table-wrap"><table><thead><tr><th>МЕСТО</th><th>СТРАНА</th><th>КАТЕГОРИЯ</th><th>ОЦЕНКА</th><th>КООРДИНАТЫ</th></tr></thead><tbody>{data.places.map(p=><tr key={p.id} onClick={() => {save({selected:p.id});fly(p.lon,p.lat,5)}}><td>{p.name}</td><td>{p.country || '—'}</td><td><span className="table-tag" style={{color:categoryColors[p.category]}}>{categoryLabel(p.category)}</span></td><td>{p.score}/10</td><td>{p.lat.toFixed(2)}°, {p.lon.toFixed(2)}°</td></tr>)}</tbody></table>{!data.places.length && <div className="table-empty">Добавьте место на карте, чтобы увидеть данные здесь.</div>}</div> : data.dockTab === 'Сравнение' ? <div className="comparison"><div><span className="comparison-mark"><ArrowDownUp size={18}/></span><b>Сравните кандидатов</b><small>Добавьте несколько мест в атлас, чтобы сопоставить их оценки и заметки рядом.</small></div>{data.places.length >= 2 ? <div className="compare-cards">{data.places.slice(0,4).map(p=><button key={p.id} onClick={() => {save({selected:p.id});fly(p.lon,p.lat,5)}}><b>{p.name}</b><small>{p.country || categoryLabel(p.category)}</small><strong>{p.score}<em>/10</em></strong></button>)}</div> : <button className="outline-btn" onClick={() => { void startDraftAt(coords.lon,coords.lat) }}><Plus size={14}/> Добавить место для сравнения</button>}</div> : <div className="chart-panel"><div className="chart-copy"><span className="chart-icon"><ChartNoAxesCombined size={18}/></span><b>Оценки мест</b><small>Ваша оценка от 1 до 10</small><div className="chart-legend"><span/><small>Моя оценка</small></div></div><div className="bar-chart">{data.places.slice(0,9).map((p,i)=><button key={p.id} onClick={() => {save({selected:p.id});fly(p.lon,p.lat,5)}} title={`${p.name}: ${p.score}/10`}><span className="bar-value">{p.score}</span><i style={{height:`${p.score*9}%`,background:categoryColors[p.category]}}/><small>{p.name}</small></button>)}{!data.places.length && <span className="chart-empty">Добавьте места, чтобы построить график оценок</span>}</div></div>}</div>}
     </div>
 
-    {showEditor && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowEditor(false) }}><section className="edit-modal"><div className="modal-head"><span className="modal-icon"><MapPinned size={18}/></span><div><span className="eyebrow">НОВОЕ МЕСТО</span><h2>Добавить в атлас</h2></div><button onClick={() => setShowEditor(false)}><X size={17}/></button></div><label>Название<input autoFocus value={draft.name || ''} onChange={e => setDraft({...draft,name:e.target.value})} placeholder={t('Например, Лиссабон','For example, Lisbon')}/></label><label>Страна или регион<input value={draft.country || ''} onChange={e => setDraft({...draft,country:e.target.value})} placeholder={t('Португалия','Portugal')}/></label><div className="form-row"><label>Категория<select value={draft.category || data.category} onChange={e=>setDraft({...draft,category:e.target.value})}>{categories.map(c=><option key={c}>{categoryLabel(c)}</option>)}</select></label><label>Моя оценка<select value={draft.score || 5} onChange={e=>setDraft({...draft,score:+e.target.value})}>{[2,4,6,8,10].map(n=><option value={n} key={n}>{n} / 10</option>)}</select></label></div><label>Заметка<textarea value={draft.note || ''} onChange={e=>setDraft({...draft,note:e.target.value})} placeholder={t('Что хотите запомнить об этом месте?','What do you want to remember about this place?')}/></label><div className="coordinates">КООРДИНАТЫ <span>{Number(draft.lat ?? coords.lat).toFixed(4)}°, {Number(draft.lon ?? coords.lon).toFixed(4)}°</span></div><div className="modal-actions"><button className="cancel-btn" onClick={()=>setShowEditor(false)}>Отмена</button><button className="primary-btn" onClick={addPlace}><Check size={15}/> Сохранить место</button></div></section></div>}
+    {showEditor && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowEditor(false) }}><section className="edit-modal"><div className="modal-head"><span className="modal-icon"><MapPinned size={18}/></span><div><span className="eyebrow">НОВОЕ МЕСТО</span><h2>Добавить в атлас</h2></div><button onClick={() => setShowEditor(false)}><X size={17}/></button></div><label>{t('Страна','Country')}<GeoAutocomplete value={draft.country || ''} language={data.language} location={coords} placeholder={placeLookupPending ? t('Определяю страну…','Detecting country…') : t('Начните вводить страну…','Start typing a country…')} onChange={value => setDraft(old => ({...old,country:value}))} onSelect={feature => { const p=feature.properties; setDraft(old=>({...old,country:p.type==='country'?(p.name||old.country):(p.country||p.name||old.country)})) }}/></label><label>{t('Место или регион','Place or region')}<GeoAutocomplete value={draft.name || ''} language={data.language} location={coords} placeholder={placeLookupPending ? t('Определяю место…','Detecting place…') : t('Введите город, регион или место…','Enter a city, region or place…')} onChange={value => setDraft(old => ({...old,name:value}))} onSelect={feature => { const p=feature.properties, [lon,lat]=feature.geometry.coordinates; setDraft(old=>({...old,name:p.name||p.city||p.state||old.name,country:p.country||old.country,lon,lat})) }}/></label><div className="form-row"><label>Категория<select value={draft.category || data.category} onChange={e=>setDraft({...draft,category:e.target.value})}>{categories.map(c=><option key={c}>{categoryLabel(c)}</option>)}</select></label><label>Моя оценка<select value={draft.score || 5} onChange={e=>setDraft({...draft,score:+e.target.value})}>{[2,4,6,8,10].map(n=><option value={n} key={n}>{n} / 10</option>)}</select></label></div><label>Заметка<textarea value={draft.note || ''} onChange={e=>setDraft({...draft,note:e.target.value})} placeholder={t('Что хотите запомнить об этом месте?','What do you want to remember about this place?')}/></label><div className="coordinates">КООРДИНАТЫ <span>{Number(draft.lat ?? coords.lat).toFixed(4)}°, {Number(draft.lon ?? coords.lon).toFixed(4)}°</span></div><div className="modal-actions"><button className="cancel-btn" onClick={()=>setShowEditor(false)}>Отмена</button><button className="primary-btn" onClick={addPlace}><Check size={15}/> Сохранить место</button></div></section></div>}
     {notice && <div className="toast"><Check size={15}/>{notice}</div>}
-    <div className="attribution">Map data © OpenStreetMap · OpenFreeMap</div>
   </main>
   return data.language === 'en' ? translateTree(appView) : appView
 }
 
+type GeoSuggestion = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, any> }
+type CountryName = { code: string; ru: string; en: string }
+let countryNameCache: CountryName[] | null = null
+function getCountryNames(): CountryName[] {
+  if (countryNameCache) return countryNameCache
+  const display = { ru: new Intl.DisplayNames(['ru'], {type:'region'}), en: new Intl.DisplayNames(['en'], {type:'region'}) }
+  const names: CountryName[] = []
+  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+    const code = String.fromCharCode(a,b), ru = display.ru.of(code), en = display.en.of(code)
+    if (ru && en && ru !== code && en !== code) names.push({code,ru,en})
+  }
+  countryNameCache = names
+  return names
+}
+function normalizeSearchText(value: string) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim() }
+function localizedCountryFromCode(code: unknown, language: 'ru' | 'en') {
+  const normalizedCode = String(code || '').toUpperCase().replace(/^[-_]/,'')
+  return getCountryNames().find(country => country.code === normalizedCode)?.[language] || ''
+}
+function countryFromMapProperties(properties: Record<string, any> | undefined, language: 'ru' | 'en', selectedName: string) {
+  if (!properties) return ''
+  const code = properties.countrycode || properties.country_code || properties.iso_a2 || properties.iso_3166_1
+  const codedCountry = localizedCountryFromCode(code, language)
+  const level = Number(properties.admin_level || properties.adminLevel)
+  const kind = [properties.class,properties.place,properties.type,properties.kind].filter(Boolean).join(' ').toLowerCase()
+  const isCountry = kind.includes('country') || level === 2
+  if (isCountry) return codedCountry || selectedName || String(properties.country || '')
+  return String(properties.country || properties.country_name || codedCountry || '')
+}
+function isWaterMapFeature(properties: Record<string, any> | undefined) {
+  if (!properties) return false
+  const kind = [properties.class, properties.type, properties.kind, properties.place, properties.natural, properties.water]
+    .filter(Boolean).join(' ').toLowerCase()
+  return /sea|ocean|marine|water|bay|strait|gulf/.test(kind)
+}
+function isCountryMapLabel(properties: Record<string, any> | undefined, name: string, language: 'ru' | 'en') {
+  if (!properties) return getCountryNames().some(country => normalizeSearchText(country[language]) === normalizeSearchText(name))
+  const level = Number(properties.admin_level || properties.adminLevel)
+  const kind = [properties.class,properties.place,properties.type,properties.kind].filter(Boolean).join(' ').toLowerCase()
+  return kind.includes('country') || level === 2 || getCountryNames().some(country => normalizeSearchText(country[language]) === normalizeSearchText(name))
+}
+function pointInRing(lon:number, lat:number, ring:number[][]) {
+  let inside = false
+  for (let i=0,j=ring.length-1;i<ring.length;j=i++) {
+    const [xi,yi]=ring[i], [xj,yj]=ring[j]
+    if ((yi>lat)!==(yj>lat) && lon < ((xj-xi)*(lat-yi))/(yj-yi)+xi) inside=!inside
+  }
+  return inside
+}
+function pointInPolygon(lon:number, lat:number, polygon:number[][][]) {
+  return Boolean(polygon.length && pointInRing(lon,lat,polygon[0]) && !polygon.slice(1).some(ring=>pointInRing(lon,lat,ring)))
+}
+async function findCountryAt(lon:number, lat:number, language:'ru'|'en') {
+  const {default: world} = await import('./data/country-boundaries.json')
+  for (const feature of world.features as any[]) {
+    const geometry=feature.geometry
+    const contains=geometry.type==='Polygon'
+      ? pointInPolygon(lon,lat,geometry.coordinates)
+      : geometry.type==='MultiPolygon' && geometry.coordinates.some((polygon:number[][][])=>pointInPolygon(lon,lat,polygon))
+    if (contains) return language==='ru' ? feature.properties.name_ru || feature.properties.name_en : feature.properties.name_en || feature.properties.name_ru
+  }
+  return ''
+}
+async function forwardGeocodeContext(query: string, lon: number, lat: number, language: 'ru' | 'en') {
+  if (!query.trim()) return null
+  const params = new URLSearchParams({q:query,limit:'5',lon:String(lon),lat:String(lat)})
+  const response = await fetch(`https://photon.komoot.io/api/?${params}`, {headers:{'Accept-Language':language}})
+  if (!response.ok) return null
+  const body = await response.json()
+  const features = (body.features || []) as GeoSuggestion[]
+  const wanted = normalizeSearchText(query)
+  features.sort((a,b) => {
+    const rank = (feature:GeoSuggestion) => {
+      const name = normalizeSearchText(String(feature.properties.name || ''))
+      return name === wanted ? 0 : name.startsWith(wanted) ? 1 : name.includes(wanted) ? 2 : 3
+    }
+    return rank(a)-rank(b)
+  })
+  return features[0]?.properties || null
+}
+async function findPlaceSuggestions(query: string, language: 'ru' | 'en', location: {lat?:number;lon?:number} = {}, signal?: AbortSignal): Promise<GeoSuggestion[]> {
+  const request = async (text: string, lang: 'ru' | 'en') => {
+    const params = new URLSearchParams({ q: text, limit: '8' })
+    if (Number.isFinite(location.lat) && Number.isFinite(location.lon)) { params.set('lat', String(location.lat)); params.set('lon', String(location.lon)) }
+    const response = await fetch(`https://photon.komoot.io/api/?${params}`, { signal, headers: { 'Accept-Language': lang } })
+    if (!response.ok) throw new Error(`Photon search HTTP ${response.status}`)
+    const body = await response.json()
+    return (body.features || []) as GeoSuggestion[]
+  }
+  const normalized = normalizeSearchText(query)
+  const otherLanguage = language === 'ru' ? 'en' : 'ru'
+  const primary = await request(query, language).catch(() => [] as GeoSuggestion[])
+  const alternate = primary.length < 5 ? await request(query, otherLanguage).catch(() => [] as GeoSuggestion[]) : []
+  const merged = new Map<string, GeoSuggestion>()
+  for (const feature of [...primary, ...alternate]) merged.set(`${feature.properties.osm_type}:${feature.properties.osm_id}`, feature)
+
+  // Photon often misses country names typed in Russian. Match localized country
+  // names and geocode their canonical English names for a reliable point.
+  const countryCandidates = getCountryNames().map(country => {
+    const names = [normalizeSearchText(country.ru), normalizeSearchText(country.en)]
+    const rank = names.some(name => name === normalized) ? 0 : names.some(name => name.startsWith(normalized)) ? 1 : names.some(name => name.includes(normalized)) ? 2 : 99
+    return {country,rank}
+  }).filter(item => normalized.length >= 3 && item.rank <= 1).sort((a,b) => a.rank-b.rank).slice(0,2)
+  if (countryCandidates.length && !signal?.aborted) {
+    const countryFeatures = await Promise.all(countryCandidates.map(async ({country}) => {
+      try {
+        const results = await request(country.en, language)
+        const found = results.find(item => item.properties.type === 'country') || results[0]
+        if (!found) return null
+        const localized = language === 'ru' ? country.ru : country.en
+        return {...found, properties:{...found.properties, name:localized, country:localized, type:'country'}} as GeoSuggestion
+      } catch { return null }
+    }))
+    for (const feature of countryFeatures) if (feature) merged.set(`${feature.properties.osm_type}:${feature.properties.osm_id}`,feature)
+  }
+  return [...merged.values()].sort((a,b) => {
+    const score = (feature: GeoSuggestion) => {
+      const p = feature.properties, names = [p.name,p.city,p.state,p.country].filter(Boolean).map((v:string)=>normalizeSearchText(String(v)))
+      const country = getCountryNames().find(item => item.code === p.countrycode)
+      if (country) names.push(normalizeSearchText(country.ru),normalizeSearchText(country.en))
+      const rank = names.some(name => name === normalized) ? 0 : names.some(name => name.startsWith(normalized)) ? 1 : names.some(name => name.includes(normalized)) ? 2 : 3
+      return rank + (p.type === 'country' ? -0.2 : 0)
+    }
+    return score(a)-score(b)
+  }).slice(0,8)
+}
+
+function GeoAutocomplete({ value, language, location, placeholder, onChange, onSelect }: { value:string; language:'ru'|'en'; location:{lat?:number;lon?:number}; placeholder:string; onChange:(value:string)=>void; onSelect:(feature:GeoSuggestion)=>void }) {
+  const [text,setText] = useState(value)
+  const [features,setFeatures] = useState<GeoSuggestion[]>([])
+  const [loading,setLoading] = useState(false)
+  const [open,setOpen] = useState(false)
+  useEffect(() => setText(value), [value])
+  useEffect(() => {
+    if (text.trim().length < 2) { setFeatures([]); setLoading(false); return }
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      try { setFeatures(await findPlaceSuggestions(text.trim(), language, location, controller.signal)) }
+      catch { if (!controller.signal.aborted) setFeatures([]) }
+      finally { if (!controller.signal.aborted) setLoading(false) }
+    }, 380)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [text, language, location.lat, location.lon])
+  return <div className="geo-autocomplete"><input value={text} onChange={e => {setText(e.target.value);onChange(e.target.value)}} onFocus={() => setOpen(true)} onBlur={() => window.setTimeout(() => setOpen(false),120)} placeholder={placeholder} autoComplete="off"/><div className="geo-autocomplete-results" hidden={!open || text.trim().length < 2}>{loading && !features.length ? <div className="geo-autocomplete-state">{language==='ru'?'Ищу места…':'Searching places…'}</div> : features.length ? features.map((feature,i) => { const p=feature.properties; return <button type="button" key={`${p.osm_type}:${p.osm_id}:${i}`} onMouseDown={e=>e.preventDefault()} onClick={()=>{onSelect(feature);setOpen(false);setFeatures([])}}><MapPinned size={14}/><span><b>{p.name||p.city||p.state||p.country}</b><small>{[p.city,p.state,p.country].filter((v:any,i:number,a:any[])=>v&&a.indexOf(v)===i).join(' · ')||p.type}</small></span></button> }) : <div className="geo-autocomplete-state">{language==='ru'?'Ничего не найдено':'No places found'}</div>}</div></div>
+}
+
 async function reverseGeocode(lon: number, lat: number, language: 'ru' | 'en', signal?: AbortSignal) {
-  const params = new URLSearchParams({ lon: lon.toFixed(5), lat: lat.toFixed(5), lang: language })
-  const response = await fetch(`https://photon.komoot.io/reverse?${params}`, { signal })
+  const params = new URLSearchParams({ lon: lon.toFixed(5), lat: lat.toFixed(5) })
+  const response = await fetch(`https://photon.komoot.io/reverse?${params}`, { signal, headers: { 'Accept-Language': language } })
   if (!response.ok) return null
   const json = await response.json()
   return json.features?.[0]?.properties || null
