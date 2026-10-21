@@ -123,6 +123,26 @@ app.put('/api/places', async (req, res) => {
   } catch (e) { await db.query('ROLLBACK'); res.status(500).json({ error:'Could not save places', detail:String(e) }) }
   finally { db.release() }
 })
+app.get('/api/geosearch', async (req, res) => {
+  const q = String(req.query.q || '').trim()
+  if (q.length < 2) return res.json({ features: [] })
+  const languages = [...new Set([String(req.query.lang) === 'en' ? 'en' : 'ru', String(req.query.lang) === 'en' ? 'ru' : 'en'])]
+  const fetchLanguage = async (language: string) => {
+    const params = new URLSearchParams({ q, limit: '8' })
+    const lat = Number(req.query.lat), lon = Number(req.query.lon)
+    if (Number.isFinite(lat) && Math.abs(lat) <= 90) params.set('lat', String(lat))
+    if (Number.isFinite(lon) && Math.abs(lon) <= 180) params.set('lon', String(lon))
+    const response = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: AbortSignal.timeout(4500), headers: { 'Accept-Language': language } })
+    if (!response.ok) throw new Error(`Photon HTTP ${response.status}`)
+    const body = await response.json() as { features?: unknown[] }
+    return body.features || []
+  }
+  const results = await Promise.allSettled(languages.map(fetchLanguage))
+  const features = results.flatMap(result => result.status === 'fulfilled' ? result.value : [])
+  if (!features.length && results.every(result => result.status === 'rejected')) return res.status(502).json({ error: 'Place search is temporarily unavailable' })
+  res.setHeader('Cache-Control', 'no-store')
+  res.json({ features })
+})
 app.get('/api/search', async (req, res) => {
   const q = String(req.query.q||'').trim()
   if (!q) return res.json([])
