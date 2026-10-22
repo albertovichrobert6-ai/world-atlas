@@ -69,3 +69,15 @@
 .legend-category-card{display:grid;grid-template-columns:16px 20px minmax(0,1fr) 24px 24px;align-items:center;column-gap:7px;min-width:205px}.legend-category-card .legend-category-name{grid-column:3;grid-row:1}.legend-category-card .legend-category-title{box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.legend-category-title-input{width:100%;max-width:100%;min-width:0}
 .legend-category-card{box-sizing:border-box;width:250px;min-width:250px;max-width:250px;flex:0 0 250px;grid-template-columns:16px 20px minmax(0,1fr) 24px 24px}.legend-category-card .legend-category-name{min-width:0;width:100%;max-width:100%;overflow:hidden}.legend-category-card .legend-category-title,.legend-category-title-input{box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;text-align:left}.legend-category-card .legend-category-title{justify-self:stretch;align-self:center}.legend-category-title-input{display:block;overflow:auto}
 .legend-category-card{grid-template-columns:16px minmax(0,1fr) 20px 24px 24px!important;justify-content:initial!important}.legend-category-card .legend-category-name{grid-column:2!important;grid-row:1!important;justify-self:stretch!important;text-align:left!important}.legend-category-card .legend-category-title{display:block!important;justify-self:stretch!important;place-items:initial!important;text-align:left!important;padding:0!important}.legend-category-title-input{justify-self:stretch!important;text-align:left!important}.legend-color-reset{grid-column:3!important;grid-row:1!important}
+
+/* Compact translucent scrollbars across the app, with no browser arrow buttons. */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted,#89959d) 62%,transparent) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:999px;background-color:rgba(153,166,173,.52);background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background-color:rgba(101,217,172,.78)}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+.left-rail,.dock-tabs{scrollbar-width:thin}
+.left-rail::-webkit-scrollbar,.dock-tabs::-webkit-scrollbar{display:block}
+.left-rail::-webkit-scrollbar{width:5px}
+.dock-tabs::-webkit-scrollbar{height:5px}
