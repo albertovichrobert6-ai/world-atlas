@@ -1,10 +1,10 @@
-.space-launch{position:absolute;z-index:4;top:210px;right:22px;height:35px;padding:0 12px;border:1px solid rgba(130,160,205,.2);border-radius:10px;background:rgba(16,21,31,.84);backdrop-filter:blur(14px);color:#b6c9f5;display:flex;align-items:center;gap:7px;font-size:11px;box-shadow:0 8px 28px #0003;transition:background .25s,color .25s,transform .25s}
-.space-launch:hover{background:#25304a;color:#fff;transform:translateY(-1px)}
+
+
 .space-active{background:#050711;transition:background 1s ease}
 .space-active .map{background:#050711;transition:background 1.2s ease}
 .space-active .map .maplibregl-canvas{transition:filter 1.1s ease;filter:saturate(.8) brightness(.75)}
 .space-active .map-vignette{opacity:0;transition:opacity .8s ease}
-.space-active .space-launch{display:none}
+
 .space-active .map-title,.space-active .map-footer,.space-active .left-rail,.space-active .theme-pill{opacity:0;pointer-events:none;transition:opacity .5s ease}
 .space-scene{position:absolute;z-index:2;inset:0;overflow:hidden;isolation:isolate;background:#04060d;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .8s ease,visibility 0s linear .8s}
 .space-scene.scene-visible{opacity:1;visibility:visible;transition:opacity 1s ease,visibility 0s}
@@ -17,5 +17,5 @@
 .space-earth{position:absolute;z-index:5;right:22px;bottom:calc(var(--dock-height,226px) + 24px);height:38px;padding:0 12px 0 8px;border:1px solid rgba(154,181,238,.22);border-radius:20px;background:rgba(12,16,27,.78);backdrop-filter:blur(14px);color:#d9e4ff;display:flex;align-items:center;gap:8px;font-size:10px;pointer-events:auto;box-shadow:0 8px 25px #0004;transition:background .25s,transform .25s}
 .space-earth:hover{background:rgba(37,49,77,.92);transform:translateY(-2px)}
 .earth-mini{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 37% 30%,#a7e8d5 0 13%,transparent 14%),radial-gradient(ellipse at 63% 56%,#75b99d 0 17%,transparent 18%),radial-gradient(circle at 31% 27%,#82c8ed,#3457a9 69%,#182657);box-shadow:inset -4px -3px 5px #050b2b,0 0 9px #72a9ff70}
-@media(max-width:800px){.space-launch{top:248px;right:18px}.space-panel{left:12px;top:105px;padding:11px;width:min(270px,calc(100vw - 24px))}.space-controls{top:auto;bottom:calc(var(--dock-height,226px) + 14px)}.space-earth{right:12px;bottom:calc(var(--dock-height,226px) + 62px)}}
+@media(max-width:800px){.space-panel{left:12px;top:105px;padding:11px;width:min(270px,calc(100vw - 24px))}.space-controls{top:auto;bottom:calc(var(--dock-height,226px) + 14px)}.space-earth{right:12px;bottom:calc(var(--dock-height,226px) + 62px)}}
 @media(prefers-reduced-motion:reduce){.space-scene,.space-active .map .maplibregl-canvas{transition-duration:.01ms!important}}
