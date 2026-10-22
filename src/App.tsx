@@ -43,7 +43,9 @@ function load(): AtlasData {
     const dockOrder = [...savedOrder, ...keys.filter(key => !savedOrder.includes(key))]
     const savedActionOrder = Array.isArray(saved.dockActionOrder) ? saved.dockActionOrder.filter((key: unknown): key is string => typeof key === 'string' && dockActions.includes(key)) : []
     const dockActionOrder = [...savedActionOrder, ...dockActions.filter(key => !savedActionOrder.includes(key))]
-    return { ...defaults, ...saved, dockTab: saved.dockTab === 'Слои' ? 'Обзор' : saved.dockTab, dockOrder, dockActionOrder, categories: Array.isArray(saved.categories) && saved.categories.length ? saved.categories : categories, lockedCategories: Array.isArray(saved.lockedCategories) ? [...new Set([...categories, ...saved.lockedCategories])] : categories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
+    const lockedCategories = Array.isArray(saved.lockedCategories) ? [...new Set([...categories, ...saved.lockedCategories])] : categories
+    const savedCategories = Array.isArray(saved.categories) ? saved.categories : []
+    return { ...defaults, ...saved, dockTab: saved.dockTab === 'Слои' ? 'Обзор' : saved.dockTab, dockOrder, dockActionOrder, categories: [...new Set([...lockedCategories, ...savedCategories])], lockedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -533,11 +535,13 @@ export default function App() {
   function deleteCategory(name: string) {
     if ((data.lockedCategories || categories).includes(name)) { setNotice(t('Стандартные метки нельзя удалить','Built-in categories cannot be deleted')); return }
     if (availableCategories.length < 2) { setNotice(t('Нельзя удалить последнюю метку','Keep at least one category')); return }
-    const fallback = availableCategories.find(category => category !== name)!
-    const movedCount = data.places.filter(place => place.category === name).length
-    const { [name]: removedColor, ...remainingColors } = data.categoryColors || {}; save({ categories: availableCategories.filter(category => category !== name), categoryColors: remainingColors, category: data.category === name ? fallback : data.category, places: data.places.map(place => place.category === name ? { ...place, category: fallback } : place) })
+    const removedPlaces = data.places.filter(place => place.category === name)
+    const removedIds = new Set(removedPlaces.map(place => place.id))
+    const nextCategory = availableCategories.find(category => category !== name) || categories[0]
+    const { [name]: _removedColor, ...remainingColors } = data.categoryColors || {}
+    save({ categories: availableCategories.filter(category => category !== name), categoryColors: remainingColors, category: data.category === name ? nextCategory : data.category, selected: data.selected && removedIds.has(data.selected) ? null : data.selected, places: data.places.filter(place => place.category !== name) })
     if (tableCategory === name) setTableCategory('')
-    setNotice(movedCount ? t(`${movedCount} мест перенесено в «${fallback}»`, `${movedCount} places moved to “${fallback}”`) : t('Метка удалена','Category removed'))
+    setNotice(removedPlaces.length ? t(`Метка и ${removedPlaces.length} мест удалены`, `Category and ${removedPlaces.length} places deleted`) : t('Метка удалена','Category removed'))
   }
   function deleteSelectedTableRows() {
     if (!tableSelectedIds.length) return
