@@ -39,13 +39,26 @@ function colorForCategory(category: string, customColors: Record<string,string> 
 function load(): AtlasData {
   try {
     const saved = JSON.parse(localStorage.getItem('world-atlas-v1') || '{}')
+    const rawCategories = Array.isArray(saved.categories) ? saved.categories.filter((value: unknown): value is string => typeof value === 'string' && Boolean(value.trim())) : []
+    // Older atlases may store the built-in “Свои” category by its Russian display label.
+    const migrateOwnPlacesAlias = !rawCategories.includes('Свои места')
+    const normalizeCategory = (value: unknown) => {
+      if (typeof value !== 'string' || !value.trim()) return defaults.category
+      const name = value.trim()
+      return migrateOwnPlacesAlias && name === 'Свои места' ? 'Свои' : name
+    }
     const savedOrder = Array.isArray(saved.dockOrder) ? saved.dockOrder.filter((key: unknown): key is string => typeof key === 'string' && keys.includes(key)) : []
     const dockOrder = [...savedOrder, ...keys.filter(key => !savedOrder.includes(key))]
     const savedActionOrder = Array.isArray(saved.dockActionOrder) ? saved.dockActionOrder.filter((key: unknown): key is string => typeof key === 'string' && dockActions.includes(key)) : []
     const dockActionOrder = [...savedActionOrder, ...dockActions.filter(key => !savedActionOrder.includes(key))]
-    const lockedCategories = Array.isArray(saved.lockedCategories) ? [...new Set([...categories, ...saved.lockedCategories])] : categories
-    const savedCategories = Array.isArray(saved.categories) ? saved.categories : []
-    return { ...defaults, ...saved, dockTab: saved.dockTab === 'Слои' ? 'Обзор' : saved.dockTab, dockOrder, dockActionOrder, categories: [...new Set([...lockedCategories, ...savedCategories])], lockedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
+    const lockedCategories = Array.isArray(saved.lockedCategories) ? [...new Set([...categories, ...saved.lockedCategories.filter((value: unknown): value is string => typeof value === 'string' && Boolean(value.trim())).map(normalizeCategory)])] : categories
+    const savedCategories = rawCategories.map(normalizeCategory)
+    const places: Place[] = Array.isArray(saved.places) ? saved.places.filter((place: unknown) => Boolean(place && typeof place === 'object')).map((place: any) => ({ ...place, category: normalizeCategory(place.category) })) : []
+    const observedCategories = places.map(place => place.category)
+    const categoryColors = { ...(saved.categoryColors || {}) }
+    if (migrateOwnPlacesAlias && categoryColors['Свои места'] && !categoryColors['Свои']) categoryColors['Свои'] = categoryColors['Свои места']
+    if (migrateOwnPlacesAlias) delete categoryColors['Свои места']
+    return { ...defaults, ...saved, category: normalizeCategory(saved.category ?? defaults.category), places, categoryColors, dockTab: saved.dockTab === 'Слои' ? 'Обзор' : saved.dockTab, dockOrder, dockActionOrder, categories: [...new Set([...lockedCategories, ...savedCategories, ...observedCategories])], lockedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -112,7 +125,8 @@ export default function App() {
   const mapView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number } | null>(null)
   const t = (ru: string, en: string) => data.language === 'ru' ? ru : en
   const categoryLabel = (value: string) => data.language === 'ru' ? (value === 'Свои' ? 'Свои места' : value) : ({ 'Хочу переехать':'Move here', 'Рассматриваю':'Considering', 'Отпало':'Not interested', 'Был':'Visited', 'Свои':'Custom' }[value] || value)
-  const availableCategories = data.categories?.length ? data.categories : categories
+  // Include categories used by saved places even if they are missing from old/imported category lists.
+  const availableCategories = [...new Set([...(data.categories?.length ? data.categories : categories), ...data.places.map(place => place.category).filter(Boolean)])]
   const configuredTableColumns = data.tableColumns?.length ? data.tableColumns : defaultTableColumns
   const visibleTableColumns = configuredTableColumns.filter(column => column.visible)
   const tabLabel = (value: string) => data.language === 'ru' ? value : ({ 'Обзор':'Overview', 'События':'Events', 'Легенда':'Legend', 'Таблица':'Table', 'Сравнение':'Compare', 'Графики':'Charts' }[value] || value)
