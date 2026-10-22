@@ -117,6 +117,19 @@ export default function App() {
   const visibleTableColumns = configuredTableColumns.filter(column => column.visible)
   const tabLabel = (value: string) => data.language === 'ru' ? value : ({ 'Обзор':'Overview', 'События':'Events', 'Легенда':'Legend', 'Таблица':'Table', 'Сравнение':'Compare', 'Графики':'Charts' }[value] || value)
   const currentPlace = data.places.find(p => p.id === data.selected)
+  useEffect(() => {
+    if (!categoryInlineEditing) return
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target as HTMLElement
+      if (target.closest('.legend-category-title-input, .table-category-edit')) return
+      const input = document.querySelector<HTMLInputElement>('.legend-category-title-input, .table-category-edit')
+      input?.blur()
+      setCategoryInlineEditing(null)
+      setCategoryEditPlaceId(null)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick, true)
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick, true)
+  }, [categoryInlineEditing])
   const refreshConflicts = useCallback(async () => {
     setConflictsBusy(true)
     try {
@@ -517,7 +530,7 @@ export default function App() {
     setCategoryEditor(null)
   }
   function renameCategory(oldName: string, name: string) {
-    if (!oldName || !name.trim() || oldName === name) return
+    if (!oldName || !name.trim() || oldName === name) { setCategoryInlineEditing(null); setCategoryEditPlaceId(null); return }
     if (availableCategories.some(category => category !== oldName && normalizeSearchText(category) === normalizeSearchText(name))) { setNotice(t('Такая категория уже есть','That category already exists')); setCategoryInlineEditing(null); return }
     const { [oldName]: oldColor, ...remainingColors } = data.categoryColors || {}
     save({ categories: availableCategories.map(category => category === oldName ? name : category), lockedCategories: (data.lockedCategories || categories).map(category => category === oldName ? name : category), categoryColors: oldColor ? { ...remainingColors, [name]: oldColor } : remainingColors, ...(data.category === oldName ? { category: name } : {}), places: data.places.map(place => place.category === oldName ? { ...place, category: name } : place) })
