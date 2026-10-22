@@ -95,3 +95,13 @@
 .measure-panel-actions button:last-child{border-color:#65d9ac55;color:var(--green)}
 .measure-panel-actions button:disabled{opacity:.38;cursor:default}
 .dock-actions button.selected{background:#65d9ac18;color:var(--green)}
+.map-selection-box{position:absolute;z-index:2;border:1px solid #65d9ac;background:#65d9ac26;pointer-events:none;box-shadow:0 0 0 1px #10151b55 inset}
+.map.map-select-mode,.map.map-select-mode .maplibregl-canvas-container{cursor:crosshair!important}
+.map-selection-hud{position:absolute;z-index:6;left:20px;width:min(300px,calc(100vw - 40px));padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);box-shadow:0 12px 32px #0005;backdrop-filter:blur(18px);display:grid;gap:5px}
+.map-selection-hud>div:first-child{display:flex;align-items:center;gap:7px;color:var(--green)}
+.map-selection-hud>div:first-child b{font-size:10px;color:var(--text)}
+.map-selection-hud>small{font-size:9px;color:var(--muted)}
+.map-selection-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:2px}
+.map-selection-actions button{height:24px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--subtle);font-size:9px}
+.map-selection-actions .map-selection-delete{border-color:#ed818155;color:#f09191}
+.map-selection-actions button:hover{background:var(--panel2)}
