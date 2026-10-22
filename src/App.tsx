@@ -13,12 +13,20 @@ import {
   Upload, Waves, X
 } from 'lucide-react'
 
-type Place = { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; score: number }
-type AtlasData = { places: Place[]; selected: string | null; category: string; categories?: string[]; theme: string; projection: string; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
+type Place = { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; score: number; customFields?: Record<string,string> }
+type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
+type AtlasData = { places: Place[]; selected: string | null; category: string; categories?: string[]; tableColumns?: TableColumn[]; theme: string; projection: string; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
 const keys = ['Обзор', 'События', 'Легенда', 'Таблица', 'Сравнение', 'Графики']
 const dockActions = ['import', 'export', 'pin', 'expand', 'collapse', 'favorites', 'compare', 'layers', 'locate', 'fullscreen']
 const defaults: AtlasData = { places: [], selected: null, category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 226, pinned: false, dark: true, language: 'ru' }
 const categories = ['Хочу переехать', 'Рассматриваю', 'Отпало', 'Был', 'Свои']
+const defaultTableColumns: TableColumn[] = [
+  { key: 'name', title: 'Место', visible: true },
+  { key: 'country', title: 'Страна', visible: true },
+  { key: 'category', title: 'Категория', visible: true },
+  { key: 'score', title: 'Оценка', visible: true },
+  { key: 'coordinates', title: 'Координаты', visible: true },
+]
 const categoryColors: Record<string, string> = { 'Хочу переехать': '#55d6a2', 'Рассматриваю': '#f3bd62', 'Отпало': '#f07575', 'Был': '#7ba9ff', 'Свои': '#ba8df4' }
 const extraCategoryColors = ['#f29f67', '#5bb8d2', '#d58bd9', '#b5c85c', '#ec7f9d', '#8fa5eb']
 function colorForCategory(category: string) {
@@ -34,7 +42,7 @@ function load(): AtlasData {
     const dockOrder = [...savedOrder, ...keys.filter(key => !savedOrder.includes(key))]
     const savedActionOrder = Array.isArray(saved.dockActionOrder) ? saved.dockActionOrder.filter((key: unknown): key is string => typeof key === 'string' && dockActions.includes(key)) : []
     const dockActionOrder = [...savedActionOrder, ...dockActions.filter(key => !savedActionOrder.includes(key))]
-    return { ...defaults, ...saved, dockTab: saved.dockTab === 'Слои' ? 'Обзор' : saved.dockTab, dockOrder, dockActionOrder, categories: Array.isArray(saved.categories) && saved.categories.length ? saved.categories : categories }
+    return { ...defaults, ...saved, dockTab: saved.dockTab === 'Слои' ? 'Обзор' : saved.dockTab, dockOrder, dockActionOrder, categories: Array.isArray(saved.categories) && saved.categories.length ? saved.categories : categories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -47,6 +55,9 @@ export default function App() {
   const [tableRating, setTableRating] = useState('')
   const [tableSort, setTableSort] = useState('name-asc')
   const [tableSelectedIds, setTableSelectedIds] = useState<string[]>([])
+  const [tableColumnsOpen, setTableColumnsOpen] = useState(false)
+  const [customColumnDraft, setCustomColumnDraft] = useState('')
+  const [draggedTableColumn, setDraggedTableColumn] = useState<string | null>(null)
   const [categoryEditor, setCategoryEditor] = useState<'add' | 'rename' | null>(null)
   const [categoryEditTarget, setCategoryEditTarget] = useState('')
   const [categoryDraft, setCategoryDraft] = useState('')
@@ -97,6 +108,8 @@ export default function App() {
   const t = (ru: string, en: string) => data.language === 'ru' ? ru : en
   const categoryLabel = (value: string) => data.language === 'ru' ? (value === 'Свои' ? 'Свои места' : value) : ({ 'Хочу переехать':'Move here', 'Рассматриваю':'Considering', 'Отпало':'Not interested', 'Был':'Visited', 'Свои':'Custom' }[value] || value)
   const availableCategories = data.categories?.length ? data.categories : categories
+  const configuredTableColumns = data.tableColumns?.length ? data.tableColumns : defaultTableColumns
+  const visibleTableColumns = configuredTableColumns.filter(column => column.visible)
   const tabLabel = (value: string) => data.language === 'ru' ? value : ({ 'Обзор':'Overview', 'События':'Events', 'Легенда':'Legend', 'Таблица':'Table', 'Сравнение':'Compare', 'Графики':'Charts' }[value] || value)
   const currentPlace = data.places.find(p => p.id === data.selected)
   const refreshConflicts = useCallback(async () => {
@@ -514,10 +527,48 @@ export default function App() {
     save({ places: data.places.filter(place => !deleted.has(place.id)), selected: data.selected && deleted.has(data.selected) ? null : data.selected })
     setTableSelectedIds([])
   }
+  function tableColumnLabel(column: TableColumn) {
+    if (column.custom || column.title !== defaultTableColumns.find(item => item.key === column.key)?.title) return column.title
+    const labels: Record<string,[string,string]> = { name:['Место','Place'], country:['Страна','Country'], category:['Категория','Category'], score:['Оценка','Rating'], coordinates:['Координаты','Coordinates'] }
+    const label = labels[column.key]
+    return label ? t(label[0],label[1]) : column.title
+  }
+  function addCustomTableColumn() {
+    const title = customColumnDraft.trim()
+    if (!title) return
+    if (configuredTableColumns.some(column => normalizeSearchText(column.title) === normalizeSearchText(title))) { setNotice(t('Столбец с таким названием уже есть','A column with that name already exists')); return }
+    const key = `custom-${crypto.randomUUID()}`
+    save({ tableColumns: [...configuredTableColumns, { key, title, visible: true, custom: true }], places: data.places.map(place => ({ ...place, customFields: { ...place.customFields, [key]: '' } })) })
+    setCustomColumnDraft('')
+  }
+  function renameTableColumn(key: string, title: string) {
+    save({ tableColumns: configuredTableColumns.map(column => column.key === key ? { ...column, title } : column) })
+  }
+  function setTableColumnVisibility(key: string, visible: boolean) {
+    if (!visible && visibleTableColumns.length <= 1) { setNotice(t('Оставьте видимым хотя бы один столбец','Keep at least one column visible')); return }
+    save({ tableColumns: configuredTableColumns.map(column => column.key === key ? { ...column, visible } : column) })
+  }
+  function deleteCustomTableColumn(key: string) {
+    const column = configuredTableColumns.find(item => item.key === key)
+    if (!column?.custom) return
+    save({ tableColumns: configuredTableColumns.filter(item => item.key !== key), places: data.places.map(place => { const customFields = { ...place.customFields }; delete customFields[key]; return { ...place, customFields } }) })
+  }
+  function reorderTableColumn(targetKey: string) {
+    if (!draggedTableColumn || draggedTableColumn === targetKey) return
+    const next = [...configuredTableColumns]
+    const from = next.findIndex(column => column.key === draggedTableColumn), to = next.findIndex(column => column.key === targetKey)
+    if (from < 0 || to < 0) return
+    next.splice(to, 0, ...next.splice(from, 1))
+    save({ tableColumns: next })
+    setDraggedTableColumn(null)
+  }
+  function updateCustomTableValue(place: Place, key: string, value: string) {
+    save({ places: data.places.map(item => item.id === place.id ? { ...item, customFields: { ...item.customFields, [key]: value } } : item) })
+  }
   function beginTableRange(event: ReactPointerEvent<HTMLDivElement>) {
     const row = (event.target as HTMLElement).closest<HTMLTableRowElement>('[data-place-id]')
     const id = row?.dataset.placeId
-    if (!id) return
+    if (!id || (event.target as HTMLElement).closest('input,button,select,textarea')) return
     tableDragActive.current = true
     tableDragAnchor.current = id
     tableDidDrag.current = false
@@ -602,10 +653,16 @@ export default function App() {
     <select aria-label={t('Фильтр по рейтингу','Filter by rating')} value={tableRating} onChange={e=>setTableRating(e.target.value)}><option value="">{t('Любой рейтинг','Any rating')}</option>{[8,7,6,5,4,3,2,1].map(score=><option key={score} value={score}>{score}+ / 10</option>)}</select>
     <select aria-label={t('Сортировка','Sort')} value={tableSort} onChange={e=>setTableSort(e.target.value)}><option value="name-asc">{t('Название: А—Я','Name: A—Z')}</option><option value="name-desc">{t('Название: Я—А','Name: Z—A')}</option><option value="rating-desc">{t('Рейтинг: высокий','Rating: highest')}</option><option value="rating-asc">{t('Рейтинг: низкий','Rating: lowest')}</option></select>
     <button className="table-tool-button" onClick={()=>setTableSelectedIds(tableSelectedIds.length===tableRows.length?[]:tableRows.map(place=>place.id))}>{tableSelectedIds.length===tableRows.length && tableRows.length ? t('Снять выделение','Clear selection') : t('Выбрать все','Select all')}</button>
+    <button className="table-tool-button" aria-expanded={tableColumnsOpen} onClick={()=>setTableColumnsOpen(open=>!open)}><Table2 size={12}/>{t('Столбцы','Columns')}</button>
     <button className="table-delete-button" disabled={!tableSelectedIds.length} onClick={deleteSelectedTableRows}><span aria-hidden="true">×</span>{t('Удалить','Delete')} {tableSelectedIds.length || ''}</button>
   </div>
+  {tableColumnsOpen && <section className="table-column-manager">
+    <form className="table-column-add" onSubmit={event=>{event.preventDefault();addCustomTableColumn()}}><input value={customColumnDraft} onChange={event=>setCustomColumnDraft(event.target.value)} placeholder={t('Название нового столбца','New column name')}/><button className="table-tool-button" type="submit"><Plus size={12}/>{t('Добавить столбец','Add column')}</button></form>
+    <div className="table-column-list">{configuredTableColumns.map(column=><div className="table-column-row" key={column.key}><label className="table-column-visible"><input type="checkbox" checked={column.visible} onChange={event=>setTableColumnVisibility(column.key,event.target.checked)}/><span>{t('Видимый','Visible')}</span></label><input aria-label={t('Название столбца','Column name')} value={column.title} onChange={event=>renameTableColumn(column.key,event.target.value)} onBlur={event=>{if(!event.target.value.trim())renameTableColumn(column.key,tableColumnLabel(column))}}/><button className="table-column-delete" type="button" disabled={!column.custom} title={column.custom?t('Удалить столбец','Delete column'):t('Стандартные столбцы можно только скрыть','Built-in columns can only be hidden')} onClick={()=>deleteCustomTableColumn(column.key)}><Trash2 size={13}/></button></div>)}</div>
+    <small>{t('Перетащите заголовок таблицы, чтобы изменить порядок. Стандартные столбцы можно скрыть, пользовательские — также удалить.','Drag table headers to reorder. Built-in columns can be hidden; custom columns can also be deleted.')}</small>
+  </section>}
   <div className="table-scroll" onPointerDown={beginTableRange} onPointerMove={extendTableRange} onPointerUp={endTableRange} onPointerCancel={endTableRange}>
-    <table><thead><tr><th>{t('МЕСТО','PLACE')}</th><th>{t('СТРАНА','COUNTRY')}</th><th>{t('КАТЕГОРИЯ','CATEGORY')}</th><th>{t('ОЦЕНКА','RATING')}</th><th>{t('КООРДИНАТЫ','COORDINATES')}</th></tr></thead><tbody>{tableRows.map(place=><tr key={place.id} data-place-id={place.id} className={tableSelectedIds.includes(place.id)?'table-row-selected':''} onClick={()=>{if(skipTableClick.current){skipTableClick.current=false;return} save({selected:place.id});fly(place.lon,place.lat,5)}}><td>{place.name}</td><td>{place.country||'—'}</td><td><span className="table-tag" style={{color:colorForCategory(place.category)}}>{categoryLabel(place.category)}</span></td><td>{place.score}/10</td><td>{place.lat.toFixed(2)}°, {place.lon.toFixed(2)}°</td></tr>)}</tbody></table>{!tableRows.length && <div className="table-empty">{data.places.length?t('По этим фильтрам ничего не найдено','No places match these filters'):t('Добавьте место на карте, чтобы увидеть его здесь','Add a place on the map to see it here')}</div>}
+    <table><thead><tr>{visibleTableColumns.map(column=><th key={column.key} draggable onDragStart={()=>setDraggedTableColumn(column.key)} onDragOver={event=>event.preventDefault()} onDrop={()=>reorderTableColumn(column.key)} onDragEnd={()=>setDraggedTableColumn(null)} title={t('Перетащите, чтобы изменить порядок','Drag to reorder')}>{tableColumnLabel(column)}</th>)}</tr></thead><tbody>{tableRows.map(place=><tr key={place.id} data-place-id={place.id} className={tableSelectedIds.includes(place.id)?'table-row-selected':''} onClick={event=>{if((event.target as HTMLElement).closest('input,button,select,textarea'))return;if(skipTableClick.current){skipTableClick.current=false;return}save({selected:place.id});fly(place.lon,place.lat,5)}}>{visibleTableColumns.map(column=><td key={column.key}>{column.key==='name'?place.name:column.key==='country'?(place.country||'—'):column.key==='category'?<span className="table-tag" style={{color:colorForCategory(place.category)}}>{categoryLabel(place.category)}</span>:column.key==='score'?<>{place.score}/10</>:column.key==='coordinates'?<>{place.lat.toFixed(2)}°, {place.lon.toFixed(2)}°</>:<input className="table-cell-input" aria-label={tableColumnLabel(column) + ': ' + place.name} value={place.customFields?.[column.key]||''} onChange={event=>updateCustomTableValue(place,column.key,event.target.value)}/>}</td>)}</tr>)}</tbody></table>{!tableRows.length && <div className="table-empty">{data.places.length?t('По этим фильтрам ничего не найдено','No places match these filters'):t('Добавьте место на карте, чтобы увидеть его здесь','Add a place on the map to see it here')}</div>}
   </div>
 </div> : data.dockTab === 'Сравнение' ? <div className="comparison"><div><span className="comparison-mark"><ArrowDownUp size={18}/></span><b>Сравните кандидатов</b><small>Добавьте несколько мест в атлас, чтобы сопоставить их оценки и заметки рядом.</small></div>{data.places.length >= 2 ? <div className="compare-cards">{data.places.slice(0,4).map(p=><button key={p.id} onClick={() => {save({selected:p.id});fly(p.lon,p.lat,5)}}><b>{p.name}</b><small>{p.country || categoryLabel(p.category)}</small><strong>{p.score}<em>/10</em></strong></button>)}</div> : <button className="outline-btn" onClick={() => { void startDraftAt(coords.lon,coords.lat) }}><Plus size={14}/> Добавить место для сравнения</button>}</div> : <div className="chart-panel"><div className="chart-copy"><span className="chart-icon"><ChartNoAxesCombined size={18}/></span><b>Оценки мест</b><small>Ваша оценка от 1 до 10</small><div className="chart-legend"><span/><small>Моя оценка</small></div></div><div className="bar-chart">{data.places.slice(0,9).map((p,i)=><button key={p.id} onClick={() => {save({selected:p.id});fly(p.lon,p.lat,5)}} title={`${p.name}: ${p.score}/10`}><span className="bar-value">{p.score}</span><i style={{height:`${p.score*9}%`,background:colorForCategory(p.category)}}/><small>{p.name}</small></button>)}{!data.places.length && <span className="chart-empty">Добавьте места, чтобы построить график оценок</span>}</div></div>}</div>}
     </div>
