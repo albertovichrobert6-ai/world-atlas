@@ -105,7 +105,7 @@
 .map-selection-actions button{height:24px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--subtle);font-size:9px}
 .map-selection-actions .map-selection-delete{border-color:#ed818155;color:#f09191}
 .map-selection-actions button:hover{background:var(--panel2)}
-.legend-category-card{box-sizing:border-box!important;width:auto!important;min-width:190px!important;max-width:220px!important;flex:0 1 210px!important;padding:7px 7px!important;column-gap:5px!important;grid-template-columns:16px minmax(0,1fr) 20px 24px!important}
+.legend-category-card{box-sizing:border-box!important;width:auto!important;min-width:190px!important;max-width:245px!important;flex:0 1 235px!important;padding:7px 7px!important;column-gap:5px!important;grid-template-columns:16px minmax(0,1fr) 20px 24px 24px!important}
 .legend-category-card.is-custom{max-width:245px!important;flex-basis:235px!important;grid-template-columns:16px minmax(0,1fr) 20px 24px 24px!important}
 .legend-category-card .legend-category-name{grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important}
 .legend-category-card .legend-category-title,.legend-category-title-input{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important}
