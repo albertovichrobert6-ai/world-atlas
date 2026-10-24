@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import { drag, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, select, zoom, zoomIdentity, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum, type ZoomTransform } from 'd3'
+import { drag, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, select, zoom, zoomIdentity, type Force, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum, type ZoomTransform } from 'd3'
 import marineLabels from './data/marine-labels.json'
 import './space.css'
 import SpaceScene from './SpaceScene'
@@ -891,10 +891,9 @@ export default function App() {
     <div className="dock" style={{ height: data.dockOpen ? data.dockHeight : 43 }}>
       <div className="dock-grip" onPointerDown={e => { if (!data.dockOpen) return; e.currentTarget.setPointerCapture(e.pointerId); const y = e.clientY; const h = data.dockHeight; const move = (ev: PointerEvent) => save({ dockHeight: Math.max(160, Math.min(window.innerHeight * .68, h + y - ev.clientY)) }); const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }}><span/></div>
       <input ref={importNode} type="file" accept="application/json,.json" hidden onChange={e => { void importAtlas(e.target.files?.[0]); e.currentTarget.value = '' }}/>
-      <div className="dock-head"><div className="dock-heading"><span className="dock-icon"><ChartNoAxesCombined size={17}/></span><div><b>Ваш атлас</b><small>{visitedCount ? `${visitedCount} мест сохранено` : 'Ваши места и идеи'}</small></div></div><div className="dock-tabs">{data.dockOrder.map(key=><button key={key} draggable onDragStart={e=>{setDraggedDockTab(key);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',key)}} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='move'}} onDrop={e=>{e.preventDefault();reorderDockTab(e.dataTransfer.getData('text/plain')||draggedDockTab||'',key);setDraggedDockTab(null)}} onDragEnd={()=>setDraggedDockTab(null)} onClick={() => save({ dockTab:key, dockOpen:true })} className={data.dockTab === key ? 'active' : ''} data-dragging={draggedDockTab === key || undefined}>{key === 'Обзор' ? <Activity size={14}/> : key === 'Избранное' ? <Star size={14}/> : key === 'События' ? <Activity size={14}/> : key === 'Легенда' ? <Eye size={14}/> : key === 'Таблица' ? <Table2 size={14}/> : key === 'Сравнение' ? <ArrowDownUp size={14}/> : <ChartNoAxesCombined size={14}/>}<span>{tabLabel(key)}</span>{key === 'События' && conflicts.features.length > 0 && <i className="event-count">{conflicts.features.length}</i>}</button>)}</div><div className="dock-actions">{orderedDockActions.filter(action=>!['pin','favorites','compare'].includes(action)).map(action=><button key={action} draggable onDragStart={e=>{setDraggedDockAction(action);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',action)}} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='move'}} onDrop={e=>{e.preventDefault();reorderDockAction(e.dataTransfer.getData('text/plain')||draggedDockAction||'',action);setDraggedDockAction(null);skipDockActionClick.current=true;window.setTimeout(()=>{skipDockActionClick.current=false},250)}} onDragEnd={()=>setDraggedDockAction(null)} onClick={e=>{if(skipDockActionClick.current){e.preventDefault();skipDockActionClick.current=false;return}activateDockAction(action)}} title={action==='select'?t('Выделить места на карте','Select places on map'):action==='measure'?t('Измерить расстояние','Measure distance'):action==='import'?t('Импортировать JSON','Import JSON'):action==='export'?(data.dockTab==='Таблица'?t('Экспортировать CSV','Export CSV'):t('Скачать резервную копию JSON','Download JSON backup')):action==='pin'?t('Закрепить','Pin'):action==='expand'?t('Развернуть панель','Expand panel'):action==='collapse'?(data.dockOpen?t('Свернуть панель','Collapse panel'):t('Развернуть панель','Expand panel')):action==='favorites'?t('Избранное','Favorites'):action==='compare'?t('Сравнение','Compare'):action==='layers'?t('Слои','Layers'):action==='locate'?t('Показать весь мир','Show the whole world'):t('Полный экран','Fullscreen')} className={action==='select'&&mapSelectionMode||action==='measure'&&measureActive||action==='pin'&&data.pinned?'selected':''} data-dragging={draggedDockAction===action||undefined}>{action==='import'?<Upload size={15}/>:action==='export'?<Download size={15}/>:action==='pin'?<Pin size={15}/>:action==='expand'?<Maximize2 size={15}/>:action==='collapse'?(data.dockOpen?<ChevronDown size={17}/>:<ChevronLeft size={17}/>):action==='favorites'?<Star size={15}/>:action==='compare'?<ArrowDownUp size={15}/>:action==='select'?<LassoSelect size={15}/>:action==='measure'?<Ruler size={15}/>:action==='layers'?<Layers2 size={15}/>:action==='locate'?<LocateFixed size={15}/>:<Expand size={15}/>}</button>)}</div></div>
       {data.dockOpen && <div className="dock-body">{data.dockTab === 'События' ? <section className="events-panel"><header><div><b>{t('Глобальные события в новостях','Global news-coded events')}</b><small>{t('Кодированные события GDELT · источники — публикации СМИ','GDELT coded events · sources are media articles')}</small></div><button className="outline-btn" onClick={() => void refreshConflicts()} disabled={conflictsBusy}><Activity size={14}/>{conflictsBusy ? t('Обновление…','Updating…') : t('Обновить','Refresh')}</button></header><p className="events-disclaimer">{t('Это автоматически извлечённые события из новостей, а не подтверждённые сводки. Классификация и геопривязка могут ошибаться; сверяйте каждую запись с источником. Начальная загрузка охватывает последние 2 часа, затем события накапливаются за скользящие 24 часа. Маркеры видны на политической карте.','These are automatically coded news events, not verified reports. Classification and geocoding can be wrong; check each item against its source. Initial load covers the last 2 hours, then data accumulates in a rolling 24-hour window. Markers appear on the political map.')}</p><div className="events-meta"><span>{conflicts.features.length} {t('событий','events')}</span><span>{conflicts.updatedAt ? `${t('Обновлено','Updated')} ${new Date(conflicts.updatedAt).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US')}` : conflicts.error || t('Нет данных','No data')}</span></div><div className="event-list">{conflicts.features.slice(0, eventsLimit).map((feature: any) => { const p = feature.properties || {}; return <article key={p.id}><button className="event-locate" onClick={() => { const [lon,lat] = feature.geometry.coordinates; map?.flyTo({ center:[lon,lat], zoom:5, duration:900 }); save({ dockOpen:false }) }}><b>{p.name}</b><small>{p.actors} · CAMEO {p.eventCode} · {new Date(p.occurredAt).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US')}</small></button><div>{(p.articles || []).map((a: any, i: number) => <a key={i} href={a.url} target="_blank" rel="noreferrer">{a.title || a.url}</a>)}</div></article> })}{conflicts.features.length > eventsLimit && <button className="outline-btn events-more" onClick={() => setEventsLimit(n => n + 100)}>{t('Показать ещё 100','Show 100 more')}</button>}{!conflicts.features.length && <div className="event-empty">{conflictsBusy ? t('Загружаем события…','Loading events…') : conflicts.error ? t('Источник сейчас недоступен. Попробуйте обновить позже.','Source is currently unavailable. Try again later.') : t('За выбранный период событий не найдено.','No events found in this period.')}</div>}</div></section> : data.dockTab === 'Обзор' ? <>
         <CountryConstellation places={data.places} language={data.language} visitedCount={visitedCount} favoriteCount={selectedCount} avgScore={avgScore} onAdd={()=>{void startDraftAt(coords.lon,coords.lat)}} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}} onToggleFavorite={id=>save({places:data.places.map(place=>place.id===id?{...place,favorite:!place.favorite}:place)})}/>
-      </> : data.dockTab === 'Избранное' ? <section className="favorites-panel"><header><div><b>{t('Избранное','Favorites')}</b><small>{favoritePlaces.length} {t('мест сохранено','saved places')}</small></div></header>{favoritePlaces.length ? <div className="favorites-grid">{favoritePlaces.map(place=><button type="button" className="favorite-row" key={place.id} onClick={()=>{save({selected:place.id});fly(place.lon,place.lat,5)}}><span className="favorite-row-icon"><Star size={15} fill="currentColor"/></span><span><b>{placeDisplayName(place)}</b><small>{[place.country,categoryLabel(place.category)].filter(Boolean).join(' · ')}</small></span><strong><Star size={12} fill="currentColor"/>{formatRating(place.score,data.language)}</strong></button>)}</div> : <div className="favorites-empty"><Star size={20}/><b>{t('Пока нет избранных мест','No favorites yet')}</b><small>{t('Откройте карточку места на карте и нажмите на значок закладки.','Open a place card on the map and tap the star icon.')}</small></div>}</section> : data.dockTab === 'Легенда' ? <section className="legend-manager">
+      </> : data.dockTab === 'Избранное' ? <section className="favorites-panel"><header><div><b>{t('Избранное','Favorites')}</b><small>{favoritePlaces.length} {t('мест сохранено','saved places')}</small></div></header>{favoritePlaces.length ? <div className="favorites-grid">{favoritePlaces.map(place=><button type="button" className="favorite-row" key={place.id} onClick={()=>{save({selected:place.id});fly(place.lon,place.lat,5)}}><span className="favorite-row-icon"><Star size={15} fill="currentColor"/></span><span><b>{placeDisplayName(place)}</b><small>{[place.country,categoryLabel(place.category)].filter(Boolean).join(' · ')}</small></span><strong><Star size={12} fill="currentColor"/>{formatRating(place.score,data.language)}</strong></button>)}</div> : <div className="favorites-empty"><Star size={20}/><b>{t('Пока нет избранных мест','No favorites yet')}</b><small>{t('Откройте карточку места на карте и нажмите на звёздочку.','Open a place card on the map and tap the star icon.')}</small></div>}</section> : data.dockTab === 'Легенда' ? <section className="legend-manager">
   <div className="legend-manager-head"><div><b>{t('Метки атласа','Atlas categories')}</b><small>{t('Количество сохранённых мест по каждой метке','Saved places by category')}</small></div>{categoryEditor ? <form className="legend-category-form" onSubmit={e=>{e.preventDefault();saveCategory()}}><input autoFocus value={categoryDraft} onChange={e=>setCategoryDraft(e.target.value)} placeholder={categoryEditor==='add'?t('Название метки','Category name'):t('Новое название','New name')}/><button type="submit" className="table-tool-button">{t('Сохранить','Save')}</button><button type="button" className="table-tool-button" onClick={()=>{setCategoryEditor(null);setCategoryEditTarget('');setCategoryDraft('')}}>{t('Отмена','Cancel')}</button></form> : <button className="table-tool-button" onClick={()=>{setCategoryEditor('add');setCategoryEditTarget('');setCategoryDraft('')}}><Plus size={13}/>{t('Добавить метку','Add category')}</button>}</div>
   <div className="legend-category-grid">{availableCategories.map(category=>{const count=data.places.filter(place=>place.category===category).length;const isCustom=!(data.lockedCategories||categories).includes(category);return <article className={`legend-category-card ${isCustom?'is-custom':'is-locked'}`} key={category}><input className="legend-color-picker" type="color" aria-label={t('Цвет метки','Category color')} value={colorForCategory(category,data.categoryColors)} onChange={event=>setCategoryColor(category,event.target.value)}/><div className="legend-category-name">{categoryInlineEditing===category?<input className="legend-category-title-input" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(category,categoryDraft.trim()||category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(category);setCategoryInlineEditing(null)}}}/>:<button type="button" className="legend-category-title" onClick={()=>{setCategoryDraft(category);setCategoryInlineEditing(category)}}><b>{categoryLabel(category)}</b></button>}<small>{count} {t('мест','places')}</small></div><button type="button" className="legend-color-reset" title={t('Сбросить цвет','Reset color')} aria-label={t('Сбросить цвет категории','Reset category color')} onClick={()=>resetCategoryColor(category)}>↺</button><button aria-label={t(`Изменить ${category}`,`Rename ${category}`)} title={t('Переименовать','Rename')} onClick={()=>{setCategoryEditor('rename');setCategoryEditTarget(category);setCategoryDraft(category)}}><Pencil size={13}/></button><button aria-label={t('Удалить категорию','Delete category')} title={t('Удалить метку','Delete category')} onClick={()=>deleteCategory(category)}><Trash2 size={13}/></button></article>})}</div>
   <small className="legend-manager-note">{t('Метки задают цвет и статус мест. Удаление метки также удаляет все места, сохранённые с ней.','Categories set each place status and map color. Deleting a category also deletes every place saved with it.')}</small>
@@ -940,9 +939,9 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
   const flagImagesRef=useRef<Record<string,HTMLImageElement>>({})
   const clickTimerRef=useRef<number|null>(null)
   const [settingsOpen,setSettingsOpen]=useState(false)
-  const [repulsion,setRepulsion]=useState(120)
-  const [linkDistance,setLinkDistance]=useState(95)
-  const [centerAttraction,setCenterAttraction]=useState(60)
+  const [repulsion,setRepulsion]=useState(220)
+  const [linkDistance,setLinkDistance]=useState(72)
+  const [centerAttraction,setCenterAttraction]=useState(80)
   useEffect(()=>{callbacksRef.current={onSelect,onToggleFavorite}},[onSelect,onToggleFavorite])
 
   useEffect(()=>{
@@ -955,37 +954,51 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
     simulationRef.current?.stop()
     const groups=[true,false].map(favorite=>places.filter(place=>Boolean(place.favorite)===favorite))
     const hasBoth=groups.every(group=>group.length>0)
+    const nodeRadius=Math.max(4,Math.min(17,(height-24)/2))
     const nodes:AtlasGraphNode[]=places.map((place,index)=>{
       const old=previous.get(place.id)
       const angle=index*2.399963
       const radius=Math.min(width,height)*(.08+.22*Math.sqrt((index+1)/Math.max(places.length,1)))
       const groupCenter=hasBoth?(place.favorite?width*.34:width*.66):width*.5
-      return {id:place.id,place,radius:8,x:old?.x??groupCenter+Math.cos(angle)*radius,y:old?.y??height*.5+Math.sin(angle)*radius*.72}
+      return {id:place.id,place,radius:nodeRadius,x:old?.x??groupCenter+Math.cos(angle)*radius,y:old?.y??height*.5+Math.sin(angle)*radius*.72}
     })
-    const degree=new Map(nodes.map(node=>[node.id,0]))
     const links:AtlasGraphLink[]=[]
     for(const group of [nodes.filter(node=>node.place.favorite),nodes.filter(node=>!node.place.favorite)]){
-      const linked=new Set<string>()
-      for(const node of group){
-        const peers=group.filter(other=>other!==node).sort((a,b)=>Math.hypot(a.x!-node.x!,a.y!-node.y!)-Math.hypot(b.x!-node.x!,b.y!-node.y!)).slice(0,Math.min(2,group.length-1))
-        for(const peer of peers){
-          const key=[node.id,peer.id].sort().join('|')
-          if(linked.has(key))continue
-          linked.add(key);links.push({source:node.id,target:peer.id,favorite:Boolean(node.place.favorite)})
-          degree.set(node.id,(degree.get(node.id)||0)+1);degree.set(peer.id,(degree.get(peer.id)||0)+1)
-        }
+      if(group.length<2)continue
+      const cx=group.reduce((sum,node)=>sum+(node.x??0),0)/group.length
+      const cy=group.reduce((sum,node)=>sum+(node.y??0),0)/group.length
+      group.sort((a,b)=>Math.atan2((a.y??0)-cy,(a.x??0)-cx)-Math.atan2((b.y??0)-cy,(b.x??0)-cx))
+      for(let index=0;index<group.length;index++){
+        if(group.length===2&&index>0)break
+        links.push({source:group[index].id,target:group[(index+1)%group.length].id,favorite:Boolean(group[index].place.favorite)})
       }
     }
-    nodes.forEach(node=>{node.radius=5+Math.sqrt(degree.get(node.id)||0)*2.2})
     graphNodesRef.current=nodes
 
     const nodeCenterX=(node:AtlasGraphNode)=>hasBoth?(node.place.favorite?width*.34:width*.66):width*.5
+    const boundedPoint=(node:AtlasGraphNode,x:number,y:number):[number,number]=>{
+      const transform=transformRef.current
+      const radius=node.radius*transform.k
+      const left=Math.min(width/2,radius+3),right=Math.max(width/2,width-radius-3)
+      const top=Math.min(height/2,radius+3),bottom=Math.max(height/2,height-radius-20)
+      return [transform.invertX(Math.max(left,Math.min(right,transform.applyX(x)))),transform.invertY(Math.max(top,Math.min(bottom,transform.applyY(y))))]
+    }
+    const boundsForce:Force<AtlasGraphNode,AtlasGraphLink>=Object.assign((()=>{
+      for(const node of nodes){
+        if(node.fx!=null){const [x]=boundedPoint(node,node.fx,node.fy??node.y??height/2);node.fx=x}
+        if(node.fy!=null){const [,y]=boundedPoint(node,node.fx??node.x??width/2,node.fy);node.fy=y}
+        const [x,y]=boundedPoint(node,(node.x??width/2)+(node.vx??0),(node.y??height/2)+(node.vy??0))
+        if(x!==(node.x??width/2)+(node.vx??0)){node.x=x;node.vx=0}
+        if(y!==(node.y??height/2)+(node.vy??0)){node.y=y;node.vy=0}
+      }
+    }) as Force<AtlasGraphNode,AtlasGraphLink>,{initialize:(_nodes:AtlasGraphNode[])=>{}})
     const simulation=forceSimulation<AtlasGraphNode>(nodes)
-      .force('link',forceLink<AtlasGraphNode,AtlasGraphLink>(links).id(node=>node.id).distance(linkDistance).strength(.58))
+      .force('link',forceLink<AtlasGraphNode,AtlasGraphLink>(links).id(node=>node.id).distance(linkDistance).strength(.7))
       .force('charge',forceManyBody<AtlasGraphNode>().strength(-repulsion))
-      .force('x',forceX<AtlasGraphNode>(nodeCenterX).strength(centerAttraction/1000))
+      .force('x',forceX<AtlasGraphNode>(nodeCenterX).strength(centerAttraction/1600))
       .force('y',forceY<AtlasGraphNode>(height*.5).strength(centerAttraction/1000))
-      .force('collide',forceCollide<AtlasGraphNode>(node=>node.radius+12).strength(.9))
+      .force('collide',forceCollide<AtlasGraphNode>(node=>node.radius+1))
+      .force('bounds',boundsForce)
       .alpha(.8)
     simulationRef.current=simulation
 
@@ -1025,7 +1038,7 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
           const sx=node.x!+node.radius*.82,sy=node.y!-node.radius*.82,size=11
           context.globalAlpha=1;context.font=`${size/transform.k}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.lineWidth=3/transform.k;context.strokeStyle='#11151b';context.strokeText('★',sx,sy);context.fillStyle='#ffc85a';context.fillText('★',sx,sy)
         }
-        if(transform.k>.48){
+        if(transform.k>.48&&height>=52){
           const label=node.place.country||node.place.name
           context.globalAlpha=hovered&&node!==hovered&&!neighbors.has(node)?.28:1
           context.font=`${11/transform.k}px system-ui, sans-serif`;context.textAlign='center';context.textBaseline='top';context.lineWidth=3/transform.k;context.strokeStyle='#10151bd9';context.strokeText(label,node.x!,node.y!+node.radius+5/transform.k,180/transform.k);context.fillStyle='#edf1f3';context.fillText(label,node.x!,node.y!+node.radius+5/transform.k,180/transform.k)
@@ -1043,15 +1056,18 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
       canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)
       canvas.style.width=`${width}px`;canvas.style.height=`${height}px`
       nodes.forEach(node=>{node.x=(node.x??width/2)*sx;node.y=(node.y??height/2)*sy})
-      simulation.force('x',forceX<AtlasGraphNode>(nodeCenterX).strength(centerAttraction/1000))
+      const nextRadius=Math.max(4,Math.min(17,(height-24)/2))
+      nodes.forEach(node=>{node.radius=nextRadius})
+      simulation.force('collide',forceCollide<AtlasGraphNode>(node=>node.radius+1))
+      simulation.force('x',forceX<AtlasGraphNode>(nodeCenterX).strength(centerAttraction/1600))
       simulation.force('y',forceY<AtlasGraphNode>(height*.5).strength(centerAttraction/1000))
       simulation.alpha(.3).restart();draw()
     }
     const observer=new ResizeObserver(resize);observer.observe(stage);resize()
     const selection=select<HTMLCanvasElement,AtlasGraphNode>(canvas)
-    const zoomBehavior=zoom<HTMLCanvasElement,AtlasGraphNode>().scaleExtent([.3,4]).filter(event=>event.type==='wheel'||(!event.button&&!nodeAt(event.offsetX,event.offsetY))).on('zoom',event=>{transformRef.current=event.transform;draw()})
+    const zoomBehavior=zoom<HTMLCanvasElement,AtlasGraphNode>().scaleExtent([.3,4]).filter(event=>event.type==='wheel'||(!event.button&&!nodeAt(event.offsetX,event.offsetY))).on('zoom',event=>{transformRef.current=event.transform;simulation.alpha(.2).restart();draw()})
     selection.call(zoomBehavior).on('dblclick.zoom',null)
-    const dragBehavior=drag<HTMLCanvasElement,AtlasGraphNode,AtlasGraphNode>().container(()=>canvas).subject(event=>nodeAt(event.x,event.y) as AtlasGraphNode).on('start',(event,node)=>{if(!event.active)simulation.alphaTarget(.25).restart();node.fx=node.x;node.fy=node.y;canvas.style.cursor='grabbing'}).on('drag',(event,node)=>{const [x,y]=transformRef.current.invert([event.x,event.y]);node.fx=x;node.fy=y}).on('end',(event,node)=>{if(!event.active)simulation.alphaTarget(0);node.fx=null;node.fy=null;canvas.style.cursor=hoveredRef.current?'pointer':'grab'})
+    const dragBehavior=drag<HTMLCanvasElement,AtlasGraphNode,AtlasGraphNode>().container(()=>canvas).subject(event=>nodeAt(event.x,event.y) as AtlasGraphNode).on('start',(event,node)=>{if(!event.active)simulation.alphaTarget(.25).restart();node.fx=node.x;node.fy=node.y;canvas.style.cursor='grabbing'}).on('drag',(event,node)=>{const [x,y]=transformRef.current.invert([event.x,event.y]);[node.fx,node.fy]=boundedPoint(node,x,y)}).on('end',(event,node)=>{if(!event.active)simulation.alphaTarget(0);node.fx=null;node.fy=null;canvas.style.cursor=hoveredRef.current?'pointer':'grab'})
     selection.call(dragBehavior)
     selection.on('mousemove.atlas',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(node!==hoveredRef.current){hoveredRef.current=node;canvas.style.cursor=node?'pointer':'grab';draw()}}).on('mouseleave.atlas',()=>{hoveredRef.current=null;canvas.style.cursor='grab';draw()}).on('click.atlas',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(!node)return;if(clickTimerRef.current!==null)window.clearTimeout(clickTimerRef.current);clickTimerRef.current=window.setTimeout(()=>callbacksRef.current.onSelect(node.place),220)}).on('dblclick.favorite',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(!node)return;if(clickTimerRef.current!==null){window.clearTimeout(clickTimerRef.current);clickTimerRef.current=null}callbacksRef.current.onToggleFavorite(node.id)})
     canvas.style.cursor='grab'
@@ -1061,7 +1077,18 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
   },[places,repulsion,linkDistance,centerAttraction])
 
   return <section className="atlas-constellation" aria-label={language==='ru'?'Сохранённые места на карте связей':'Saved places constellation'}>
-    <div className="constellation-heading"><span><i/>{language==='ru'?'МОИ МЕСТА':'MY PLACES'}<button type="button" className="constellation-add" onClick={onAdd}><Plus size={12}/>{language==='ru'?'Добавить место':'Add place'}</button></span><div className="constellation-meta"><small>{places.length} {language==='ru'?'точек · перетащите, чтобы разложить':'places · drag nodes ? wheel to zoom'}</small><div className="constellation-stats"><span><b>{String(visitedCount).padStart(2,'0')}</b>{language==='ru'?'мест':'places'}</span><span><b>{String(favoriteCount).padStart(2,'0')}</b>{language==='ru'?'избранное':'favorites'}</span><span><b>{avgScore}<em>/10</em></b>{language==='ru'?'средняя оценка':'average rating'}</span></div><button type="button" className="constellation-settings-toggle" onClick={()=>setSettingsOpen(value=>!value)} aria-label={language==='ru'?'Настройки графа':'Graph settings'} title={language==='ru'?'Настройки графа':'Graph settings'}><Settings2 size={14}/></button></div></div>
+    <div className="constellation-heading">
+      <span><i/>{language==='ru'?'МОИ МЕСТА':'MY PLACES'}<button type="button" className="constellation-add" onClick={onAdd}><Plus size={12}/>{language==='ru'?'Добавить место':'Add place'}</button></span>
+      <div className="constellation-meta">
+        <small>{places.length} {language==='ru'?'точек · перетащите, чтобы разложить':'places · drag nodes to arrange'}</small>
+        <div className="constellation-stats">
+          <span><b>{String(visitedCount).padStart(2,'0')}</b>{language==='ru'?'мест':'places'}</span>
+          <span><b>{String(favoriteCount).padStart(2,'0')}</b>{language==='ru'?'избранное':'favorites'}</span>
+          <span><b>{avgScore}<em>/10</em></b>{language==='ru'?'средняя оценка':'average rating'}</span>
+        </div>
+        <button type="button" className="constellation-settings-toggle" onClick={()=>setSettingsOpen(value=>!value)} aria-label={language==='ru'?'Настройки графа':'Graph settings'} title={language==='ru'?'Настройки графа':'Graph settings'}><Settings2 size={14}/></button>
+      </div>
+    </div>
     <div className="constellation-stage" ref={stageRef}>
       <canvas className="constellation-canvas" ref={canvasRef} aria-label={language==='ru'?'Интерактивный граф сохранённых мест':'Interactive saved places graph'}/>
       {places.length===0&&<div className="constellation-empty"><Globe2 size={22}/><b>{language==='ru'?'Сохранённые страны появятся здесь':'Your saved places will appear here'}</b><small>{language==='ru'?'Добавьте место в атлас, чтобы создать первый узел.':'Add a place to the atlas to create your first node.'}</small></div>}
