@@ -152,19 +152,18 @@
 .constellation-link{stroke:rgba(158,198,187,.18);stroke-width:1}
 .constellation-link-active{stroke:rgba(107,224,183,.72);stroke-width:1.2;filter:drop-shadow(0 0 4px rgba(107,224,183,.4));animation:constellation-line-in .3s ease both}
 @keyframes constellation-line-in{from{opacity:0}to{opacity:1}}
-.country-sphere{position:absolute;z-index:1;width:102px;min-height:103px;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-50%);cursor:grab;touch-action:none;user-select:none;transition:left .46s cubic-bezier(.2,.8,.2,1),top .46s cubic-bezier(.2,.8,.2,1),opacity .25s,filter .25s;animation:sphere-float 5.2s ease-in-out infinite;animation-delay:var(--float-delay,0s)}
-.country-sphere:active,.country-sphere.is-dragging{cursor:grabbing;z-index:4;animation:none}
-.country-sphere:hover,.country-sphere.is-focused{z-index:3;filter:brightness(1.13);transform:translate(-50%,-50%) scale(1.08)}
+.country-sphere{position:absolute;z-index:1;width:156px;height:36px;padding:0;border:0;background:none;display:block;transform:translate(-50%,-50%);cursor:grab;touch-action:none;user-select:none;transition:left .46s cubic-bezier(.2,.8,.2,1),top .46s cubic-bezier(.2,.8,.2,1),opacity .25s,filter .25s,transform .2s}
+.country-sphere:active,.country-sphere.is-dragging{cursor:grabbing;z-index:4}
+.country-sphere:hover,.country-sphere.is-focused{z-index:3;filter:brightness(1.13);transform:translate(-50%,-50%) scale(1.04)}
 .country-sphere.is-dimmed{opacity:.27;filter:brightness(.55) saturate(.55)}
-.country-sphere.is-dragging{filter:drop-shadow(0 12px 20px #0009);transform:translate(-50%,-56%) scale(1.12)}
-@keyframes sphere-float{0%,100%{translate:0 0}50%{translate:0 -4px}}
-.sphere-image{position:relative;width:68px;height:68px;flex:0 0 68px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 35% 28%,#9abcb4,#315953 58%,#111a1c 100%);box-shadow:0 5px 20px #0007,inset -8px -5px 14px #050a0a55,inset 0 0 0 1px #e5fff239;transition:box-shadow .25s,transform .25s}
-.country-sphere:hover .sphere-image,.country-sphere.is-focused .sphere-image{box-shadow:0 0 0 2px #78e5bd7a,0 0 26px #63d9b34a,0 9px 24px #0008}
+.country-sphere.is-dragging{filter:drop-shadow(0 4px 8px #0009);transform:translate(-50%,-50%) scale(1.08)}
+.sphere-image{position:absolute;left:50%;top:50%;width:13px;height:13px;display:grid;place-items:center;overflow:hidden;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 28%,#9abcb4,#315953 58%,#111a1c 100%);box-shadow:0 1px 4px #0009,inset 0 0 0 1px #e5fff2a0;transition:box-shadow .2s,transform .2s}
+.country-sphere:hover .sphere-image,.country-sphere.is-focused .sphere-image{box-shadow:0 0 0 2px #78e5bd88,0 0 12px #63d9b366,0 2px 5px #0009;transform:translate(-50%,-50%) scale(1.2)}
 .sphere-image>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
-.sphere-image>i{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse at 29% 22%,#ffffff5c 0%,#ffffff08 32%,transparent 53%),linear-gradient(115deg,transparent 25%,#101a1c0a 48%,#0910119e 100%),radial-gradient(ellipse at 50% 110%,#05080999,transparent 61%);box-shadow:inset -5px -2px 10px #05090b66,inset 0 0 0 1px #e9fff32b}
-.sphere-fallback{color:#effff9;font:700 15px Manrope;text-shadow:0 2px 8px #0008}
-.sphere-bookmark{position:absolute;z-index:2;right:-1px;top:3px;width:22px;height:22px;border:2px solid var(--panel);border-radius:50%;display:grid;place-items:center;color:#18241f;background:#80e3b8;box-shadow:0 3px 9px #0008}
-.sphere-label{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font:600 10px Manrope,sans-serif;text-shadow:0 2px 7px #000c;transition:color .2s}
+.sphere-image>i{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse at 29% 22%,#ffffff70 0%,#ffffff08 38%,transparent 60%),linear-gradient(115deg,transparent 35%,#09101165 100%);box-shadow:inset 0 0 0 1px #e9fff24d}
+.sphere-fallback{color:#effff9;font:700 5px Manrope;text-shadow:0 1px 3px #0008}
+.sphere-bookmark{position:absolute;z-index:2;right:-4px;top:-4px;width:8px;height:8px;border:1px solid var(--panel);border-radius:50%;display:grid;place-items:center;color:#18241f;background:#80e3b8;box-shadow:0 1px 3px #0008}
+.sphere-label{position:absolute;left:50%;top:calc(50% + 10px);max-width:156px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translateX(-50%);color:var(--text);font:500 11px Manrope,sans-serif;text-shadow:0 1px 4px #000e;transition:color .2s}
 .country-sphere:hover .sphere-label,.country-sphere.is-focused .sphere-label{color:#9af0cf}
 .sphere-note{position:absolute;z-index:5;width:250px;max-height:150px;overflow:auto;padding:13px 14px 11px;border:1px solid #85e0bd45;border-radius:13px;background:rgba(18,25,30,.92);backdrop-filter:blur(16px);box-shadow:0 14px 36px #0008;animation:sphere-note-in .2s ease-out both}
 @keyframes sphere-note-in{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -182,5 +181,5 @@
 .constellation-empty>b{font-size:11px;color:var(--text)}
 .constellation-empty>small{font-size:9px}
 @media(max-width:1100px){.dock-body:has(.atlas-constellation){display:block;overflow:auto}.overview-left{width:100%;min-width:0;height:auto;min-height:140px;flex:none}.atlas-constellation{height:280px;min-height:280px;border-left:0;border-top:1px solid var(--line)}}
-.country-sphere{animation-name:sphere-appear,sphere-float;animation-duration:.5s,5.2s;animation-timing-function:cubic-bezier(.2,.8,.2,1),ease-in-out;animation-iteration-count:1,infinite;animation-fill-mode:both,none}
+.country-sphere{animation:sphere-appear .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes sphere-appear{from{opacity:0}to{opacity:1}}
