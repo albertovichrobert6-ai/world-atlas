@@ -10,24 +10,26 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
-    "vite": "latest",
-    "typescript": "latest",
+    "d3": "^7.9.0",
+    "express": "^5.1.0",
+    "lucide-react": "latest",
+    "maplibre-gl": "^6.15.0",
+    "pg": "^8.16.3",
     "react": "latest",
     "react-dom": "latest",
-    "maplibre-gl": "^6.15.0",
-    "lucide-react": "latest",
-    "zustand": "latest",
     "recharts": "latest",
-    "express": "^5.1.0",
-    "pg": "^8.16.3"
+    "typescript": "latest",
+    "vite": "latest",
+    "zustand": "latest"
   },
   "devDependencies": {
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
+    "@types/d3": "^7.4.3",
     "@types/express": "latest",
     "@types/pg": "latest",
-    "tsx": "latest",
-    "concurrently": "latest"
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "concurrently": "latest",
+    "tsx": "latest"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
