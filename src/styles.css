@@ -141,30 +141,37 @@
 /* The overview uses its wide canvas for an animated, draggable country constellation. */
 .dock-body:has(.atlas-constellation){display:flex;overflow:hidden}
 .atlas-constellation{position:relative;flex:1;min-width:0;min-height:0;width:100%;display:flex;flex-direction:column;padding:8px 21px 13px;overflow:hidden;background:radial-gradient(ellipse at 52% 55%,rgba(60,112,102,.11),transparent 62%)}
-.constellation-heading{min-height:58px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--muted)}
+.constellation-heading{min-height:35px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--muted)}
 .constellation-heading>span{display:flex;align-items:center;gap:7px;font-size:8px;font-weight:700;letter-spacing:1.4px;white-space:nowrap}
 .constellation-add{height:25px;margin-left:7px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--subtle);display:flex;align-items:center;gap:4px;font-size:9px;letter-spacing:0}
 .constellation-add:hover{border-color:#65d9ac66;color:var(--green)}
-.constellation-meta{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
-.constellation-stats{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
-.constellation-stats>span{display:flex;align-items:baseline;gap:4px;white-space:nowrap;font-size:8px;line-height:1.15;color:var(--muted)}
-.constellation-stats b{font:600 11px Manrope;color:var(--text)}
-.constellation-stats em{font:500 8px Manrope;color:var(--muted)}
 .constellation-heading>span i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
-.constellation-heading small{font-size:9px;white-space:nowrap}
 .constellation-stage{position:relative;flex:1;min-height:0;isolation:isolate;touch-action:none;overflow:hidden;background-image:radial-gradient(circle at 18% 22%,#d9f7ed18 0 1px,transparent 1.5px),radial-gradient(circle at 73% 68%,#d9f7ed12 0 1px,transparent 1.5px),radial-gradient(circle at 46% 83%,#d9f7ed12 0 1px,transparent 1.5px);background-size:173px 131px,211px 163px,277px 181px}
 .constellation-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.constellation-stat-rail{position:absolute;z-index:2;top:8px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none;color:var(--muted)}
+.constellation-stat-rail>div{display:flex;align-items:center;gap:6px;min-height:17px;font:600 12px Manrope,sans-serif;white-space:nowrap}
+.constellation-stat-rail>div>svg{flex:none;color:var(--muted)}
+.constellation-stat-rail>div>b{color:var(--text);font:600 12px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.constellation-stat-rail>div.favorite-stat,.constellation-stat-rail>div.favorite-stat>svg,.constellation-stat-rail>div.favorite-stat>b{color:#ffc85a}
+.constellation-stat-rail em{font:400 9px Manrope,sans-serif;color:var(--muted);font-style:normal}
 .constellation-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--muted);text-align:center;pointer-events:none}
 .constellation-empty>svg{color:var(--green)}
 .constellation-empty>b{font-size:11px;color:var(--text)}
 .constellation-empty>small{font-size:9px}
-.constellation-settings-toggle{flex:0 0 27px;width:27px;height:27px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center}
+.constellation-settings-toggle{pointer-events:auto;flex:0 0 25px;width:25px;height:25px;border:0;border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center}
 .constellation-settings-toggle:hover{color:var(--green);border-color:#65d9ac66}
-.graph-settings{position:absolute;z-index:3;top:10px;right:10px;width:216px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);box-shadow:0 12px 32px #0007;backdrop-filter:blur(14px);color:var(--subtle)}
-.graph-settings>b{display:block;margin-bottom:8px;color:var(--text);font-size:10px}
-.graph-settings label{display:block;margin-top:8px;font-size:9px}
+.graph-settings{position:fixed;z-index:20;right:82px;width:min(260px,calc(100vw - 100px));max-height:min(520px,65vh);overflow:auto;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);box-shadow:0 12px 32px #0007;backdrop-filter:blur(14px);color:var(--subtle)}
+.graph-settings-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.graph-settings-title>b{color:var(--text);font-size:10px}
+.graph-settings-title button{width:22px;height:22px;border:0;border-radius:5px;background:transparent;color:var(--muted);display:grid;place-items:center}
+.graph-settings label{display:block;margin-top:7px;font-size:9px;line-height:1.35}
+.graph-settings label>span{display:flex;justify-content:space-between;gap:8px}
+.graph-settings label>span b{color:var(--text);font-variant-numeric:tabular-nums}
 .graph-settings input{display:block;width:100%;height:14px;accent-color:var(--green)}
-.graph-settings>small{display:block;margin-top:10px;color:var(--muted);font-size:8px;line-height:1.4}
-@media(max-width:1100px){.dock-body:has(.atlas-constellation){display:flex;overflow:hidden}.constellation-heading{align-items:center;min-height:58px;flex-wrap:nowrap}.constellation-meta{margin-left:auto}.constellation-meta>small{max-width:110px;white-space:normal;text-align:right;line-height:1.2}}
-@media(max-width:700px){.constellation-heading{gap:6px;padding:2px 0}.constellation-heading>span{gap:5px;font-size:7px;letter-spacing:.9px}.constellation-add{height:23px;margin-left:2px;padding:0 6px;font-size:8px}.constellation-meta{gap:6px}.constellation-meta>small{display:none}.constellation-stats>span{font-size:7px}.constellation-stats b{font-size:10px}.constellation-settings-toggle{width:24px;height:24px;flex-basis:24px}}
-@media(max-height:760px){.constellation-heading{min-height:54px}.constellation-stage{min-height:0}}
+.graph-settings select,.graph-settings-reset{display:block;width:100%;margin-top:4px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--subtle);font:inherit;font-size:9px}
+.graph-settings-reset{margin-top:9px;color:var(--green);cursor:pointer}
+.dock-actions{flex:0 0 auto;gap:2px}
+.dock-actions button{flex:0 0 27px;width:27px}
+@media(max-width:1100px){.dock-body:has(.atlas-constellation){display:flex;overflow:hidden}.constellation-heading{align-items:center;min-height:35px;flex-wrap:nowrap}.dock-head{gap:8px;padding:0 10px}.dock-heading{min-width:130px}.dock-tabs button{padding-inline:6px;gap:4px}.dock-tabs button span{font-size:9px}.dock-actions{gap:0}.dock-actions button{flex-basis:25px;width:25px}}
+@media(max-width:700px){.constellation-heading{gap:6px;padding:2px 0}.constellation-heading>span{gap:5px;font-size:7px;letter-spacing:.9px}.constellation-add{height:23px;margin-left:2px;padding:0 6px;font-size:8px}.constellation-stat-rail{right:5px;gap:8px}.constellation-stat-rail>div{font-size:10px}.constellation-stat-rail>div>b{font-size:10px}.graph-settings{right:58px;width:min(250px,calc(100vw - 70px))}.dock-heading{min-width:36px}.dock-heading>div{display:none}.dock-head{gap:4px;padding:0 5px}.dock-tabs button{padding-inline:5px;gap:3px}.dock-tabs button span{font-size:8px}.dock-actions button{flex-basis:23px;width:23px}}
+@media(max-height:760px){.constellation-heading{min-height:35px}.constellation-stage{min-height:0}}

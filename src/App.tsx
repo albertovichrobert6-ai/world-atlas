@@ -1,13 +1,14 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
-import { drag, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, select, zoom, zoomIdentity, type Force, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum, type ZoomTransform } from 'd3'
+import { drag, forceLink, forceSimulation, forceX, forceY, select, zoom, zoomIdentity, type Force, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum, type ZoomTransform } from 'd3'
 import marineLabels from './data/marine-labels.json'
 import './space.css'
 import SpaceScene from './SpaceScene'
 import {
   Activity, ArrowDownUp, BookOpen, ChartNoAxesCombined, Check, ChevronDown, Expand,
-  ChevronLeft, ChevronRight, CircleHelp, Crosshair, Download,
+  ChevronLeft, ChevronRight, ChevronUp, CircleHelp, Crosshair, Download,
   Eye, Globe2, Layers2, LocateFixed, Map as MapIcon, MapPinned, Maximize2,
   LassoSelect, MoreHorizontal, Mountain, Navigation, PanelBottom, Pencil, Pin, Plus, Ruler, Search, Trash2,
   Settings2, Sparkles, Star, Sun, Table2, Target, Thermometer,
@@ -18,8 +19,8 @@ type Place = { id: string; name: string; country: string; lon: number; lat: numb
 type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
 type AtlasData = { places: Place[]; selected: string | null; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: string; projection: string; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
 const keys = ['Обзор', 'События', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное']
-const dockActions = ['import', 'export', 'expand', 'collapse', 'measure', 'select', 'layers', 'locate', 'fullscreen']
-const defaults: AtlasData = { places: [], selected: null, category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 226, pinned: false, dark: true, language: 'ru' }
+const dockActions = ['locate', 'select', 'measure', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
+const defaults: AtlasData = { places: [], selected: null, category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 291, pinned: false, dark: true, language: 'ru' }
 const categories = ['Хочу переехать', 'Рассматриваю', 'Отпало', 'Был', 'Свои']
 const defaultTableColumns: TableColumn[] = [
   { key: 'name', title: 'Место', visible: true },
@@ -80,7 +81,8 @@ function load(): AtlasData {
     const savedOrder = Array.isArray(saved.dockOrder) ? saved.dockOrder.filter((key: unknown): key is string => typeof key === 'string' && keys.includes(key)) : []
     const dockOrder = [...savedOrder.filter((key: string) => key !== 'Избранное'), ...keys.filter(key => key !== 'Избранное' && !savedOrder.includes(key)), 'Избранное']
     const savedActionOrder = Array.isArray(saved.dockActionOrder) ? saved.dockActionOrder.filter((key: unknown): key is string => typeof key === 'string' && dockActions.includes(key)) : []
-    const dockActionOrder = [...savedActionOrder, ...dockActions.filter(key => !savedActionOrder.includes(key))]
+    const legacyActionOrder = ['import', 'export', 'expand', 'collapse', 'measure', 'select', 'layers', 'locate', 'fullscreen']
+    const dockActionOrder = savedActionOrder.join('|') === legacyActionOrder.join('|') ? dockActions : [...savedActionOrder, ...dockActions.filter(key => !savedActionOrder.includes(key))]
     const places: Place[] = Array.isArray(saved.places) ? saved.places.filter((place: unknown) => Boolean(place && typeof place === 'object')).map((place: any) => ({ ...place, category: normalizeCategory(place.category) })) : []
     const deletedCategories = Array.isArray(saved.deletedCategories) ? [...new Set(saved.deletedCategories.filter((value: unknown): value is string => typeof value === 'string' && Boolean(value.trim())).map(normalizeCategory))] : []
     const isDeletedCategory = (category: string) => deletedCategories.includes(category)
@@ -92,7 +94,9 @@ function load(): AtlasData {
     if (migrateOwnPlacesAlias) delete categoryColors['Свои места']
     const activeCategories = [...new Set([...lockedCategories, ...savedCategories, ...observedCategories])]
     const savedCategory = normalizeCategory(saved.category ?? defaults.category)
-    return { ...defaults, ...saved, category: activeCategories.includes(savedCategory) ? savedCategory : activeCategories[0] || defaults.category, places, categoryColors, dockTab: saved.dockTab === 'Слои' ? 'Обзор' : saved.dockTab, dockOrder, dockActionOrder, categories: activeCategories, lockedCategories, deletedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
+    const savedDockHeight=saved.dockHeight===226?291:Number(saved.dockHeight??defaults.dockHeight)
+    const dockHeight=Math.max(291,Math.min(Math.round(window.innerHeight*.68),savedDockHeight))
+    return { ...defaults, ...saved, dockHeight, category: activeCategories.includes(savedCategory) ? savedCategory : activeCategories[0] || defaults.category, places, categoryColors, dockTab: saved.dockTab === 'Слои' ? 'Обзор' : saved.dockTab, dockOrder, dockActionOrder, categories: activeCategories, lockedCategories, deletedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -276,9 +280,9 @@ export default function App() {
     if (action === 'import') importNode.current?.click()
     else if (action === 'export') exportAtlas()
     else if (action === 'pin') save({ pinned: !data.pinned })
-    else if (action === 'expand') save({ dockHeight: data.dockHeight > 400 ? 226 : Math.round(window.innerHeight * .62) })
-    else if (action === 'collapse') save({ dockOpen: !data.dockOpen })
-    else if (action === 'favorites') save({ dockTab: 'Таблица', dockOpen: true })
+    else if (action === 'expand') save({ dockOpen:true, dockHeight: data.dockHeight > 400 ? 291 : Math.round(Math.min(window.innerHeight * .68, 561)) })
+    else if (action === 'collapse') save({ dockOpen:true, dockHeight: !data.dockOpen ? 291 : data.dockHeight>320 ? 291 : Math.round(Math.min(window.innerHeight * .68, 561)) })
+    else if (action === 'favorites') save({ dockTab: 'Избранное', dockOpen: true })
     else if (action === 'compare') save({ dockTab: 'Сравнение', dockOpen: true })
     else if (action === 'measure') {
       const next = !measureActiveRef.current
@@ -888,9 +892,20 @@ export default function App() {
     {selectedConflict && <aside className="place-card conflict-card" style={{ top:'auto', bottom:data.dockOpen ? data.dockHeight + 12 : 58, maxHeight:`calc(100% - ${data.dockOpen ? data.dockHeight + 24 : 70}px)` }}><button className="close-card" onClick={() => setSelectedConflict(null)}><X size={16}/></button><span className="eyebrow">{t('СОБЫТИЕ В НОВОСТНОМ ПОТОКЕ · ПРОВЕРЬТЕ ИСТОЧНИК','NEWS-CODED EVENT · VERIFY SOURCE')}</span><h2>{String(selectedConflict.name || t('Место события','Event location'))}</h2><p>{String(selectedConflict.actors || '')} · CAMEO {String(selectedConflict.eventCode || '')}<br/>{selectedConflict.occurredAt ? new Date(String(selectedConflict.occurredAt)).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US') : ''}</p><button className="delete-place" onClick={() => save({ dockTab: 'События', dockOpen: true })}>{t('Открыть публикации и источники','Open articles and sources')}</button></aside>}
     {currentPlace && <aside className="place-card" style={{ top:'auto', bottom:data.dockOpen ? data.dockHeight + 12 : 58, maxHeight:`calc(100% - ${data.dockOpen ? data.dockHeight + 24 : 70}px)` }}><button className="favorite-place-toggle" type="button" aria-label={currentPlace.favorite ? t('Убрать из избранного','Remove from favorites') : t('Добавить в избранное','Add to favorites')} title={currentPlace.favorite ? t('Убрать из избранного','Remove from favorites') : t('Добавить в избранное','Add to favorites')} onClick={()=>updatePlace({favorite:!currentPlace.favorite})}><Star size={16} fill={currentPlace.favorite?'currentColor':'none'}/></button><button className="close-card" onClick={() => save({ selected: null })}><X size={16}/></button><span className="eyebrow">{categoryLabel(currentPlace.category).toUpperCase()}</span><h2>{placeDisplayName(currentPlace)}</h2><GeoAutocomplete value={currentPlace.country} language={data.language} location={{lon:currentPlace.lon,lat:currentPlace.lat}} placeholder={t('Найдите страну или регион','Search country or region')} onChange={country => updatePlace({country})} onSelect={feature => {const p=feature.properties;updatePlace({country:p.type==='country'?(p.name||currentPlace.country):(p.country||p.name||currentPlace.country)})}}/><div className="score-row"><span>{t('Моя оценка','My rating')}</span><RatingControl value={currentPlace.score} onChange={score=>updatePlace({score})} language={data.language}/></div><textarea value={currentPlace.note} onChange={e => updatePlace({ note: e.target.value })} placeholder={t('Заметка об этом месте…','Note about this place…')}/><select value={currentPlace.category} onChange={e => updatePlace({ category: e.target.value })}>{availableCategories.map(c=><option key={c}>{categoryLabel(c)}</option>)}</select><button className="delete-place" onClick={() => { save({ places: data.places.filter(p => p.id !== currentPlace.id), selected: null }); setNotice(t('Место удалено','Place removed')) }}>{t('Удалить из атласа','Remove from atlas')}</button></aside>}
 
-    <div className="dock" style={{ height: data.dockOpen ? data.dockHeight : 43 }}>
-      <div className="dock-grip" onPointerDown={e => { if (!data.dockOpen) return; e.currentTarget.setPointerCapture(e.pointerId); const y = e.clientY; const h = data.dockHeight; const move = (ev: PointerEvent) => save({ dockHeight: Math.max(160, Math.min(window.innerHeight * .68, h + y - ev.clientY)) }); const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }}><span/></div>
+    <div className="dock" style={{ height: data.dockOpen ? data.dockHeight : 57 }}>
+      <div className="dock-grip" onPointerDown={e => { if (!data.dockOpen) return; e.currentTarget.setPointerCapture(e.pointerId); const y = e.clientY; const h = data.dockHeight; const move = (ev: PointerEvent) => save({ dockHeight: Math.max(291, Math.min(window.innerHeight * .68, h + y - ev.clientY)) }); const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }}><span/></div>
       <input ref={importNode} type="file" accept="application/json,.json" hidden onChange={e => { void importAtlas(e.target.files?.[0]); e.currentTarget.value = '' }}/>
+      <div className="dock-head">
+        <div className="dock-heading"><span className="dock-icon"><ChartNoAxesCombined size={17}/></span><div><b>Ваш атлас</b><small>{visitedCount ? `${visitedCount} мест сохранено` : 'Ваши места и идеи'}</small></div></div>
+        <nav className="dock-tabs" aria-label={t('Разделы атласа','Atlas sections')}>
+          {data.dockOrder.map(key=><button key={key} type="button" draggable onDragStart={event=>{setDraggedDockTab(key);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',key)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockTab(event.dataTransfer.getData('text/plain')||draggedDockTab||'',key);setDraggedDockTab(null)}} onDragEnd={()=>setDraggedDockTab(null)} onClick={()=>save({dockTab:key,dockOpen:true})} className={data.dockTab===key?'active':''} data-dragging={draggedDockTab===key||undefined} title={tabLabel(key)}>{key==='Обзор'?<Activity size={14}/>:key==='Избранное'?<Star size={14}/>:key==='События'?<Activity size={14}/>:key==='Легенда'?<Eye size={14}/>:key==='Таблица'?<Table2 size={14}/>:key==='Сравнение'?<ArrowDownUp size={14}/>:<ChartNoAxesCombined size={14}/>}<span>{tabLabel(key)}</span>{key==='События'&&conflicts.features.length>0&&<i className="event-count">{conflicts.features.length}</i>}</button>)}
+        </nav>
+        <div className="dock-actions" aria-label={t('Инструменты атласа','Atlas tools')}>
+          {orderedDockActions.map(action=><button key={action} type="button" draggable onDragStart={event=>{setDraggedDockAction(action);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',action)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockAction(event.dataTransfer.getData('text/plain')||draggedDockAction||'',action);setDraggedDockAction(null);skipDockActionClick.current=true;window.setTimeout(()=>{skipDockActionClick.current=false},250)}} onDragEnd={()=>setDraggedDockAction(null)} onClick={event=>{if(skipDockActionClick.current){event.preventDefault();skipDockActionClick.current=false;return}activateDockAction(action)}} title={action==='select'?t('Выделить места на карте','Select places on map'):action==='measure'?t('Измерить расстояние','Measure distance'):action==='import'?t('Импортировать данные','Import data'):action==='export'?(data.dockTab==='Таблица'?t('Экспортировать таблицу в CSV','Export table to CSV'):t('Скачать резервную копию','Download backup')):action==='pin'?(data.pinned?t('Открепить панель','Unpin panel'):t('Закрепить панель','Pin panel')):action==='expand'?t('Изменить размер панели','Resize panel'):action==='collapse'?(!data.dockOpen||data.dockHeight<=320?t('Развернуть граф','Expand graph'):t('Свернуть граф','Collapse graph')):action==='favorites'?t('Открыть избранное','Open favorites'):action==='compare'?t('Открыть сравнение','Open comparison'):action==='layers'?t('Настройки слоёв','Layer settings'):action==='locate'?t('Показать весь мир','Show the whole world'):t('На весь экран','Fullscreen')} className={[action==='select'&&mapSelectionMode?'selected':'',action==='measure'&&measureActive?'selected':'',action==='pin'&&data.pinned?'selected':'',action==='favorites'&&data.dockTab==='Избранное'?'selected':'',action==='compare'&&data.dockTab==='Сравнение'?'selected':''].filter(Boolean).join(' ')} data-dragging={draggedDockAction===action||undefined}>
+            {action==='import'?<Upload size={15}/>:action==='export'?<Download size={15}/>:action==='pin'?<Pin size={15}/>:action==='expand'?<Maximize2 size={15}/>:action==='collapse'?(data.dockOpen&&data.dockHeight>320?<ChevronDown size={17}/>:<ChevronUp size={17}/>):action==='favorites'?<Star size={15}/>:action==='compare'?<ArrowDownUp size={15}/>:action==='select'?<LassoSelect size={15}/>:action==='measure'?<Ruler size={15}/>:action==='layers'?<Layers2 size={15}/>:action==='locate'?<LocateFixed size={15}/>:<Expand size={15}/>}
+          </button>)}
+        </div>
+      </div>
       {data.dockOpen && <div className="dock-body">{data.dockTab === 'События' ? <section className="events-panel"><header><div><b>{t('Глобальные события в новостях','Global news-coded events')}</b><small>{t('Кодированные события GDELT · источники — публикации СМИ','GDELT coded events · sources are media articles')}</small></div><button className="outline-btn" onClick={() => void refreshConflicts()} disabled={conflictsBusy}><Activity size={14}/>{conflictsBusy ? t('Обновление…','Updating…') : t('Обновить','Refresh')}</button></header><p className="events-disclaimer">{t('Это автоматически извлечённые события из новостей, а не подтверждённые сводки. Классификация и геопривязка могут ошибаться; сверяйте каждую запись с источником. Начальная загрузка охватывает последние 2 часа, затем события накапливаются за скользящие 24 часа. Маркеры видны на политической карте.','These are automatically coded news events, not verified reports. Classification and geocoding can be wrong; check each item against its source. Initial load covers the last 2 hours, then data accumulates in a rolling 24-hour window. Markers appear on the political map.')}</p><div className="events-meta"><span>{conflicts.features.length} {t('событий','events')}</span><span>{conflicts.updatedAt ? `${t('Обновлено','Updated')} ${new Date(conflicts.updatedAt).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US')}` : conflicts.error || t('Нет данных','No data')}</span></div><div className="event-list">{conflicts.features.slice(0, eventsLimit).map((feature: any) => { const p = feature.properties || {}; return <article key={p.id}><button className="event-locate" onClick={() => { const [lon,lat] = feature.geometry.coordinates; map?.flyTo({ center:[lon,lat], zoom:5, duration:900 }); save({ dockOpen:false }) }}><b>{p.name}</b><small>{p.actors} · CAMEO {p.eventCode} · {new Date(p.occurredAt).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US')}</small></button><div>{(p.articles || []).map((a: any, i: number) => <a key={i} href={a.url} target="_blank" rel="noreferrer">{a.title || a.url}</a>)}</div></article> })}{conflicts.features.length > eventsLimit && <button className="outline-btn events-more" onClick={() => setEventsLimit(n => n + 100)}>{t('Показать ещё 100','Show 100 more')}</button>}{!conflicts.features.length && <div className="event-empty">{conflictsBusy ? t('Загружаем события…','Loading events…') : conflicts.error ? t('Источник сейчас недоступен. Попробуйте обновить позже.','Source is currently unavailable. Try again later.') : t('За выбранный период событий не найдено.','No events found in this period.')}</div>}</div></section> : data.dockTab === 'Обзор' ? <>
         <CountryConstellation places={data.places} language={data.language} visitedCount={visitedCount} favoriteCount={selectedCount} avgScore={avgScore} onAdd={()=>{void startDraftAt(coords.lon,coords.lat)}} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}} onToggleFavorite={id=>save({places:data.places.map(place=>place.id===id?{...place,favorite:!place.favorite}:place)})}/>
       </> : data.dockTab === 'Избранное' ? <section className="favorites-panel"><header><div><b>{t('Избранное','Favorites')}</b><small>{favoritePlaces.length} {t('мест сохранено','saved places')}</small></div></header>{favoritePlaces.length ? <div className="favorites-grid">{favoritePlaces.map(place=><button type="button" className="favorite-row" key={place.id} onClick={()=>{save({selected:place.id});fly(place.lon,place.lat,5)}}><span className="favorite-row-icon"><Star size={15} fill="currentColor"/></span><span><b>{placeDisplayName(place)}</b><small>{[place.country,categoryLabel(place.category)].filter(Boolean).join(' · ')}</small></span><strong><Star size={12} fill="currentColor"/>{formatRating(place.score,data.language)}</strong></button>)}</div> : <div className="favorites-empty"><Star size={20}/><b>{t('Пока нет избранных мест','No favorites yet')}</b><small>{t('Откройте карточку места на карте и нажмите на звёздочку.','Open a place card on the map and tap the star icon.')}</small></div>}</section> : data.dockTab === 'Легенда' ? <section className="legend-manager">
@@ -924,8 +939,13 @@ export default function App() {
   return data.language === 'en' ? translateTree(appView) : appView
 }
 
-type AtlasGraphNode = SimulationNodeDatum & { id:string; place:Place; radius:number }
+type AtlasGraphNode = SimulationNodeDatum & { id:string; place:Place; radius:number; pulse?:number; out?:number }
 type AtlasGraphLink = SimulationLinkDatum<AtlasGraphNode> & { favorite:boolean }
+type AtlasGraphSettings = { size:number; dist:number; gap:number; rep:number; cross:number; touch:number; mode:'touch'|'drag'|'off'; hit:'unfav'|'fav'|'none' }
+const defaultAtlasGraphSettings:AtlasGraphSettings={size:7,dist:44,gap:6,rep:90,cross:400,touch:0,mode:'touch',hit:'unfav'}
+function loadAtlasGraphSettings():AtlasGraphSettings{
+  try{return {...defaultAtlasGraphSettings,...JSON.parse(localStorage.getItem('world-atlas-graph-settings')||'{}')}}catch{return defaultAtlasGraphSettings}
+}
 
 function CountryConstellation({ places, language, visitedCount, favoriteCount, avgScore, onAdd, onSelect, onToggleFavorite }: { places: Place[]; language: 'ru' | 'en'; visitedCount:number; favoriteCount:number; avgScore:string; onAdd:()=>void; onSelect: (place: Place) => void; onToggleFavorite:(id:string)=>void }) {
   const canvasRef=useRef<HTMLCanvasElement>(null)
@@ -938,10 +958,14 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
   const callbacksRef=useRef({onSelect,onToggleFavorite})
   const flagImagesRef=useRef<Record<string,HTMLImageElement>>({})
   const clickTimerRef=useRef<number|null>(null)
+  const draggedNodeRef=useRef<AtlasGraphNode|null>(null)
+  const favoritePendingRef=useRef(new Set<string>())
   const [settingsOpen,setSettingsOpen]=useState(false)
-  const [repulsion,setRepulsion]=useState(220)
-  const [linkDistance,setLinkDistance]=useState(72)
-  const [centerAttraction,setCenterAttraction]=useState(80)
+  const [graphSettings,setGraphSettings]=useState<AtlasGraphSettings>(loadAtlasGraphSettings)
+  useEffect(()=>{try{localStorage.setItem('world-atlas-graph-settings',JSON.stringify(graphSettings))}catch{}},[graphSettings])
+  const updateGraphSettings=(patch:Partial<AtlasGraphSettings>)=>setGraphSettings(current=>({...current,...patch}))
+  const stageTop=stageRef.current?.getBoundingClientRect().top??window.innerHeight
+  const settingsBottom=Math.max(16,window.innerHeight-stageTop+8)
   useEffect(()=>{callbacksRef.current={onSelect,onToggleFavorite}},[onSelect,onToggleFavorite])
 
   useEffect(()=>{
@@ -952,17 +976,20 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
     let width=stage.clientWidth,height=stage.clientHeight,dpr=window.devicePixelRatio||1
     const previous=new Map(graphNodesRef.current.map(node=>[node.id,node]))
     simulationRef.current?.stop()
+    favoritePendingRef.current.clear()
     const groups=[true,false].map(favorite=>places.filter(place=>Boolean(place.favorite)===favorite))
     const hasBoth=groups.every(group=>group.length>0)
-    const nodeRadius=Math.max(4,Math.min(17,(height-24)/2))
+    const graphWidth=()=>Math.max(width*.55,width-82)
+    const nodeRadius=(degree:number)=>Math.max(3,Math.min(graphSettings.size+degree,(height-24)/2,20))
     const nodes:AtlasGraphNode[]=places.map((place,index)=>{
       const old=previous.get(place.id)
       const angle=index*2.399963
       const radius=Math.min(width,height)*(.08+.22*Math.sqrt((index+1)/Math.max(places.length,1)))
-      const groupCenter=hasBoth?(place.favorite?width*.34:width*.66):width*.5
-      return {id:place.id,place,radius:nodeRadius,x:old?.x??groupCenter+Math.cos(angle)*radius,y:old?.y??height*.5+Math.sin(angle)*radius*.72}
+      const groupCenter=hasBoth?(place.favorite?graphWidth()*.34:graphWidth()*.66):graphWidth()*.5
+      return {id:place.id,place,radius:graphSettings.size,pulse:old?.pulse??0,out:old?.out??0,x:old?.x??groupCenter+Math.cos(angle)*radius,y:old?.y??height*.5+Math.sin(angle)*radius*.72}
     })
     const links:AtlasGraphLink[]=[]
+    const degree=new Map(nodes.map(node=>[node.id,0]))
     for(const group of [nodes.filter(node=>node.place.favorite),nodes.filter(node=>!node.place.favorite)]){
       if(group.length<2)continue
       const cx=group.reduce((sum,node)=>sum+(node.x??0),0)/group.length
@@ -971,16 +998,19 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
       for(let index=0;index<group.length;index++){
         if(group.length===2&&index>0)break
         links.push({source:group[index].id,target:group[(index+1)%group.length].id,favorite:Boolean(group[index].place.favorite)})
+        degree.set(group[index].id,(degree.get(group[index].id)||0)+1)
+        degree.set(group[(index+1)%group.length].id,(degree.get(group[(index+1)%group.length].id)||0)+1)
       }
     }
+    nodes.forEach(node=>{node.radius=nodeRadius(degree.get(node.id)||0)})
     graphNodesRef.current=nodes
 
-    const nodeCenterX=(node:AtlasGraphNode)=>hasBoth?(node.place.favorite?width*.34:width*.66):width*.5
+    const nodeCenterX=(node:AtlasGraphNode)=>hasBoth?(node.place.favorite?graphWidth()*.34:graphWidth()*.66):graphWidth()*.5
     const boundedPoint=(node:AtlasGraphNode,x:number,y:number):[number,number]=>{
       const transform=transformRef.current
       const radius=node.radius*transform.k
-      const left=Math.min(width/2,radius+3),right=Math.max(width/2,width-radius-3)
-      const top=Math.min(height/2,radius+3),bottom=Math.max(height/2,height-radius-20)
+      const left=Math.min(width/2,radius+3),right=Math.max(width/2,width-82-radius-3)
+      const top=Math.min(height/2,radius+3),bottom=Math.max(height/2,height-radius-16)
       return [transform.invertX(Math.max(left,Math.min(right,transform.applyX(x)))),transform.invertY(Math.max(top,Math.min(bottom,transform.applyY(y))))]
     }
     const boundsForce:Force<AtlasGraphNode,AtlasGraphLink>=Object.assign((()=>{
@@ -992,12 +1022,45 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
         if(y!==(node.y??height/2)+(node.vy??0)){node.y=y;node.vy=0}
       }
     }) as Force<AtlasGraphNode,AtlasGraphLink>,{initialize:(_nodes:AtlasGraphNode[])=>{}})
+    const separationForce:Force<AtlasGraphNode,AtlasGraphLink>=Object.assign(((alpha:number)=>{
+      for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+        const a=nodes[i],b=nodes[j]
+        let dx=(b.x??0)-(a.x??0),dy=(b.y??0)-(a.y??0),distance=Math.hypot(dx,dy)
+        if(!distance){dx=((i+j)%2)?0.01:-0.01;dy=0.01;distance=Math.hypot(dx,dy)}
+        let strength:number
+        if(Boolean(a.place.favorite)===Boolean(b.place.favorite)){
+          const minimum=a.radius+b.radius+graphSettings.gap
+          strength=graphSettings.rep*alpha/(distance*distance)+(distance<minimum?(minimum-distance)/distance*.3:0)
+        }else if(a===draggedNodeRef.current||b===draggedNodeRef.current)continue
+        else strength=graphSettings.cross*alpha/(distance*distance)
+        a.vx=(a.vx??0)-dx*strength;a.vy=(a.vy??0)-dy*strength
+        b.vx=(b.vx??0)+dx*strength;b.vy=(b.vy??0)+dy*strength
+      }
+    }) as Force<AtlasGraphNode,AtlasGraphLink>,{initialize:(_nodes:AtlasGraphNode[])=>{}})
+    const changeFavorite=(node:AtlasGraphNode,favorite:boolean)=>{
+      if(Boolean(node.place.favorite)===favorite||favoritePendingRef.current.has(node.id))return
+      favoritePendingRef.current.add(node.id)
+      if(favorite)node.pulse=1;else node.out=1
+      callbacksRef.current.onToggleFavorite(node.id)
+      window.setTimeout(()=>favoritePendingRef.current.delete(node.id),350)
+    }
+    const sweep=(node:AtlasGraphNode,x0:number,y0:number,x1:number,y1:number)=>{
+      const dx=x1-x0,dy=y1-y0,length=dx*dx+dy*dy
+      for(const other of nodes){
+        if(other===node||Boolean(other.place.favorite)===Boolean(node.place.favorite))continue
+        const t=length?Math.max(0,Math.min(1,(((other.x??0)-x0)*dx+((other.y??0)-y0)*dy)/length)):0
+        const distance=Math.hypot((other.x??0)-(x0+t*dx),(other.y??0)-(y0+t*dy))
+        if(distance>=Math.max(node.radius+other.radius+graphSettings.touch,3))continue
+        if(node.place.favorite)changeFavorite(other,true)
+        else if(graphSettings.hit==='unfav')changeFavorite(other,false)
+        else if(graphSettings.hit==='fav')changeFavorite(node,true)
+      }
+    }
     const simulation=forceSimulation<AtlasGraphNode>(nodes)
-      .force('link',forceLink<AtlasGraphNode,AtlasGraphLink>(links).id(node=>node.id).distance(linkDistance).strength(.7))
-      .force('charge',forceManyBody<AtlasGraphNode>().strength(-repulsion))
-      .force('x',forceX<AtlasGraphNode>(nodeCenterX).strength(centerAttraction/1600))
-      .force('y',forceY<AtlasGraphNode>(height*.5).strength(centerAttraction/1000))
-      .force('collide',forceCollide<AtlasGraphNode>(node=>node.radius+1))
+      .force('link',forceLink<AtlasGraphNode,AtlasGraphLink>(links).id(node=>node.id).distance(graphSettings.dist).strength(.7))
+      .force('x',forceX<AtlasGraphNode>(nodeCenterX).strength(.05))
+      .force('y',forceY<AtlasGraphNode>(height*.5).strength(.08))
+      .force('separation',separationForce)
       .force('bounds',boundsForce)
       .alpha(.8)
     simulationRef.current=simulation
@@ -1023,6 +1086,8 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
         context.beginPath();context.moveTo(source.x!,source.y!);context.lineTo(target.x!,target.y!);context.stroke()
       }
       for(const node of nodes){
+        if((node.pulse??0)>0){context.globalAlpha=node.pulse??0;context.strokeStyle='#ffc85a';context.lineWidth=2/transform.k;context.beginPath();context.arc(node.x!,node.y!,node.radius+(1-(node.pulse??0))*14,0,Math.PI*2);context.stroke();node.pulse=Math.max(0,(node.pulse??0)-.03);context.globalAlpha=1}
+        if((node.out??0)>0){context.globalAlpha=node.out??0;context.strokeStyle='#ff6b6b';context.lineWidth=2/transform.k;context.beginPath();context.arc(node.x!,node.y!,node.radius+(node.out??0)*14,0,Math.PI*2);context.stroke();context.font=`${11/transform.k}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillStyle='#ffc85a';context.fillText('★',node.x!+node.radius*.85+(1-(node.out??0))*12,node.y!-node.radius*.85-(1-(node.out??0))*16);node.out=Math.max(0,(node.out??0)-.03);context.globalAlpha=1}
         const image=flagImagesRef.current[countryFlagCode(node.place.country||node.place.name)]
         context.globalAlpha=hovered&&node!==hovered&&!neighbors.has(node)?.24:1
         context.save();context.beginPath();context.arc(node.x!,node.y!,node.radius,0,Math.PI*2);context.clip()
@@ -1047,7 +1112,16 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
       context.restore();context.globalAlpha=1
     }
     drawRef.current=draw
-    simulation.on('tick',draw)
+    simulation.on('tick',()=>{
+      const dragged=draggedNodeRef.current
+      if(graphSettings.mode!=='off'&&(graphSettings.mode!=='drag'||dragged))for(const favorite of nodes.filter(node=>node.place.favorite))for(const ordinary of nodes.filter(node=>!node.place.favorite)){
+        if(Math.hypot((favorite.x??0)-(ordinary.x??0),(favorite.y??0)-(ordinary.y??0))>=Math.max(favorite.radius+ordinary.radius+graphSettings.touch,3))continue
+        if(ordinary!==dragged||graphSettings.hit==='fav')changeFavorite(ordinary,true)
+        else if(graphSettings.hit==='unfav')changeFavorite(favorite,false)
+      }
+      draw()
+    })
+    let updateZoomExtent=()=>{}
     const resize=()=>{
       const nextWidth=stage.clientWidth,nextHeight=stage.clientHeight,nextDpr=window.devicePixelRatio||1
       if(!nextWidth||!nextHeight)return
@@ -1056,43 +1130,59 @@ function CountryConstellation({ places, language, visitedCount, favoriteCount, a
       canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)
       canvas.style.width=`${width}px`;canvas.style.height=`${height}px`
       nodes.forEach(node=>{node.x=(node.x??width/2)*sx;node.y=(node.y??height/2)*sy})
-      const nextRadius=Math.max(4,Math.min(17,(height-24)/2))
-      nodes.forEach(node=>{node.radius=nextRadius})
-      simulation.force('collide',forceCollide<AtlasGraphNode>(node=>node.radius+1))
-      simulation.force('x',forceX<AtlasGraphNode>(nodeCenterX).strength(centerAttraction/1600))
-      simulation.force('y',forceY<AtlasGraphNode>(height*.5).strength(centerAttraction/1000))
+      nodes.forEach(node=>{node.radius=nodeRadius(degree.get(node.id)||0)})
+      updateZoomExtent()
+      simulation.force('x',forceX<AtlasGraphNode>(nodeCenterX).strength(.05))
+      simulation.force('y',forceY<AtlasGraphNode>(height*.5).strength(.08))
       simulation.alpha(.3).restart();draw()
     }
     const observer=new ResizeObserver(resize);observer.observe(stage);resize()
     const selection=select<HTMLCanvasElement,AtlasGraphNode>(canvas)
     const zoomBehavior=zoom<HTMLCanvasElement,AtlasGraphNode>().scaleExtent([.3,4]).filter(event=>event.type==='wheel'||(!event.button&&!nodeAt(event.offsetX,event.offsetY))).on('zoom',event=>{transformRef.current=event.transform;simulation.alpha(.2).restart();draw()})
     selection.call(zoomBehavior).on('dblclick.zoom',null)
-    const dragBehavior=drag<HTMLCanvasElement,AtlasGraphNode,AtlasGraphNode>().container(()=>canvas).subject(event=>nodeAt(event.x,event.y) as AtlasGraphNode).on('start',(event,node)=>{if(!event.active)simulation.alphaTarget(.25).restart();node.fx=node.x;node.fy=node.y;canvas.style.cursor='grabbing'}).on('drag',(event,node)=>{const [x,y]=transformRef.current.invert([event.x,event.y]);[node.fx,node.fy]=boundedPoint(node,x,y)}).on('end',(event,node)=>{if(!event.active)simulation.alphaTarget(0);node.fx=null;node.fy=null;canvas.style.cursor=hoveredRef.current?'pointer':'grab'})
+    updateZoomExtent=()=>{
+      const largestRadius=Math.max(3,...nodes.map(node=>node.radius))
+      const maxScale=Math.max(.3,Math.min(4,((height-24)/2)/largestRadius))
+      zoomBehavior.scaleExtent([.3,maxScale])
+      const current=transformRef.current
+      if(current.k>maxScale){
+        const ratio=maxScale/current.k
+        selection.call(zoomBehavior.transform,zoomIdentity.translate(width/2+(current.x-width/2)*ratio,height/2+(current.y-height/2)*ratio).scale(maxScale))
+      }
+    }
+    updateZoomExtent()
+    const dragBehavior=drag<HTMLCanvasElement,AtlasGraphNode,AtlasGraphNode>().container(()=>canvas).subject(event=>nodeAt(event.x,event.y) as AtlasGraphNode).on('start',(event,node)=>{if(!event.active)simulation.alphaTarget(.25).restart();draggedNodeRef.current=node;node.fx=node.x;node.fy=node.y;canvas.style.cursor='grabbing'}).on('drag',(event,node)=>{const [x,y]=transformRef.current.invert([event.x,event.y]);const [nextX,nextY]=boundedPoint(node,x,y);if(graphSettings.mode!=='off')sweep(node,node.fx??node.x??nextX,node.fy??node.y??nextY,nextX,nextY);node.fx=nextX;node.fy=nextY}).on('end',(event,node)=>{if(!event.active)simulation.alphaTarget(0);draggedNodeRef.current=null;node.fx=null;node.fy=null;simulation.alpha(.2).restart();canvas.style.cursor=hoveredRef.current?'pointer':'grab'})
     selection.call(dragBehavior)
-    selection.on('mousemove.atlas',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(node!==hoveredRef.current){hoveredRef.current=node;canvas.style.cursor=node?'pointer':'grab';draw()}}).on('mouseleave.atlas',()=>{hoveredRef.current=null;canvas.style.cursor='grab';draw()}).on('click.atlas',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(!node)return;if(clickTimerRef.current!==null)window.clearTimeout(clickTimerRef.current);clickTimerRef.current=window.setTimeout(()=>callbacksRef.current.onSelect(node.place),220)}).on('dblclick.favorite',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(!node)return;if(clickTimerRef.current!==null){window.clearTimeout(clickTimerRef.current);clickTimerRef.current=null}callbacksRef.current.onToggleFavorite(node.id)})
+    selection.on('mousemove.atlas',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(node!==hoveredRef.current){hoveredRef.current=node;canvas.style.cursor=node?'pointer':'grab';draw()}}).on('mouseleave.atlas',()=>{hoveredRef.current=null;canvas.style.cursor='grab';draw()}).on('click.atlas',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(!node)return;if(clickTimerRef.current!==null)window.clearTimeout(clickTimerRef.current);clickTimerRef.current=window.setTimeout(()=>callbacksRef.current.onSelect(node.place),220)}).on('dblclick.favorite',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(!node)return;if(clickTimerRef.current!==null){window.clearTimeout(clickTimerRef.current);clickTimerRef.current=null}changeFavorite(node,!node.place.favorite)})
     canvas.style.cursor='grab'
     for(const place of places){const code=countryFlagCode(place.country||place.name);if(code&&!flagImagesRef.current[code]){const image=new Image();image.crossOrigin='anonymous';image.onload=()=>drawRef.current();image.src=`https://flagcdn.com/w80/${code.toLowerCase()}.png`;flagImagesRef.current[code]=image}}
     draw()
     return()=>{observer.disconnect();simulation.stop();selection.on('.zoom',null).on('.drag',null).on('.atlas',null).on('.favorite',null);if(clickTimerRef.current!==null)window.clearTimeout(clickTimerRef.current);simulationRef.current=null}
-  },[places,repulsion,linkDistance,centerAttraction])
+  },[places,graphSettings])
 
   return <section className="atlas-constellation" aria-label={language==='ru'?'Сохранённые места на карте связей':'Saved places constellation'}>
-    <div className="constellation-heading">
-      <span><i/>{language==='ru'?'МОИ МЕСТА':'MY PLACES'}<button type="button" className="constellation-add" onClick={onAdd}><Plus size={12}/>{language==='ru'?'Добавить место':'Add place'}</button></span>
-      <div className="constellation-meta">
-        <small>{places.length} {language==='ru'?'точек · перетащите, чтобы разложить':'places · drag nodes to arrange'}</small>
-        <div className="constellation-stats">
-          <span><b>{String(visitedCount).padStart(2,'0')}</b>{language==='ru'?'мест':'places'}</span>
-          <span><b>{String(favoriteCount).padStart(2,'0')}</b>{language==='ru'?'избранное':'favorites'}</span>
-          <span><b>{avgScore}<em>/10</em></b>{language==='ru'?'средняя оценка':'average rating'}</span>
-        </div>
-        <button type="button" className="constellation-settings-toggle" onClick={()=>setSettingsOpen(value=>!value)} aria-label={language==='ru'?'Настройки графа':'Graph settings'} title={language==='ru'?'Настройки графа':'Graph settings'}><Settings2 size={14}/></button>
-      </div>
-    </div>
+    <div className="constellation-heading"><span><i/>{language==='ru'?'МОИ МЕСТА':'MY PLACES'}<button type="button" className="constellation-add" onClick={onAdd}><Plus size={12}/>{language==='ru'?'Добавить место':'Add place'}</button></span></div>
     <div className="constellation-stage" ref={stageRef}>
       <canvas className="constellation-canvas" ref={canvasRef} aria-label={language==='ru'?'Интерактивный граф сохранённых мест':'Interactive saved places graph'}/>
+      <div className="constellation-stat-rail">
+        <button type="button" className="constellation-settings-toggle" onClick={()=>setSettingsOpen(value=>!value)} aria-expanded={settingsOpen} aria-label={language==='ru'?'Настройки графа':'Graph settings'} title={language==='ru'?'Настройки графа':'Graph settings'}><Settings2 size={15}/></button>
+        <div title={language==='ru'?'Места':'Places'}><MapPinned size={15}/><b>{String(visitedCount).padStart(2,'0')}</b></div>
+        <div className="favorite-stat" title={language==='ru'?'Избранное':'Favorites'}><Star size={15} fill="currentColor"/><b>{String(favoriteCount).padStart(2,'0')}</b></div>
+        <div title={language==='ru'?'Средняя оценка':'Average rating'}><ChartNoAxesCombined size={15}/><b>{avgScore}<em>/10</em></b></div>
+      </div>
       {places.length===0&&<div className="constellation-empty"><Globe2 size={22}/><b>{language==='ru'?'Сохранённые страны появятся здесь':'Your saved places will appear here'}</b><small>{language==='ru'?'Добавьте место в атлас, чтобы создать первый узел.':'Add a place to the atlas to create your first node.'}</small></div>}
-      {settingsOpen&&<div className="graph-settings" onPointerDown={event=>event.stopPropagation()}><b>{language==='ru'?'Физика графа':'Graph physics'}</b><label>{language==='ru'?'Отталкивание':'Repulsion'}<input type="range" min="20" max="400" value={repulsion} onChange={event=>setRepulsion(Number(event.target.value))}/></label><label>{language==='ru'?'Длина связей':'Link distance'}<input type="range" min="20" max="200" value={linkDistance} onChange={event=>setLinkDistance(Number(event.target.value))}/></label><label>{language==='ru'?'Притяжение к центру':'Center attraction'}<input type="range" min="0" max="200" value={centerAttraction} onChange={event=>setCenterAttraction(Number(event.target.value))}/></label><small>{language==='ru'?'Колесо — масштаб · двойной клик по узлу — избранное':'Wheel to zoom · double click a node to favorite'}</small></div>}
+      {settingsOpen&&createPortal(<div className="graph-settings" style={{bottom:settingsBottom}} onPointerDown={event=>event.stopPropagation()}>
+        <div className="graph-settings-title"><b>{language==='ru'?'Настройки графа':'Graph settings'}</b><button type="button" onClick={()=>setSettingsOpen(false)} aria-label={language==='ru'?'Закрыть':'Close'}><X size={13}/></button></div>
+        <label><span>{language==='ru'?'Размер шариков':'Node size'}<b>{graphSettings.size}</b></span><input type="range" min="3" max="16" step="1" value={graphSettings.size} onChange={event=>updateGraphSettings({size:Number(event.target.value)})}/></label>
+        <label><span>{language==='ru'?'Длина связей':'Link length'}<b>{graphSettings.dist}</b></span><input type="range" min="16" max="140" step="1" value={graphSettings.dist} onChange={event=>updateGraphSettings({dist:Number(event.target.value)})}/></label>
+        <label><span>{language==='ru'?'Расстояние между шариками':'Node spacing'}<b>{graphSettings.gap}</b></span><input type="range" min="0" max="24" step="1" value={graphSettings.gap} onChange={event=>updateGraphSettings({gap:Number(event.target.value)})}/></label>
+        <label><span>{language==='ru'?'Отталкивание внутри группы':'Within-group repulsion'}<b>{graphSettings.rep}</b></span><input type="range" min="0" max="300" step="5" value={graphSettings.rep} onChange={event=>updateGraphSettings({rep:Number(event.target.value)})}/></label>
+        <label><span>{language==='ru'?'Отталкивание групп':'Between-group repulsion'}<b>{graphSettings.cross}</b></span><input type="range" min="0" max="1500" step="10" value={graphSettings.cross} onChange={event=>updateGraphSettings({cross:Number(event.target.value)})}/></label>
+        <label><span>{language==='ru'?'Зона касания':'Touch distance'}<b>{graphSettings.touch}</b></span><input type="range" min="-4" max="10" step="1" value={graphSettings.touch} onChange={event=>updateGraphSettings({touch:Number(event.target.value)})}/></label>
+        <label>{language==='ru'?'Реакция на сближение':'Touch behavior'}<select value={graphSettings.mode} onChange={event=>updateGraphSettings({mode:event.target.value as AtlasGraphSettings['mode']})}><option value="touch">{language==='ru'?'При касании':'On touch'}</option><option value="drag">{language==='ru'?'Только при перетаскивании':'Only while dragging'}</option><option value="off">{language==='ru'?'Выключено':'Off'}</option></select></label>
+        <label>{language==='ru'?'Обычный шарик касается избранного':'An ordinary node touches a favorite'}<select value={graphSettings.hit} onChange={event=>updateGraphSettings({hit:event.target.value as AtlasGraphSettings['hit']})}><option value="unfav">{language==='ru'?'Снять звезду с избранного':'Remove its favorite star'}</option><option value="fav">{language==='ru'?'Передать звезду обычному':'Give the ordinary node the star'}</option><option value="none">{language==='ru'?'Ничего не менять':'Do nothing'}</option></select></label>
+        <button type="button" className="graph-settings-reset" onClick={()=>setGraphSettings(defaultAtlasGraphSettings)}>{language==='ru'?'Сбросить настройки':'Reset settings'}</button>
+      </div>,document.body)}
     </div>
   </section>
 }
