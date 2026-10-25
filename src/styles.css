@@ -50,14 +50,17 @@
 .left-rail .rail-divider{flex:0 0 1px;margin:3px 0}
 .left-rail .rail-bottom-controls{gap:3px}
 
-/* Keep the live scale and pointer coordinates above the resized atlas panel. */
-.map .maplibregl-ctrl-bottom-right{display:none}
-.map .maplibregl-ctrl-bottom-left{display:flex;left:74px;bottom:calc(var(--dock-height) + 8px);opacity:1}
-.map-footer{left:84px;right:auto;bottom:calc(var(--dock-height) + 38px);justify-content:flex-start;text-align:left;pointer-events:none}
-.map-footer>span{text-align:left}
+/* Keep the scale and live coordinates together in the lower-right corner. */
+.map .maplibregl-ctrl-bottom-right{display:flex;right:12px;bottom:calc(var(--dock-height) + 8px);opacity:1;transition:bottom .18s ease}
+.map .maplibregl-ctrl-bottom-right>.maplibregl-ctrl-attrib{display:none}
+.map .maplibregl-ctrl-bottom-left{display:none}
+.map-footer{left:auto;right:22px;bottom:calc(var(--dock-height) + 38px);justify-content:flex-end;text-align:right;pointer-events:none;transition:bottom .18s ease}
+.map-footer>span{text-align:right}
 
 /* Place notes stay open together in a horizontally scrollable rail. */
 .place-cards-rail{position:absolute;z-index:6;right:12px;width:calc(100vw - 24px);display:flex;align-items:flex-end;gap:10px;overflow-x:auto;overflow-y:hidden;padding:3px 4px 6px;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#64717a transparent;pointer-events:auto}
+.place-cards-rail{pointer-events:none}
+.place-cards-rail .place-card{pointer-events:auto}
 .place-cards-rail::-webkit-scrollbar{height:5px}
 .place-cards-rail::-webkit-scrollbar-thumb{border-radius:8px;background:#64717a}
 .place-cards-rail .place-card{position:relative;inset:auto;flex:0 0 min(340px,calc(100vw - 40px));width:min(340px,calc(100vw - 40px));margin:0;}
@@ -152,9 +155,10 @@
 .favorites-empty small{font-size:9px}
 
 /* Favorite places are grouped into the same color-coded categories as the legend. */
-.favorites-panel{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:8px 24px 12px}
+.dock-body:has(.favorites-panel){display:flex;min-height:0;overflow:hidden}
+.favorites-panel{display:flex;flex:1;flex-direction:column;min-height:0;height:auto;overflow:hidden;padding:8px 24px 12px}
 .favorites-panel>.favorites-empty{flex:1;height:auto}
-.favorites-category-table-wrap{flex:0 1 auto;max-height:100%;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel2) 44%,transparent)}
+.favorites-category-table-wrap{flex:1 1 auto;max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel2) 44%,transparent)}
 .favorites-category-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px}
 .favorites-category-table th{position:sticky;top:0;z-index:1;padding:7px 9px;border-bottom:1px solid var(--line);background:var(--panel);text-align:left}
 .favorite-category-heading{display:flex;align-items:center;gap:7px;color:var(--subtle)}
@@ -211,3 +215,31 @@
 @media(max-width:1100px){.dock-body:has(.atlas-constellation){display:flex;overflow:hidden}.constellation-heading{align-items:center;min-height:35px;flex-wrap:nowrap}.dock-head{gap:8px;padding:0 10px}.dock-heading{min-width:130px}.dock-tabs button{padding-inline:6px;gap:4px}.dock-tabs button span{font-size:9px}.dock-actions{gap:0}.dock-actions button{flex-basis:25px;width:25px}}
 @media(max-width:700px){.constellation-heading{gap:6px;padding:2px 0}.constellation-heading>span{gap:5px;font-size:7px;letter-spacing:.9px}.constellation-note{margin-right:62px;font-size:8px}.constellation-add{height:23px;margin-left:2px;padding:0 6px;font-size:8px}.constellation-stat-rail{right:5px;gap:8px}.constellation-stat-rail>div{font-size:10px}.constellation-stat-rail>div>b{font-size:10px}.graph-settings{right:58px;width:min(250px,calc(100vw - 70px))}.dock-heading{min-width:36px}.dock-heading>div{display:none}.dock-head{gap:4px;padding:0 5px}.dock-tabs button{padding-inline:5px;gap:3px}.dock-tabs button span{font-size:8px}.dock-actions button{flex-basis:23px;width:23px}}
 @media(max-height:760px){.constellation-heading{min-height:35px}.constellation-stage{min-height:0}}
+.modal-head>.edit-favorite-toggle{width:34px;height:34px;flex:0 0 34px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--muted);display:grid;place-items:center}
+.modal-head>.edit-favorite-toggle:hover,.modal-head>.edit-favorite-toggle.active{background:transparent;color:var(--gold)}
+.constellation-legend{display:flex;align-items:center;gap:10px;min-width:0;max-width:72%;overflow-x:auto;scrollbar-width:none}
+.constellation-legend::-webkit-scrollbar{display:none}
+.constellation-legend-item{display:flex;align-items:center;gap:5px;flex:0 0 auto;color:var(--subtle);font-size:9px;white-space:nowrap}
+.constellation-legend-item i{width:8px;height:8px;flex:0 0 8px;border-radius:2px}
+.constellation-legend-copy{display:flex;flex-direction:column;gap:1px}
+.constellation-legend-item b{font-weight:600;line-height:11px}
+.constellation-legend-item small{color:var(--muted);font-size:8px;line-height:9px}
+@media(max-width:700px){.constellation-legend{max-width:calc(100% - 58px);gap:8px}.constellation-legend-item{font-size:8px}.constellation-note{display:none}}
+
+/* Graph controls use the atlas panel palette and stay fully readable over the map. */
+.graph-settings{background:#151b22;border-color:rgba(220,232,237,.14);box-shadow:0 18px 46px rgba(0,0,0,.58);backdrop-filter:blur(18px);color:#bbc4c8}
+.graph-settings-title{padding-bottom:8px;border-bottom:1px solid rgba(220,232,237,.1)}
+.graph-settings-title>b{font:700 12px Manrope,sans-serif;color:#edf1f3}
+.graph-settings-title button{color:#89959d}
+.graph-settings label{margin-top:10px;font-size:10px;color:#bbc4c8}
+.graph-settings label>span b{color:#edf1f3}
+.graph-settings input[type=range]{height:18px;accent-color:#65d9ac;cursor:pointer}
+.graph-settings select,.graph-settings-reset{background:#1b222a;border-color:rgba(220,232,237,.14);color:#edf1f3}
+.graph-settings option{background:#1b222a;color:#edf1f3}
+.graph-settings select:focus{outline:1px solid #65d9ac80}
+.graph-settings-reset{height:30px;border-color:#65d9ac40;color:#65d9ac}
+.graph-settings-reset:hover{background:#65d9ac14}
+.app.light .graph-settings{background:#f8fbfa;border-color:rgba(37,54,59,.16);color:#586870}
+.app.light .graph-settings-title{border-color:rgba(37,54,59,.12)}
+.app.light .graph-settings-title>b{color:#213039}
+.app.light .graph-settings select,.app.light .graph-settings-reset{background:#f0f4f3;border-color:rgba(37,54,59,.16);color:#213039}
