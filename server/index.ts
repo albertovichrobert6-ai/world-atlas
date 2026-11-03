@@ -1,8 +1,10 @@
 import express from 'express'
 import { Pool } from 'pg'
 import { inflateRawSync } from 'node:zlib'
+import { comparisonMeta, comparisonScores } from './comparisonData.ts'
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://world_atlas:AtlasLocal2026@127.0.0.1:5433/world_atlas' })
+try {
 await pool.query(`
   CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now());
   CREATE TABLE IF NOT EXISTS places (
@@ -27,12 +29,26 @@ await pool.query(`
   CREATE INDEX IF NOT EXISTS places_name_country_idx ON places (lower(name), lower(country));
   INSERT INTO schema_migrations(version) VALUES(1) ON CONFLICT DO NOTHING;
 `)
+} catch (error) {
+  console.warn('PostgreSQL is unavailable; continuing with browser-local storage.', error)
+}
 
 const app = express()
 app.use(express.json({ limit: '5mb' }))
 type ConflictFeature = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, unknown> }
 let conflictCache: { updatedAt: string; features: ConflictFeature[] } | null = null
 let conflictRefresh: Promise<typeof conflictCache> | null = null
+
+app.get('/api/compare', async (req, res) => {
+  const codes=[...new Set(String(req.query.countries||'').split(',').map(code=>code.trim().toUpperCase()).filter(code=>/^[A-Z]{2}$/.test(code)))].slice(0,5)
+  res.setHeader('Cache-Control','no-store')
+  try { res.json(await comparisonScores(codes)) }
+  catch (error) { res.status(503).json({ error:'Country comparison data is temporarily unavailable', detail:String(error) }) }
+})
+app.get('/api/meta', (_req, res) => {
+  res.setHeader('Cache-Control','no-store')
+  res.json(comparisonMeta())
+})
 function unzipFirstEntry(zip: Uint8Array) {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
   if (view.getUint32(0, true) !== 0x04034b50) throw new Error('GDELT zip архив имеет неизвестный формат')

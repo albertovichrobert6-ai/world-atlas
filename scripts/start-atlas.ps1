@@ -4,7 +4,11 @@ Set-Location $root
 $nodeDir = Join-Path $root '.tools\node-v24.22.0-win-x64'
 if (-not (Test-Path (Join-Path $nodeDir 'node.exe'))) { throw 'Не найдены локальные файлы Node.js в .tools.' }
 $env:PATH = "$nodeDir;$env:PATH"
-. (Join-Path $PSScriptRoot 'start-postgres.ps1')
+try {
+  . (Join-Path $PSScriptRoot 'start-postgres.ps1')
+} catch {
+  Write-Warning 'PostgreSQL заблокирован политикой Windows. Атлас запустится с хранением данных в браузере.'
+}
 if (-not (Test-Path (Join-Path $root 'node_modules\vite\bin\vite.js'))) {
   Write-Host 'Первый запуск: устанавливаю зависимости приложения…' -ForegroundColor Cyan
   & (Join-Path $nodeDir 'npm.cmd') install
@@ -33,5 +37,7 @@ try {
   $tools = Join-Path $root '.tools'
   $pg = Get-ChildItem -Path $tools -Filter 'pg_ctl.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
   $data = Join-Path $root 'data\postgresql'
-  if ($pg -and (Test-Path (Join-Path $data 'PG_VERSION'))) { & $pg.FullName -D $data stop -m fast | Out-Null }
+  if ($pg -and (Test-Path (Join-Path $data 'PG_VERSION'))) {
+    try { & $pg.FullName -D $data stop -m fast | Out-Null } catch { }
+  }
 }

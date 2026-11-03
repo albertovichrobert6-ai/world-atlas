@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 127.0.0.1\"",
     "build": "tsc --noEmit && vite build",
+    "test:comparison": "node --import tsx --test tests/comparisonModel.test.ts",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
