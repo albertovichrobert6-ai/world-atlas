@@ -5,11 +5,13 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { forceLink, forceSimulation, forceX, forceY, select, zoom, zoomIdentity, type Force, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum, type ZoomTransform } from 'd3'
 import marineLabels from './data/marine-labels.json'
 import countryFlagAliases from './data/country-flag-aliases.json'
-import './space.css'
-import SpaceScene from './SpaceScene'
 import ComparisonPanel from './ComparisonPanel'
+import ChartsPanel from './ChartsPanel'
 import { getCountryNames } from './countryCatalog'
 import CountrySheet, { type CountryMark } from './CountrySheet'
+import MapSearch from './MapSearch'
+import ProjectionToggle from './ProjectionToggle'
+import './dock-layout.css'
 import { countryBounds, mapFeatureName, mapNameExpression, normalizeLongitude } from './mapInteractions'
 import { useMapViewport } from './useMapViewport'
 import {
@@ -17,7 +19,7 @@ import {
   ChevronLeft, ChevronRight, ChevronUp, CircleHelp, Crosshair, Download,
   Eye, Globe2, Layers2, LocateFixed, Map as MapIcon, MapPinned, Maximize2,
   LassoSelect, MoreHorizontal, Mountain, Navigation, PanelBottom, Pencil, Pin, Plus, Ruler, Search, Trash2,
-  Settings2, Star, Table2, Target, Thermometer,
+  Settings2, Shrink, Star, Table2, Target, Thermometer,
   Upload, Waves, X
 } from 'lucide-react'
 
@@ -170,6 +172,9 @@ function RatingControl({ value, onChange, language }: { value: number; onChange:
 
 export default function App() {
   const [data, setData] = useState<AtlasData>(load)
+  const [dockMaximized, setDockMaximized] = useState(false)
+  const dockRestore = useRef<{ dockHeight: number; dockOpen: boolean } | null>(null)
+  const dockExpanded = data.dockOpen || dockMaximized
   const [draggedDockTab, setDraggedDockTab] = useState<string | null>(null)
   const [draggedDockAction, setDraggedDockAction] = useState<string | null>(null)
   const [tableSearch, setTableSearch] = useState('')
@@ -205,7 +210,6 @@ export default function App() {
   const [compareRequest, setCompareRequest] = useState<string | null>(null)
   const activeMapRef = useRef<MapLibreMap | null>(null)
   const [mapReady, setMapReady] = useState(false)
-  const [spaceMode, setSpaceMode] = useState(false)
   const [measureActive, setMeasureActive] = useState(false)
   const [measurePoints, setMeasurePoints] = useState<MeasurePoint[]>([])
   const [mapSelectionMode, setMapSelectionMode] = useState(false)
@@ -235,7 +239,7 @@ export default function App() {
   const [conflictsBusy, setConflictsBusy] = useState(false)
   const [selectedConflict, setSelectedConflict] = useState<any>(null)
   const mapNode = useRef<HTMLDivElement>(null)
-  useMapViewport(map, mapNode, dockRef, countrySheetRef, Boolean(countrySelection), data.dockOpen ? data.dockHeight : 57)
+  useMapViewport(map, mapNode, dockRef, countrySheetRef, Boolean(countrySelection), dockMaximized ? -1 : data.dockOpen ? data.dockHeight : 57)
   const importNode = useRef<HTMLInputElement>(null)
   const debounce = useRef<number | undefined>(undefined)
   const searchAbort = useRef<AbortController | null>(null)
@@ -383,12 +387,23 @@ export default function App() {
     save({ dockActionOrder: order })
   }
 
+  function toggleDockMaximized() {
+    if (dockMaximized) {
+      setDockMaximized(false)
+      if (dockRestore.current) save(dockRestore.current)
+      dockRestore.current = null
+    } else {
+      dockRestore.current = { dockHeight: data.dockHeight, dockOpen: data.dockOpen }
+      setDockMaximized(true)
+    }
+  }
   const activateDockAction = (action: string) => {
+    if (dockMaximized && ['locate','measure','layers'].includes(action)) toggleDockMaximized()
     if (action === 'import') importNode.current?.click()
     else if (action === 'export') exportAtlas()
     else if (action === 'pin') save({ pinned: !data.pinned })
-    else if (action === 'expand') save({ dockOpen:true, dockHeight: data.dockHeight > 340 ? 236 : Math.round(Math.min(window.innerHeight * .6, 450)) })
-    else if (action === 'collapse') save({ dockOpen: !data.dockOpen })
+    else if (action === 'expand') { setDockMaximized(false); dockRestore.current = null; save({ dockOpen:true, dockHeight: data.dockHeight > 340 ? 236 : Math.round(Math.min(window.innerHeight * .6, 450)) }) }
+    else if (action === 'collapse') { setDockMaximized(false); dockRestore.current = null; save({ dockOpen: !dockExpanded }) }
     else if (action === 'favorites') save({ dockTab: 'Избранное', dockOpen: true })
     else if (action === 'compare') save({ dockTab: 'Сравнение', dockOpen: true })
     else if (action === 'measure') {
@@ -407,7 +422,7 @@ export default function App() {
     }
     else if (action === 'layers') setShowLayers(value => !value)
     else if (action === 'locate') map?.fitBounds([[-168,-54],[180,76]],{padding:60,duration:1200})
-    else if (action === 'fullscreen') { const el=document.documentElement; if(!document.fullscreenElement) void el.requestFullscreen?.(); else void document.exitFullscreen?.() }
+    else if (action === 'fullscreen') toggleDockMaximized()
   }
 
   useEffect(() => {
@@ -453,21 +468,6 @@ export default function App() {
     instance.on('dblclick', cancelClick)
     instance.on('zoomstart', cancelClick)
     let lastMarineDedupeKey = ''
-    let inSpace = false
-    const updateSpaceMode = () => {
-      const zoom = instance.getZoom()
-      const next = inSpace ? zoom < 1.05 : zoom < 0.48
-      if (next !== inSpace) {
-        inSpace = next
-        setSpaceMode(next)
-        if (next) {
-          try { instance.setProjection({ type: 'globe' }) } catch {}
-          save({ projection: 'globe' })
-        }
-      }
-    }
-    instance.on('zoom', updateSpaceMode)
-    instance.on('load', updateSpaceMode)
     const refreshMarineLabels = () => {
       if (!instance.getSource('atlas-marine-labels') || !instance.isSourceLoaded('openmaptiles')) return
       const existingNames = new Set<string>()
@@ -752,15 +752,17 @@ export default function App() {
   }, [query, data.language])
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && dockMaximized && !e.defaultPrevented && !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable="true"],[role="dialog"]') && !document.querySelector('[role="dialog"],.modal-backdrop')) {
+        e.preventDefault(); toggleDockMaximized(); return
+      }
       if (e.key === 'Escape') { setShowEditor(false); setResults([]); setShowLayers(false); if (!['INPUT','TEXTAREA','SELECT'].includes((e.target as HTMLElement).tagName)) setCountrySelection(null) }
-      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) { e.preventDefault(); document.querySelector<HTMLInputElement>('.search-input')?.focus() }
-      if (e.key.toLowerCase() === 'b' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) save({ dockOpen: !data.dockOpen })
+      if (e.key.toLowerCase() === 'b' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) { setDockMaximized(false); dockRestore.current = null; save({ dockOpen: !dockExpanded }) }
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
-  }, [data.dockOpen, save])
+  }, [data.dockOpen, dockMaximized, save])
   useEffect(() => { if (!notice) return; const t = window.setTimeout(() => setNotice(''), 2200); return () => window.clearTimeout(t) }, [notice])
 
-  function fly(lon: number, lat: number, zoom = 5) { map?.flyTo({ center: [lon, lat], zoom, duration: 1600 }); setResults([]); setQuery('') }
+  function fly(lon: number, lat: number, zoom = 5) { if (dockMaximized) toggleDockMaximized(); map?.flyTo({ center: [lon, lat], zoom, duration: 1600 }); setResults([]); setQuery('') }
   function openCountry(code: string, lon: number, lat: number, fit = false) {
     if (!getCountryNames().some(country => country.code === code)) return
     lon = normalizeLongitude(lon)
@@ -1062,17 +1064,15 @@ export default function App() {
     <button className="delete-place" onClick={()=>{save({places:data.places.filter(item=>item.id!==place.id),selected:data.selected===place.id?null:data.selected});setNotice(t('Место удалено','Place removed'))}}>{t('Удалить из атласа','Remove from atlas')}</button>
   </aside>
 
-  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${spaceMode ? ' space-active' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} style={{'--dock-height':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
+  const fullscreenLabel = dockMaximized ? t('Вернуть прежний размер панели','Restore previous panel size') : t('Развернуть панель на весь экран','Expand panel to full screen')
+  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${dockMaximized ? ' dock-maximized' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} style={{'--dock-height':dockMaximized?'100dvh':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
     <div className={`map${mapSelectionMode ? ' map-select-mode' : ''}`} ref={mapNode} onPointerDown={beginMapSelection} onPointerMove={moveMapSelection} onPointerUp={endMapSelection} onPointerCancel={endMapSelection} />
     {mapSelectionBox && <div className="map-selection-box" style={{ left:mapSelectionBox.left, top:mapSelectionBox.top, width:mapSelectionBox.width, height:mapSelectionBox.height }}/>}
     <div className="map-vignette" />
-    <SpaceScene active={spaceMode} language={data.language} onOpenAtlas={() => map?.easeTo({ zoom: 2.2, duration: 1800, essential: true })} />
     {mapError && <div className="map-problem"><b>Не загрузилась подложка карты</b><span>{mapError}</span></div>}
-    <header className="topbar">
-    <div className="searchbox"><Search size={17}/><input className="search-input" value={query} onChange={e => { setQuery(e.target.value); setActiveResult(-1) }} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setActiveResult(i => Math.min(results.length - 1, i + 1)) } else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveResult(i => Math.max(0, i - 1)) } else if (e.key === 'Enter' && results[activeResult]) { e.preventDefault(); chooseResult(results[activeResult]) } else if (e.key === 'Escape') setResults([]) }} placeholder={t('Страна, город или место…', 'Country, city, or place…')} aria-autocomplete="list" aria-expanded={Boolean(query)}/><kbd>/</kbd>{query && <button className="search-clear" onClick={() => { setQuery('');setResults([]) }}><X size={15}/></button>}
-        {(results.length > 0 || (query.trim().length > 1 && (searching || !results.length))) && <div className="search-results">{searching && !results.length ? <div className="search-state">{t('Ищу места…','Searching places…')}</div> : results.length ? results.map((f, i) => <button className={activeResult === i ? 'active' : ''} key={`${f.properties.osm_id || ''}-${i}`} onMouseEnter={() => setActiveResult(i)} onClick={() => chooseResult(f)}><MapPinned size={16}/><span><b>{f.properties.name || f.properties.city || f.properties.state}</b><small>{[f.properties.city, f.properties.state, f.properties.country].filter(Boolean).join(' · ')}</small></span><ChevronRight size={15}/></button>) : <div className="search-state">{searchError ? t('Сервис поиска временно недоступен','Search service is temporarily unavailable') : t('Ничего не найдено','No places found')}</div>}</div>}
-      </div>
-      <div className="header-actions"><div className="mode-switch"><button onClick={() => save({ projection: 'globe' })} className={data.projection === 'globe' && !spaceMode ? 'active' : ''}><Globe2 size={15}/> {t('Глобус','Globe')}</button><button onClick={() => save({ projection: 'mercator' })} className={data.projection === 'mercator' ? 'active' : ''}><MapIcon size={15}/> {t('Плоская карта','Flat map')}</button></div><button className="lang-toggle" onClick={() => save({ language: data.language === 'ru' ? 'en' : 'ru' })} title="Русский / English">{data.language === 'ru' ? 'RU' : 'EN'}</button><button className="icon-btn" title={t('Помощь','Help')}><CircleHelp size={18}/></button></div>
+    <header className="topbar map-topbar">
+      <MapSearch query={query} onQueryChange={setQuery} results={results} searching={searching} failed={searchError} activeResult={activeResult} onActiveResult={setActiveResult} onChoose={chooseResult} language={data.language}/>
+      <div className="header-actions"><ProjectionToggle projection={data.projection} onChange={projection=>save({projection})} language={data.language}/><button className="lang-toggle" onClick={() => save({ language: data.language === 'ru' ? 'en' : 'ru' })} title="Русский / English">{data.language === 'ru' ? 'RU' : 'EN'}</button><button className="icon-btn" title={t('Помощь','Help')}><CircleHelp size={18}/></button></div>
     </header>
 
     {showMapCredits && <section className="map-credits-panel"><button className="map-credits-close" aria-label="Close" onClick={() => setShowMapCredits(false)}><X size={15}/></button><b>Map credits</b><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">&copy; OpenMapTiles</a><a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></section>}
@@ -1090,8 +1090,8 @@ export default function App() {
     {countrySelection && <CountrySheet key={countrySelection.code} code={countrySelection.code} name={localizedCountryFromCode(countrySelection.code,data.language)} language={data.language} saved={selectedCountryPlace} defaultCategory={data.category} categories={availableCategories} categoryLabel={categoryLabel} sheetRef={countrySheetRef} onClose={()=>setCountrySelection(null)} onFocus={()=>void focusCountry()} onCommit={commitCountryMark} onFavorite={()=>{if(selectedCountryPlace)toggleFavorite(selectedCountryPlace.id)}} onRemove={()=>{if(selectedCountryPlace)save({places:data.places.filter(place=>place.id!==selectedCountryPlace.id)})}} onCompare={()=>{setCompareRequest(countrySelection.code);save({dockTab:'Сравнение',dockOpen:true})}} renderRating={(score,onChange)=><><RatingControl value={score} onChange={onChange} language={data.language}/><input className="country-rating-range" type="range" min="0" max="10" step="0.1" value={score} onChange={event=>onChange(Number(event.target.value))} aria-label={t('Моя оценка страны','My country rating')}/></>}/>}
     {!countrySelection&&openPlaceCardIds.length>0&&<div className="place-cards-rail" ref={placeCardsRailRef} role="region" aria-label={t('Открытые заметки о местах','Open place notes')} style={{bottom:data.dockOpen?data.dockHeight+10:70,maxHeight:`calc(100vh - ${data.dockOpen?data.dockHeight:57}px - 26px)`}}>{openPlaceCardIds.map(id=>{const place=data.places.find(item=>item.id===id);return place?renderPlaceCard(place):null})}</div>}
 
-    <div className="dock" ref={dockRef} style={{ height: data.dockOpen ? data.dockHeight : 57 }}>
-      <div className="dock-grip" onPointerDown={e => { if (!data.dockOpen) return; e.currentTarget.setPointerCapture(e.pointerId); const y = e.clientY; const h = data.dockHeight; const move = (ev: PointerEvent) => save({ dockHeight: Math.max(220, Math.min(window.innerHeight * .6, h + y - ev.clientY)) }); const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }}><span/></div>
+    <div className="dock" id="atlas-dock" ref={dockRef} style={{ height: dockMaximized ? 'auto' : data.dockOpen ? data.dockHeight : 57 }}>
+      <div className="dock-grip" onPointerDown={e => { if (!data.dockOpen || dockMaximized) return; e.currentTarget.setPointerCapture(e.pointerId); const y = e.clientY; const h = data.dockHeight; const move = (ev: PointerEvent) => save({ dockHeight: Math.max(220, Math.min(window.innerHeight * .6, h + y - ev.clientY)) }); const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }}><span/></div>
       <input ref={importNode} type="file" accept="application/json,.json" hidden onChange={e => { void importAtlas(e.target.files?.[0]); e.currentTarget.value = '' }}/>
       <div className="dock-head">
         <div className="dock-heading"><span className="dock-icon"><ChartNoAxesCombined size={17}/></span><div><b>Ваш атлас</b><small>{visitedCount ? t(`${visitedCount} мест сохранено`,`${visitedCount} places saved`) : t('Ваши места и идеи','Your places and ideas')}</small></div></div>
@@ -1099,12 +1099,12 @@ export default function App() {
           {data.dockOrder.map(key=><button key={key} type="button" draggable onDragStart={event=>{setDraggedDockTab(key);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',key)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockTab(event.dataTransfer.getData('text/plain')||draggedDockTab||'',key);setDraggedDockTab(null)}} onDragEnd={()=>setDraggedDockTab(null)} onClick={()=>save({dockTab:key,dockOpen:true})} className={data.dockTab===key?'active':''} data-dragging={draggedDockTab===key||undefined} title={tabLabel(key)}>{key==='Обзор'?<Activity size={14}/>:key==='Избранное'?<Star size={14}/>:key==='Легенда'?<Eye size={14}/>:key==='Таблица'?<Table2 size={14}/>:key==='Сравнение'?<ArrowDownUp size={14}/>:<ChartNoAxesCombined size={14}/>}<span>{tabLabel(key)}</span></button>)}
         </nav>
         <div className="dock-actions" aria-label={t('Инструменты атласа','Atlas tools')}>
-          {orderedDockActions.filter(action=>!['pin','favorites','compare'].includes(action)).map(action=><button key={action} type="button" draggable onDragStart={event=>{setDraggedDockAction(action);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',action)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockAction(event.dataTransfer.getData('text/plain')||draggedDockAction||'',action);setDraggedDockAction(null);skipDockActionClick.current=true;window.setTimeout(()=>{skipDockActionClick.current=false},250)}} onDragEnd={()=>setDraggedDockAction(null)} onClick={event=>{if(skipDockActionClick.current){event.preventDefault();skipDockActionClick.current=false;return}activateDockAction(action)}} title={action==='select'?t('Выделение мест','Select places'):action==='measure'?t('Измерить расстояние','Measure distance'):action==='import'?t('Импортировать данные','Import data'):action==='export'?(data.dockTab==='Таблица'?t('Экспортировать таблицу в CSV','Export table to CSV'):t('Скачать резервную копию','Download backup')):action==='pin'?(data.pinned?t('Открепить панель','Unpin panel'):t('Закрепить панель','Pin panel')):action==='expand'?t('Изменить размер панели','Resize panel'):action==='collapse'?(data.dockOpen?t('Свернуть панель','Collapse panel'):t('Развернуть панель','Expand panel')):action==='favorites'?t('Открыть избранное','Open favorites'):action==='compare'?t('Открыть сравнение','Open comparison'):action==='layers'?t('Настройки слоёв','Layer settings'):action==='locate'?t('Показать весь мир','Show the whole world'):t('На весь экран','Fullscreen')} className={[action==='select'&&mapSelectionMode?'selected':'',action==='measure'&&measureActive?'selected':'',action==='pin'&&data.pinned?'selected':'',action==='favorites'&&data.dockTab==='Избранное'?'selected':'',action==='compare'&&data.dockTab==='Сравнение'?'selected':''].filter(Boolean).join(' ')} data-dragging={draggedDockAction===action||undefined}>
-            {action==='import'?<Upload size={15}/>:action==='export'?<Download size={15}/>:action==='pin'?<Pin size={15}/>:action==='expand'?<Maximize2 size={15}/>:action==='collapse'?(data.dockOpen?<ChevronDown size={17}/>:<ChevronUp size={17}/>):action==='favorites'?<Star size={15}/>:action==='compare'?<ArrowDownUp size={15}/>:action==='select'?<LassoSelect size={15}/>:action==='measure'?<Ruler size={15}/>:action==='layers'?<Layers2 size={15}/>:action==='locate'?<LocateFixed size={15}/>:<Expand size={15}/>}
+          {orderedDockActions.filter(action=>!['pin','favorites','compare'].includes(action)).map(action=><button key={action} type="button" draggable onDragStart={event=>{setDraggedDockAction(action);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',action)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockAction(event.dataTransfer.getData('text/plain')||draggedDockAction||'',action);setDraggedDockAction(null);skipDockActionClick.current=true;window.setTimeout(()=>{skipDockActionClick.current=false},250)}} onDragEnd={()=>setDraggedDockAction(null)} onClick={event=>{if(skipDockActionClick.current){event.preventDefault();skipDockActionClick.current=false;return}activateDockAction(action)}} title={action==='select'?t('Выделение мест','Select places'):action==='measure'?t('Измерить расстояние','Measure distance'):action==='import'?t('Импортировать данные','Import data'):action==='export'?(data.dockTab==='Таблица'?t('Экспортировать таблицу в CSV','Export table to CSV'):t('Скачать резервную копию','Download backup')):action==='pin'?(data.pinned?t('Открепить панель','Unpin panel'):t('Закрепить панель','Pin panel')):action==='expand'?t('Изменить размер панели','Resize panel'):action==='collapse'?(dockExpanded?t('Свернуть панель','Collapse panel'):t('Развернуть панель','Expand panel')):action==='favorites'?t('Открыть избранное','Open favorites'):action==='compare'?t('Открыть сравнение','Open comparison'):action==='layers'?t('Настройки слоёв','Layer settings'):action==='locate'?t('Показать весь мир','Show the whole world'):fullscreenLabel} className={[action==='select'&&mapSelectionMode?'selected':'',action==='measure'&&measureActive?'selected':'',action==='fullscreen'&&dockMaximized?'selected':'',action==='pin'&&data.pinned?'selected':'',action==='favorites'&&data.dockTab==='Избранное'?'selected':'',action==='compare'&&data.dockTab==='Сравнение'?'selected':''].filter(Boolean).join(' ')} data-dock-action={action} aria-controls={action==='fullscreen'?'atlas-dock':undefined} aria-pressed={action==='fullscreen'?dockMaximized:undefined} aria-label={action==='fullscreen'?fullscreenLabel:undefined} data-dragging={draggedDockAction===action||undefined}>
+            {action==='import'?<Upload size={15}/>:action==='export'?<Download size={15}/>:action==='pin'?<Pin size={15}/>:action==='expand'?<Maximize2 size={15}/>:action==='collapse'?(dockExpanded?<ChevronDown size={17}/>:<ChevronUp size={17}/>):action==='favorites'?<Star size={15}/>:action==='compare'?<ArrowDownUp size={15}/>:action==='select'?<LassoSelect size={15}/>:action==='measure'?<Ruler size={15}/>:action==='layers'?<Layers2 size={15}/>:action==='locate'?<LocateFixed size={15}/>:dockMaximized?<Shrink size={15}/>:<Expand size={15}/>}
           </button>)}
         </div>
       </div>
-      <div className="dock-body" aria-hidden={!data.dockOpen} style={data.dockOpen ? undefined : { height:0, minHeight:0, overflow:'hidden', pointerEvents:'none' }}>{data.dockTab === 'Обзор' ? <>
+      <div className="dock-body" aria-hidden={!dockExpanded} style={dockExpanded ? undefined : { height:0, minHeight:0, overflow:'hidden', pointerEvents:'none' }}>{data.dockTab === 'Обзор' ? <>
         <CountryConstellation places={overviewPlaces} categories={availableCategories} categoryCounts={categoryPlaceCounts} categoryColors={data.categoryColors} layoutPositions={overviewLayoutRef.current} language={data.language} visitedCount={overviewCount} favoriteCount={selectedCount} avgScore={avgScore} selectionMode={mapSelectionMode} selectedIds={mapSelectionIds} onSelectionChange={setMapSelectionIds} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}} onToggleFavorite={toggleFavorite}/>
       </> : data.dockTab === 'Избранное' ? <section className="favorites-panel">{favoritePlaces.length ? <div className="favorites-category-table-wrap"><table className="favorites-category-table" style={{minWidth:`${favoriteCategoryGroups.length*175}px`}}><thead><tr>{favoriteCategoryGroups.map(group=><th key={group.category} style={{'--favorite-color':group.color} as CSSProperties}><span className="favorite-category-heading"><i/><span><b>{categoryLabel(group.category)}</b><small>{group.places.length} {t('\u043c\u0435\u0441\u0442','places')}</small></span></span></th>)}</tr></thead><tbody><tr>{favoriteCategoryGroups.map(group=><td key={group.category} style={{'--favorite-color':group.color} as CSSProperties}><div className="favorite-category-items">{group.places.length?group.places.map(place=><button type="button" className="favorite-category-place" key={place.id} onClick={()=>{save({selected:place.id});fly(place.lon,place.lat,5)}} title={placeDisplayName(place,data.language)}><span><b>{placeDisplayName(place,data.language)}</b><small>{place.note?.trim()||`${place.lat.toFixed(2)}${String.fromCharCode(0x00b0)}, ${place.lon.toFixed(2)}${String.fromCharCode(0x00b0)}`}</small></span><strong><Star size={11} fill="currentColor"/>{formatRating(place.score,data.language)}</strong></button>):<span className="favorite-category-empty">{String.fromCharCode(0x2014)}</span>}</div></td>)}</tr></tbody></table></div> : <div className="favorites-empty"><Star size={20}/><b>{t('\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u044b\u0445 \u043c\u0435\u0441\u0442','No favorites yet')}</b><small>{t('\u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u043c\u0435\u0441\u0442\u0430 \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0437\u0432\u0451\u0437\u0434\u043e\u0447\u043a\u0443.','Open a place card on the map and tap the star icon.')}</small></div>}</section> : data.dockTab === 'Легенда' ? <section className="legend-manager">
   <div className="legend-manager-head"><div><b>{t('Метки атласа','Atlas categories')}</b><small>{t('Количество сохранённых мест по каждой метке','Saved places by category')}</small></div>{categoryEditor ? <form className="legend-category-form" onSubmit={e=>{e.preventDefault();saveCategory()}}><input autoFocus value={categoryDraft} onChange={e=>setCategoryDraft(e.target.value)} placeholder={categoryEditor==='add'?t('Название метки','Category name'):t('Новое название','New name')}/><button type="submit" className="table-tool-button">{t('Сохранить','Save')}</button><button type="button" className="table-tool-button" onClick={()=>{setCategoryEditor(null);setCategoryEditTarget('');setCategoryDraft('')}}>{t('Отмена','Cancel')}</button></form> : <button className="table-tool-button" onClick={()=>{setCategoryEditor('add');setCategoryEditTarget('');setCategoryDraft('')}}><Plus size={13}/>{t('Добавить метку','Add category')}</button>}</div>
@@ -1128,7 +1128,7 @@ export default function App() {
   <div className="table-scroll" onPointerDown={beginTableRange} onPointerMove={extendTableRange} onPointerUp={endTableRange} onPointerCancel={endTableRange}>
     <table><thead><tr>{visibleTableColumns.map(column=><th key={column.key} draggable onDragStart={()=>setDraggedTableColumn(column.key)} onDragOver={event=>event.preventDefault()} onDrop={()=>reorderTableColumn(column.key)} onDragEnd={()=>setDraggedTableColumn(null)} title={t('Перетащите, чтобы изменить порядок','Drag to reorder')}>{tableColumnLabel(column)}</th>)}</tr></thead><tbody>{tableRows.map(place=><tr key={place.id} data-place-id={place.id} className={tableSelectedIds.includes(place.id)?'table-row-selected':''} onClick={event=>{if((event.target as HTMLElement).closest('input,button,select,textarea'))return;if(skipTableClick.current){skipTableClick.current=false;return}save({selected:place.id});fly(place.lon,place.lat,5)}}>{visibleTableColumns.map(column=><td key={column.key}>{column.key==='name'?(placeNameLabel(place)||'—'):column.key==='country'?(localizedCountryName(place.country,data.language)||'—'):column.key==='category'?categoryInlineEditing===place.category&&categoryEditPlaceId===place.id?<input className="table-category-edit" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(place.category,categoryDraft.trim()||place.category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(place.category);setCategoryInlineEditing(null);setCategoryEditPlaceId(null)}}}/>:<button type="button" className="table-tag table-category-button" style={{color:colorForCategory(place.category,data.categoryColors)}} onClick={event=>{event.stopPropagation();setCategoryDraft(place.category);setCategoryInlineEditing(place.category);setCategoryEditPlaceId(place.id)}}>{categoryLabel(place.category)}</button>:column.key==='score'?<>{formatRating(place.score,data.language)}/10</>:column.key==='coordinates'?<>{place.lat.toFixed(4)}°, {place.lon.toFixed(4)}°</>:<input className="table-cell-input" aria-label={tableColumnLabel(column) + ': ' + placeDisplayName(place,data.language)} value={place.customFields?.[column.key]||''} onChange={event=>updateCustomTableValue(place,column.key,event.target.value)}/>}</td>)}</tr>)}</tbody></table>{!tableRows.length && <div className="table-empty">{data.places.length?t('По этим фильтрам ничего не найдено','No places match these filters'):t('Добавьте место на карте, чтобы увидеть его здесь','Add a place on the map to see it here')}</div>}
   </div>
-  </div> : data.dockTab === 'Сравнение' ? <ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} requestedCountry={compareRequest} onRequestHandled={()=>setCompareRequest(null)}/> : <ChartsPanel places={data.places} categoryColors={data.categoryColors} language={data.language} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}}/>}
+  </div> : data.dockTab === 'Сравнение' ? <ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} requestedCountry={compareRequest} onRequestHandled={()=>setCompareRequest(null)}/> : <ChartsPanel places={data.places} language={data.language} lightMode={!data.dark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}}/>}
     </div>
     </div>
 
@@ -1160,99 +1160,6 @@ export default function App() {
     {notice && <div className="toast"><Check size={15}/>{notice}</div>}
   </main>
   return data.language === 'en' ? translateTree(appView) : appView
-}
-
-type AtlasChartType = 'column'|'column3d'|'bar'|'line'|'donut'|'treemap'
-type AtlasChartSettings = { type:AtlasChartType; showNames:boolean; showValues:boolean; categoryColors:boolean; visibleIds:string[]|null }
-const defaultChartSettings:AtlasChartSettings={type:'column3d',showNames:true,showValues:true,categoryColors:true,visibleIds:null}
-const chartTypes:{id:AtlasChartType;ru:string;en:string}[]=[
-  {id:'column',ru:'Столбчатая',en:'Column'}, {id:'column3d',ru:'Объёмная',en:'3D columns'}, {id:'bar',ru:'Линейчатая',en:'Bar'},
-  {id:'line',ru:'Линейная',en:'Line'}, {id:'donut',ru:'Кольцевая',en:'Doughnut'},
-  {id:'treemap',ru:'Дерево',en:'Treemap'},
-]
-function loadChartSettings():AtlasChartSettings{
-  try{const saved=JSON.parse(localStorage.getItem('world-atlas-chart-settings')||'{}');const type=chartTypes.some(option=>option.id===saved.type)?saved.type:defaultChartSettings.type;return {...defaultChartSettings,...saved,type}}catch{return defaultChartSettings}
-}
-function ChartsPanel({places,categoryColors={},language,onSelect}:{places:Place[];categoryColors?:Record<string,string>;language:'ru'|'en';onSelect:(place:Place)=>void}){
-  const [settings,setSettings]=useState<AtlasChartSettings>(loadChartSettings)
-  const [settingsOpen,setSettingsOpen]=useState(false)
-  const [chartZoom,setChartZoom]=useState(1)
-  const [barFilter,setBarFilter]=useState<'all'|'low'|'mid'|'high'|'favorites'>('all')
-  const [barSort,setBarSort]=useState<'saved'|'high'|'low'>('saved')
-  useEffect(()=>{try{localStorage.setItem('world-atlas-chart-settings',JSON.stringify(settings))}catch{}},[settings])
-  const visiblePlaces=places.filter(place=>settings.visibleIds===null||settings.visibleIds.includes(place.id))
-  const filteredBarPlaces=visiblePlaces.filter(place=>barFilter==='all'||(barFilter==='low'&&place.score<=3)||(barFilter==='mid'&&place.score>=4&&place.score<=6)||(barFilter==='high'&&place.score>=7)||(barFilter==='favorites'&&place.favorite))
-  const shownPlaces=settings.type==='bar'?[...filteredBarPlaces].sort((a,b)=>barSort==='high'?b.score-a.score:barSort==='low'?a.score-b.score:0):visiblePlaces
-  const chartCategories=[...new Set(places.map(place=>place.category))]
-  const max=Math.max(10,...shownPlaces.map(place=>place.score))
-  const color=(place:Place)=>settings.categoryColors?colorForCategory(place.category,categoryColors):'#65d9ac'
-  const label=(place:Place)=>placeDisplayName(place,language)
-  const axisLabel=(place:Place)=>{const name=label(place);return name.length>8?`${name.slice(0,7)}…`:name}
-  const favoriteLabel=(place:Place)=>place.favorite?'★ ':''
-  const scoreColor=(score:number)=>`hsl(${Math.round(Math.max(0,Math.min(10,score))*14)} 68% 52%)`
-  const categoryName=(category:string)=>language==='en'?({'Хочу переехать':'Move here','Рассматриваю':'Considering','Отпало':'Not interested','Был':'Visited','Свои':'Custom'}[category]||category):(category==='Свои'?'Свои места':category)
-  const setType=(type:AtlasChartType)=>setSettings(current=>({...current,type}))
-  const setVisible=(id:string,checked:boolean)=>setSettings(current=>{
-    const visible=new Set(current.visibleIds===null?places.map(place=>place.id):current.visibleIds)
-    if(checked)visible.add(id);else visible.delete(id)
-    const next=[...visible]
-    return {...current,visibleIds:next.length===places.length?null:next}
-  })
-  const lineChartWidth=Math.max(1800,shownPlaces.length*58+150,window.innerWidth+120)
-  const values=shownPlaces.map((place,index)=>({place,index,x:85+index*((lineChartWidth-170)/Math.max(shownPlaces.length-1,1)),y:260-place.score/max*220}))
-  const points=values.map(value=>`${value.x},${value.y}`).join(' ')
-  const piePlaces=[...shownPlaces].sort((a,b)=>a.score-b.score)
-  const pieTotal=piePlaces.reduce((sum,place)=>sum+Math.max(0,place.score),0)||1
-  const averageRating=shownPlaces.length?shownPlaces.reduce((sum,place)=>sum+place.score,0)/shownPlaces.length:0
-  let pieOffset=0
-  const pieStops=piePlaces.map(place=>{const start=pieOffset;pieOffset+=Math.max(0,place.score)/pieTotal*100;return `${scoreColor(place.score)} ${start}% ${pieOffset}%`}).join(', ')
-  const categoryCounts=chartCategories.map(category=>({category,count:places.filter(place=>place.category===category).length}))
-  const toggle=(key:'showNames'|'showValues'|'categoryColors')=>setSettings(current=>({...current,[key]:!current[key]}))
-  return <section className={`charts-panel chart-${settings.type}`}>
-    <header className="charts-header"><div><span className="chart-icon"><ChartNoAxesCombined size={17}/></span><span><b>{language==='ru'?'Оценки мест':'Place ratings'}</b><small>{settings.type==='donut'?(language==='ru'?`Средняя оценка ${averageRating.toFixed(1)}/10 · сектор — страна, доля её оценки в общей сумме`:`Average rating ${averageRating.toFixed(1)}/10 · each slice is one country’s share of total rating`):(language==='ru'?'Оценка каждой страны от 0 до 10':'Rating for each country from 0 to 10')}</small></span></div>{settings.type==='bar'&&<div className="chart-bar-filters"><select aria-label={language==='ru'?'Фильтр стран по оценке':'Filter countries by rating'} value={barFilter} onChange={event=>setBarFilter(event.target.value as typeof barFilter)}><option value="all">{language==='ru'?'Все страны':'All countries'}</option><option value="low">{language==='ru'?'Низкая: 0–3':'Low: 0–3'}</option><option value="mid">{language==='ru'?'Средняя: 4–6':'Medium: 4–6'}</option><option value="high">{language==='ru'?'Высокая: 7–10':'High: 7–10'}</option><option value="favorites">{language==='ru'?'Избранные':'Favorites'}</option></select><select aria-label={language==='ru'?'Сортировка стран':'Sort countries'} value={barSort} onChange={event=>setBarSort(event.target.value as typeof barSort)}><option value="saved">{language==='ru'?'Порядок атласа':'Atlas order'}</option><option value="high">{language==='ru'?'Сначала высокий рейтинг':'Highest rating first'}</option><option value="low">{language==='ru'?'Сначала низкий рейтинг':'Lowest rating first'}</option></select></div>}</header><button type="button" className={`chart-settings-toggle${settingsOpen?' active':''}`} aria-label={language==='ru'?'Настройки графика':'Chart settings'} aria-expanded={settingsOpen} title={language==='ru'?'Настройки графика':'Chart settings'} onClick={()=>setSettingsOpen(value=>!value)}><Settings2 size={16}/><span>{language==='ru'?'Настройки':'Settings'}</span></button>
-    {shownPlaces.length>0&&settings.type!=='column3d'&&<div className="chart-color-legend" aria-label={language==='ru'?'Количество стран по категориям':'Countries by category'}><span>{language==='ru'?'Категории':'Categories'}</span>{categoryCounts.map(({category,count})=><span className="chart-color-key" key={category}><i style={{background:settings.categoryColors?colorForCategory(category,categoryColors):'#65d9ac'}}/><b>{categoryName(category)}</b><small>{count}</small></span>)}{settings.type==='donut'&&<span className="chart-score-key"><i/><b>{language==='ru'?'\u041e\u0446\u0435\u043d\u043a\u0430: \u043d\u0438\u0436\u0435 \u2192 \u0432\u044b\u0448\u0435':'Rating: lower \u2192 higher'}</b></span>}</div>}
-    <div className="chart-visualization">
-      {!shownPlaces.length?<div className="chart-empty">{language==='ru'?'Выберите страны в настройках графика':'Select countries in chart settings'}</div>:settings.type==='column3d'?<ThreeDColumnsChart places={shownPlaces} categories={chartCategories} categoryColors={categoryColors} language={language} showNames={settings.showNames} showValues={settings.showValues} categoryColorsEnabled={settings.categoryColors} onSelect={onSelect}/>
-      :settings.type==='column'?<div className="chart-columns" onWheel={event=>{if(event.deltaY!==0){event.currentTarget.scrollLeft+=event.deltaY;event.preventDefault()}}}>{shownPlaces.map(place=><button type="button" key={place.id} onClick={()=>onSelect(place)} title={`${label(place)}: ${formatRating(place.score,language)}${place.favorite?'\u2605':''}`}><span className="chart-column-value">{settings.showValues?formatRating(place.score,language):''}</span><i style={{height:`${Math.max(3,place.score/max*78)}%`,'--chart-color':color(place)} as CSSProperties}/><span className="chart-column-name" hidden={!settings.showNames}>{favoriteLabel(place)}{label(place)}</span></button>)}</div>
-      :settings.type==='bar'?<div className="chart-bars">{shownPlaces.map(place=><button type="button" key={place.id} onClick={()=>onSelect(place)} title={`${label(place)}: ${formatRating(place.score,language)}${place.favorite?'\u2605':''}`}><span className="chart-bar-name" hidden={!settings.showNames}><em className={place.favorite?'is-favorite':''}>{favoriteLabel(place)}</em>{label(place)}</span><i><b style={{width:`${place.score/max*100}%`,background:color(place)}}/></i><span className="chart-bar-value">{settings.showValues?formatRating(place.score,language):''}</span></button>)}</div>
-      :settings.type==='line'?<div className="chart-svg-wrap chart-line-wrap" onWheel={event=>{if(event.ctrlKey){setChartZoom(value=>Math.max(1,Math.min(3,value+(event.deltaY<0?.15:-.15))));event.preventDefault()}else if(Math.abs(event.deltaY)>Math.abs(event.deltaX)){event.currentTarget.scrollLeft+=event.deltaY;event.preventDefault()}}}><svg style={{width:`${lineChartWidth*chartZoom}px`,height:`${300*chartZoom}px`}} viewBox={`0 0 ${lineChartWidth} 300`} role="img" aria-label={language==='ru'?'График оценок по странам':'Country ratings chart'}>{[0,1,2,3,4,5].map(n=><g key={n}><line x1="54" x2={lineChartWidth-25} y1={260-n*44} y2={260-n*44} className="chart-grid-line"/><text x="4" y={264-n*44} className="chart-axis-label">{formatRating(max*n/5,language)}</text></g>)}<polyline points={points} fill="none" stroke="#65d9ac" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>{values.map(({place,x,y})=><g key={place.id} className="chart-svg-point" onClick={()=>onSelect(place)}><title>{`${label(place)}: ${formatRating(place.score,language)}${place.favorite?' ★':''}`}</title>{place.favorite?<text x={x} y={y+5} className="chart-favorite-point" style={{fill:color(place)}}>★</text>:<circle cx={x} cy={y} r="5" fill={color(place)} stroke="var(--panel)" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>}{settings.showValues&&<text x={x} y={y-12} className="chart-point-value">{formatRating(place.score,language)}</text>}{settings.showNames&&<text x={x} y="290" textAnchor="middle" className="chart-svg-country-name">{axisLabel(place)}</text>}</g>)}</svg></div>
-      :settings.type==='donut'?<div className="chart-pie-layout"><div className="chart-pie is-donut" style={{background:`conic-gradient(${pieStops})`}}><span><b>{averageRating.toFixed(1)}</b><small>{language==='ru'?'\u0441\u0440\u0435\u0434\u043d\u044f\u044f / 10':'average / 10'}</small><small>{shownPlaces.length} {language==='ru'?'\u0441\u0442\u0440\u0430\u043d':'countries'}</small></span></div><div className="chart-pie-legend">{piePlaces.map(place=><button key={place.id} type="button" onClick={()=>onSelect(place)} title={`${label(place)}: ${formatRating(place.score,language)}${place.favorite?'\u2605':''}`}><i style={{background:scoreColor(place.score)}}/><span hidden={!settings.showNames}><em className={place.favorite?'is-favorite':''}>{favoriteLabel(place)}</em>{label(place)}</span><b>{settings.showValues?formatRating(place.score,language):''}</b></button>)}</div></div>
-      :<div className="chart-treemap">{shownPlaces.map(place=><button key={place.id} type="button" onClick={()=>onSelect(place)} style={{flexGrow:Math.max(1,place.score),background:`${color(place)}30`,borderColor:`${color(place)}80`}} title={`${label(place)}: ${formatRating(place.score,language)}${place.favorite?'\u2605':''}`}><b hidden={!settings.showNames}><em className={place.favorite?'is-favorite':''}>{favoriteLabel(place)}</em>{label(place)}</b><small>{settings.showValues?formatRating(place.score,language):''}</small></button>)}</div> }
-    </div>
-    {settingsOpen&&<div className="chart-settings-pop"><div className="chart-settings-title"><b>{language==='ru'?'Настройки графика':'Chart settings'}</b><button type="button" onClick={()=>setSettingsOpen(false)} aria-label={language==='ru'?'Закрыть':'Close'}><X size={14}/></button></div><span className="chart-settings-label">{language==='ru'?'Тип диаграммы':'Chart type'}</span><div className="chart-type-grid">{chartTypes.map(type=><button type="button" key={type.id} className={settings.type===type.id?'selected':''} onClick={()=>setType(type.id)}>{language==='ru'?type.ru:type.en}</button>)}</div><label><input type="checkbox" checked={settings.showNames} onChange={()=>toggle('showNames')}/>{language==='ru'?'Показывать названия стран':'Show country names'}</label><label><input type="checkbox" checked={settings.showValues} onChange={()=>toggle('showValues')}/>{language==='ru'?'Показывать значения':'Show values'}</label><label><input type="checkbox" checked={settings.categoryColors} onChange={()=>toggle('categoryColors')}/>{language==='ru'?'Цвета категорий':'Use category colors'}</label><div className="chart-place-select-head"><b>{language==='ru'?'Страны на графике':'Countries in chart'}</b><button type="button" onClick={()=>setSettings(current=>({...current,visibleIds:null}))}>{language==='ru'?'Все':'All'}</button><button type="button" onClick={()=>setSettings(current=>({...current,visibleIds:[]}))}>{language==='ru'?'Ни одной':'None'}</button></div><div className="chart-place-select">{places.map(place=><label key={place.id}><input type="checkbox" checked={settings.visibleIds===null||settings.visibleIds.includes(place.id)} onChange={event=>setVisible(place.id,event.target.checked)}/><span>{label(place)}</span><small>{formatRating(place.score,language)}/10</small></label>)}</div></div>}
-  </section>
-}
-
-function ThreeDColumnsChart({places,categories,categoryColors,language,showNames,showValues,categoryColorsEnabled,onSelect}:{places:Place[];categories:string[];categoryColors:Record<string,string>;language:'ru'|'en';showNames:boolean;showValues:boolean;categoryColorsEnabled:boolean;onSelect:(place:Place)=>void}){
-  const chartHost=useRef<HTMLDivElement>(null)
-  const [hostWidth,setHostWidth]=useState(640)
-  useEffect(()=>{
-    const node=chartHost.current
-    if(!node)return
-    const resize=()=>setHostWidth(Math.floor(node.clientWidth))
-    resize()
-    if(typeof ResizeObserver!=='undefined'){
-      const observer=new ResizeObserver(resize)
-      observer.observe(node)
-      return()=>observer.disconnect()
-    }
-    window.addEventListener('resize',resize)
-    return()=>window.removeEventListener('resize',resize)
-  },[])
-  const width=Math.max(320,hostWidth),height=360
-  const compact=width<640,axisLeft=compact?48:105,axisRight=width-(compact?24:105),step=(axisRight-axisLeft)/Math.max(places.length,1)
-  const base=280,barScale=21,depthX=Math.min(12,step*.22),depthY=-Math.min(9,step*.16)
-  const barWidth=Math.max(5,Math.min(32,step*.55))
-  const shortName=(name:string)=>name.length>9?`${name.slice(0,8)}\u2026`:name
-  const activeCategories=categories.filter(category=>places.some(place=>place.category===category))
-  return <div ref={chartHost} className="chart-3d-layout"><svg className="chart-3d" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={language==='ru'?'\u041e\u0446\u0435\u043d\u043a\u0438 \u0441\u0442\u0440\u0430\u043d \u043e\u0442 0 \u0434\u043e 10, 3D-\u0441\u0442\u043e\u043b\u0431\u0446\u044b':'Country ratings from 0 to 10, 3D columns'}>
-    {[0,1,2,3,4,5].map(tick=>{const y=base-tick*42;return <g key={tick}><line x1={axisLeft} x2={axisRight} y1={y} y2={y} className="chart-3d-grid"/><line x1={axisLeft} x2={axisLeft+58} y1={y} y2={y-42} className="chart-3d-grid-back"/><line x1={axisLeft+58} x2={axisRight+58} y1={y-42} y2={y-42} className="chart-3d-grid-back"/><text x={axisLeft-15} y={y+4} className="chart-3d-axis">{formatRating(tick*2,language)}</text></g>})}
-    {places.map((place,index)=>{
-      const x=axisLeft+index*step+(step-barWidth)/2,top=base-place.score*barScale,c=categoryColorsEnabled?colorForCategory(place.category,categoryColors):'#65d9ac'
-      const valueY=barWidth<16?top-5:top+Math.min((base-top)/2,15)+4
-      return <g key={place.id} className="chart-3d-bar" onClick={()=>onSelect(place)} style={{'--chart-color':c} as CSSProperties}><title>{`${placeDisplayName(place,language)}: ${formatRating(place.score,language)}/10 \u00b7 ${place.category}${place.favorite?' \u2605':''}`}</title><polygon points={`${x+barWidth},${top} ${x+barWidth+depthX},${top+depthY} ${x+barWidth+depthX},${base+depthY} ${x+barWidth},${base}`} className="chart-3d-side"/><polygon points={`${x},${top} ${x+depthX},${top+depthY} ${x+barWidth+depthX},${top+depthY} ${x+barWidth},${top}`} className="chart-3d-top"/><rect x={x} y={top} width={barWidth} height={Math.max(3,place.score*barScale)} className="chart-3d-front"/>{showValues&&<text x={x+barWidth/2} y={valueY} textAnchor="middle" className="chart-3d-value">{formatRating(place.score,language)}</text>}{showNames&&<text x={x+barWidth/2} y="320" textAnchor="middle" className="chart-3d-name">{shortName(placeDisplayName(place,language))}</text>}{place.favorite&&<text x={x+barWidth/2} y="343" textAnchor="middle" className="chart-3d-star">{'\u2605'}</text>}</g>
-    })}
-  </svg><div className="chart-3d-legend" aria-label={language==='ru'?'\u041a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438 \u0441\u0442\u0440\u0430\u043d':'Country categories'}>{activeCategories.map(category=><span key={category}><i style={{background:categoryColorsEnabled?colorForCategory(category,categoryColors):'#65d9ac'}}/>{category}</span>)}</div></div>
 }
 
 type AtlasGraphNode = SimulationNodeDatum & { id:string; place:Place; radius:number; pulse?:number; out?:number }

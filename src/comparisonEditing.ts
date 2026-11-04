@@ -1,8 +1,15 @@
 import type { CompareCountry, CriterionGroup, UserScore } from './comparisonModel'
+import { MAX_COMPARISON_COUNTRIES } from './comparisonLimits'
 
 type CountrySelection = { countries: CompareCountry[]; users: Record<string,Record<string,UserScore|number|null>> }
 
-export function replaceComparisonCountries<T extends CountrySelection>(state: T, countries: CompareCountry[]): T {
+export function replaceComparisonCountries<T extends CountrySelection>(state: T, requested: CompareCountry[]): T {
+  const seen = new Set<string>()
+  const countries = requested.filter(country => {
+    if (seen.has(country.code)) return false
+    seen.add(country.code)
+    return true
+  }).slice(0, MAX_COMPARISON_COUNTRIES)
   const previous=new Map(state.countries.map(country=>[country.code,country]))
   const selected=new Set(countries.map(country=>country.code))
   return {

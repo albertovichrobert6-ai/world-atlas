@@ -28,7 +28,7 @@ Eleven criteria have no connected automatic score: safety, tolerance, cost of li
 
 ## API
 
-`GET /api/compare?countries=AT,US,BR,FR` accepts up to five unique two-letter codes and returns `CompareScore[]`. Each score includes the normalized `value`, oldest component `year`, bilingual `methodology`, and `sources` with raw `value`, `year`, `unit`, `indicatorId`, name and URL.
+`GET /api/compare?countries=AT,US,BR,FR,KZ,CA` accepts up to six unique two-letter codes and returns `CompareScore[]`. The UI and endpoint share `MAX_COMPARISON_COUNTRIES`. Each score includes the normalized `value`, oldest component `year`, bilingual `methodology`, and `sources` with raw `value`, `year`, `unit`, `indicatorId`, name and URL.
 
 `GET /api/meta` returns `checkedAt`, `lastAttemptAt`, overall `status`, source-level status, `unavailableCriteria`, refresh interval and `scoreType: "app-normalized"`.
 

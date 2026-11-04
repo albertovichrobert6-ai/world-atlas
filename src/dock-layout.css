@@ -1,0 +1,4 @@
+.app.dock-maximized{min-height:0}
+.app.dock-maximized>.dock{top:0;z-index:20;border-top:0;box-shadow:none;transition:none}
+.app.dock-maximized>:not(.dock):not(.toast):not(.modal-backdrop){visibility:hidden}
+.dock-maximized .dock-grip{display:none}

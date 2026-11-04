@@ -13,6 +13,9 @@ export function useMapViewport(map: AtlasMap | null, mapNode: RefObject<HTMLDivE
       node.parentElement?.style.setProperty('--map-dock-height', `${dockHeight}px`)
       if (!map) return
       const bounds = node.getBoundingClientRect()
+      // A maximized dock temporarily leaves no map viewport. Keep the camera
+      // and canvas intact until a visible map area is available again.
+      if (bounds.width <= 0 || bounds.height <= 0) return
       if (width !== bounds.width || height !== bounds.height) { width = bounds.width; height = bounds.height; map.resize() }
       const padding: PaddingOptions = { top: Math.min(84, height * .22), right: 24, bottom: 24, left: Math.min(80, width * .18) }
       const panel = sheet.current?.getBoundingClientRect()

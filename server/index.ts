@@ -4,6 +4,7 @@ import { inflateRawSync } from 'node:zlib'
 import { comparisonMeta, comparisonScores } from './comparisonData.ts'
 import { countryProfile } from './countryProfile.ts'
 import { normalizeCountryCode } from '../src/countryCatalog.ts'
+import { MAX_COMPARISON_COUNTRIES } from '../src/comparisonLimits.ts'
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://world_atlas:AtlasLocal2026@127.0.0.1:5433/world_atlas' })
 try {
@@ -49,7 +50,7 @@ let conflictCache: { updatedAt: string; features: ConflictFeature[] } | null = n
 let conflictRefresh: Promise<{ updatedAt: string; features: ConflictFeature[] }> | null = null
 
 app.get('/api/compare', async (req, res) => {
-  const codes=[...new Set(String(req.query.countries||'').split(',').map(code=>code.trim().toUpperCase()).filter(code=>/^[A-Z]{2}$/.test(code)))].slice(0,5)
+  const codes=[...new Set(String(req.query.countries||'').split(',').map(code=>code.trim().toUpperCase()).filter(code=>/^[A-Z]{2}$/.test(code)))].slice(0,MAX_COMPARISON_COUNTRIES)
   res.setHeader('Cache-Control','no-store')
   try { res.json(await comparisonScores(codes)) }
   catch (error) { res.status(503).json({ error:'Country comparison data is temporarily unavailable', detail:String(error) }) }

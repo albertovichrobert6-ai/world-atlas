@@ -1,7 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { moveById, replaceComparisonCountries, transferCriterion } from '../src/comparisonEditing.ts'
-import { calculateTotals, CRITERION_GROUPS, type CompareScore } from '../src/comparisonModel.ts'
+import { MAX_COMPARISON_COUNTRIES } from '../src/comparisonLimits.ts'
+import { calculateTotals, CRITERION_GROUPS, type CompareScore, type CompareCountry } from '../src/comparisonModel.ts'
+
+test('comparison admits six distinct countries and drops excluded ratings beyond the limit', () => {
+  const countries: CompareCountry[] = ['AT','US','BR','FR','KZ','CA','AU'].map(code=>({code,name:code,category:'',experience:'visited'}))
+  const state = { countries:countries.slice(0,5), users:{AT:{crime:{value:8,note:'Keep',updatedAt:'now'}},AU:{crime:{value:2,note:'Discard',updatedAt:'now'}}}, trust:.7 }
+  const next = replaceComparisonCountries(state,[countries[0],countries[0],...countries.slice(1)])
+  assert.equal(MAX_COMPARISON_COUNTRIES,6)
+  assert.deepEqual(next.countries.map(country=>country.code),['AT','US','BR','FR','KZ','CA'])
+  assert.equal(next.countries[5].experience,'never')
+  assert.equal(next.users.AT.crime.note,'Keep')
+  assert.equal(next.users.AU,undefined)
+  assert.equal(next.trust,.7)
+})
 
 test('reordering preserves items and cannot move beyond a boundary',()=>{
   const items=[{id:'a'},{id:'b'},{id:'c'}]
