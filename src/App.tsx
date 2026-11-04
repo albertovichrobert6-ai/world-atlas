@@ -8,6 +8,10 @@ import countryFlagAliases from './data/country-flag-aliases.json'
 import './space.css'
 import SpaceScene from './SpaceScene'
 import ComparisonPanel from './ComparisonPanel'
+import { getCountryNames } from './countryCatalog'
+import CountrySheet, { type CountryMark } from './CountrySheet'
+import { countryBounds, mapFeatureName, mapNameExpression, normalizeLongitude } from './mapInteractions'
+import { useMapViewport } from './useMapViewport'
 import {
   Activity, ArrowDownUp, BookOpen, ChartNoAxesCombined, Check, ChevronDown, Expand,
   ChevronLeft, ChevronRight, ChevronUp, CircleHelp, Crosshair, Download,
@@ -76,6 +80,25 @@ function greatCirclePath(points: MeasurePoint[]) {
     }
   }
   return path
+}
+function createMeasureFlagIcon(map: MapLibreMap) {
+  if (map.hasImage('atlas-measure-flag')) return
+  const canvas = document.createElement('canvas')
+  canvas.width = 56; canvas.height = 80
+  const context = canvas.getContext('2d')
+  if (!context) return
+  context.lineJoin = 'round'
+  context.strokeStyle = '#10231d'; context.lineWidth = 8
+  context.beginPath(); context.moveTo(13, 7); context.lineTo(13, 76); context.stroke()
+  context.strokeStyle = '#d9fff1'; context.lineWidth = 4
+  context.beginPath(); context.moveTo(13, 7); context.lineTo(13, 76); context.stroke()
+  context.fillStyle = '#d9fff1'
+  context.beginPath(); context.ellipse(13, 77, 8, 2, 0, 0, Math.PI * 2); context.fill()
+  context.fillStyle = '#10231d'
+  context.beginPath(); context.moveTo(13, 7); context.quadraticCurveTo(15, 4, 20, 7); context.lineTo(52, 24); context.quadraticCurveTo(58, 27, 52, 31); context.lineTo(14, 49); context.closePath(); context.fill()
+  context.fillStyle = '#67e3b5'
+  context.beginPath(); context.moveTo(15, 10); context.quadraticCurveTo(17, 8, 20, 10); context.lineTo(50, 25); context.quadraticCurveTo(54, 27, 50, 29); context.lineTo(16, 45); context.closePath(); context.fill()
+  map.addImage('atlas-measure-flag', context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 })
 }
 function colorForCategory(category: string, customColors: Record<string,string> = {}) {
   if (customColors[category]) return customColors[category]
@@ -172,6 +195,14 @@ export default function App() {
   languageRef.current = data.language
   const [apiReady, setApiReady] = useState(false)
   const [map, setMap] = useState<MapLibreMap | null>(null)
+  const dataRef = useRef(data)
+  dataRef.current = data
+  const [countrySelection, setCountrySelection] = useState<{code:string;lon:number;lat:number} | null>(null)
+  const countrySelectionRef = useRef(countrySelection)
+  countrySelectionRef.current = countrySelection
+  const countrySheetRef = useRef<HTMLElement>(null)
+  const dockRef = useRef<HTMLDivElement>(null)
+  const [compareRequest, setCompareRequest] = useState<string | null>(null)
   const activeMapRef = useRef<MapLibreMap | null>(null)
   const [mapReady, setMapReady] = useState(false)
   const [spaceMode, setSpaceMode] = useState(false)
@@ -204,6 +235,7 @@ export default function App() {
   const [conflictsBusy, setConflictsBusy] = useState(false)
   const [selectedConflict, setSelectedConflict] = useState<any>(null)
   const mapNode = useRef<HTMLDivElement>(null)
+  useMapViewport(map, mapNode, dockRef, countrySheetRef, Boolean(countrySelection), data.dockOpen ? data.dockHeight : 57)
   const importNode = useRef<HTMLInputElement>(null)
   const debounce = useRef<number | undefined>(undefined)
   const searchAbort = useRef<AbortController | null>(null)
@@ -246,6 +278,7 @@ export default function App() {
       return valid.length === current.length && valid.every((id, index) => id === current[index]) ? current : valid
     })
   }, [data.selected, data.places])
+  useEffect(() => { if (data.selected) setCountrySelection(null) }, [data.selected])
   useEffect(() => {
     const rail = placeCardsRailRef.current
     if (rail) rail.scrollTo({ left: rail.scrollWidth, behavior: 'smooth' })
@@ -317,6 +350,18 @@ export default function App() {
     }catch{}
     hoveredCountryCode.current=code
   },[map])
+  useEffect(() => {
+    if (!map || !mapReady || !countrySelection) return
+    const code = countrySelection.code
+    const highlight = () => {
+      if (map.getSource('atlas-country-hover')) map.setFeatureState({source:'atlas-country-hover',id:code},{selected:true})
+    }
+    highlight(); map.once('idle', highlight)
+    return () => {
+      map.off('idle',highlight)
+      try { if (map.getSource('atlas-country-hover')) map.setFeatureState({source:'atlas-country-hover',id:code},{selected:false}) } catch {}
+    }
+  }, [map,mapReady,countrySelection])
 
   const reorderDockTab = (draggedKey: string, targetKey: string) => {
     if (!draggedKey || draggedKey === targetKey) return
@@ -395,11 +440,18 @@ export default function App() {
         ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
         : 'https://tiles.openfreemap.org/styles/liberty',
       center: mapView.current?.center || [33.6, -0.9], zoom: mapView.current?.zoom ?? 2.2, bearing: mapView.current?.bearing || 0, pitch: mapView.current?.pitch || 0,
-      attributionControl: false, renderWorldCopies: false, maxPitch: 70,
-      minZoom: 0,
+      attributionControl: false, renderWorldCopies: true, maxPitch: 70,
+      minZoom: 0, clickTolerance: 5,
       fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheZoomLevels: 4,
     })
     activeMapRef.current = instance
+    hoveredCountryCode.current = null
+    instance.scrollZoom.setWheelZoomRate(1 / 600)
+    instance.scrollZoom.setZoomRate(1 / 120)
+    let clickTimer: number | undefined
+    const cancelClick = () => { window.clearTimeout(clickTimer); clickTimer = undefined }
+    instance.on('dblclick', cancelClick)
+    instance.on('zoomstart', cancelClick)
     let lastMarineDedupeKey = ''
     let inSpace = false
     const updateSpaceMode = () => {
@@ -462,6 +514,14 @@ export default function App() {
             'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.2, 0],
             'fill-outline-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#65d9ac', 'rgba(0,0,0,0)'],
           } }, firstSymbol)
+          instance.addLayer({ id: 'atlas-country-selected-fill', type: 'fill', source: 'atlas-country-hover', paint: {
+            'fill-color': '#65d9ac', 'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0.12, 0],
+          } }, firstSymbol)
+          instance.addLayer({ id: 'atlas-country-selected-outline', type: 'line', source: 'atlas-country-hover', paint: {
+            'line-color': '#65d9ac', 'line-width': 2, 'line-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0.95, 0],
+          } }, firstSymbol)
+          const selected = countrySelectionRef.current
+          if (selected) instance.setFeatureState({source:'atlas-country-hover', id:selected.code}, {selected:true})
         }).catch(() => {})
         instance.addSource('atlas-pins', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-pin-dots', type: 'circle', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false], paint: { 'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 9, 7], 'circle-color': ['get', 'color'], 'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 3, 2], 'circle-stroke-color': ['case', ['boolean', ['get', 'selected'], false], '#e9fff5', '#10151b'] } })
@@ -469,8 +529,9 @@ export default function App() {
         instance.addLayer({ id: 'atlas-pin-labels', type: 'symbol', source: 'atlas-pins', layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#f7f6ef', 'text-halo-color': '#10151b', 'text-halo-width': 1.5 } })
         instance.addSource('atlas-measurement', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-measurement-line', type: 'line', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#67e3b5', 'line-width': 2.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 } })
-        instance.addLayer({ id: 'atlas-measurement-points', type: 'circle', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#67e3b5', 'circle-stroke-color': '#10231d', 'circle-stroke-width': 2 } })
-        instance.addLayer({ id: 'atlas-measurement-labels', type: 'symbol', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 'label'], 'text-size': 10, 'text-offset': [0, 1.2], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#effff8', 'text-halo-color': '#10231d', 'text-halo-width': 1.5 } })
+        createMeasureFlagIcon(instance)
+        instance.addLayer({ id: 'atlas-measurement-flags', type: 'symbol', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'Point'], layout: { 'icon-image': 'atlas-measure-flag', 'icon-size': 0.8, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true } })
+        instance.addLayer({ id: 'atlas-measurement-labels', type: 'symbol', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 'label'], 'text-size': 10, 'text-offset': [0, 1.2], 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#effff8', 'text-halo-color': '#10231d', 'text-halo-width': 1.5 } })
         instance.addSource('atlas-graticule', { type: 'geojson', data: createGraticule() })
         instance.addLayer({ id: 'atlas-graticule-lines', type: 'line', source: 'atlas-graticule', paint: { 'line-color': '#71849a', 'line-opacity': 0.28, 'line-width': 0.8, 'line-dasharray': [2, 3] }, layout: { visibility: layers.grid ? 'visible' : 'none' } })
         instance.addSource('atlas-marine-labels', { type: 'geojson', data: marineLabels as any, maxzoom: 6 })
@@ -514,7 +575,7 @@ export default function App() {
       syncPins(instance, data.places, data.categoryColors, mapSelectionIds, data.language)
     })
     instance.on('mousemove', e => {
-      const lon = e.lngLat.lng, lat = e.lngLat.lat
+      const lon = normalizeLongitude(e.lngLat.lng), lat = e.lngLat.lat
       const hoverFeature = instance.getLayer('atlas-country-hit') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-country-hit'] })[0] : undefined
       const nextCountryCode = String(hoverFeature?.properties?.iso_a2 || '') || null
       if (nextCountryCode !== hoveredCountryCode.current) {
@@ -528,7 +589,7 @@ export default function App() {
         setCoords({ lon, lat })
       }
     })
-    instance.on('dragstart', () => { mapDragActive.current = true; instance.getCanvas().style.cursor = 'grabbing' })
+    instance.on('dragstart', () => { cancelClick(); mapDragActive.current = true; instance.getCanvas().style.cursor = 'grabbing' })
     instance.on('dragend', () => { mapDragActive.current = false; instance.getCanvas().style.cursor = mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : hoveredCountryCode.current ? 'pointer' : 'grab' })
     instance.on('mouseout', () => {
       if (hoveredCountryCode.current) instance.setFeatureState({ source: 'atlas-country-hover', id: hoveredCountryCode.current }, { hover: false })
@@ -538,12 +599,16 @@ export default function App() {
     instance.on('click', e => {
       if (mapSelectionModeRef.current) return
       if (measureActiveRef.current) {
-        const point: MeasurePoint = [e.lngLat.lng, e.lngLat.lat]
+        const point: MeasurePoint = [normalizeLongitude(e.lngLat.lng), e.lngLat.lat]
         setMeasurePoints(points => [...points, point])
         setSelectedConflict(null)
         save({ selected: null })
         return
       }
+      cancelClick()
+      if (e.originalEvent.detail > 1) return
+      clickTimer = window.setTimeout(() => {
+      if (activeMapRef.current !== instance || mapDragActive.current) return
       const cluster = instance.getLayer('atlas-conflict-clusters') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-clusters'] })[0] : undefined
       if (cluster?.properties?.cluster_id !== undefined) {
         const source = instance.getSource('atlas-conflicts') as maplibregl.GeoJSONSource
@@ -553,22 +618,33 @@ export default function App() {
       const conflict = instance.getLayer('atlas-conflict-points') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-points'] })[0] : undefined
       if (conflict?.properties) { setSelectedConflict(conflict.properties); return }
       const found = instance.queryRenderedFeatures(e.point, { layers: ['atlas-pin-dots','atlas-pin-favorites'] })[0]
-      if (found?.properties?.id) { save({ selected: String(found.properties.id) }); return }
+      if (found?.properties?.id) {
+        const place = dataRef.current.places.find(item => item.id === String(found.properties.id))
+        const code = place && !placeNameLabel(place) ? countryCodeFromName(place.country) : ''
+        if (place && code) openCountry(code, place.lon, place.lat)
+        else { setCountrySelection(null); save({ selected: String(found.properties.id) }) }
+        return
+      }
       const activeLanguage = languageRef.current
       const countryFeature = instance.getLayer('atlas-country-hit') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-country-hit'] })[0] : undefined
-      const clickedLabel = instance.queryRenderedFeatures(e.point).find(feature => feature.layer.type === 'symbol' && (feature.properties?.[`name:${activeLanguage}`] || feature.properties?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || feature.properties?.name))
+      const clickedLabel = instance.queryRenderedFeatures(e.point).find(feature => feature.layer.type === 'symbol' && !feature.layer.id.startsWith('atlas-') && mapFeatureName(feature.properties, activeLanguage))
       const p = clickedLabel?.properties
-      const clickedName = String(p?.[`name:${activeLanguage}`] || p?.[activeLanguage === 'en' ? 'name_en' : 'name_ru'] || p?.name || '')
+      const clickedName = mapFeatureName(p, activeLanguage)
       const countryProperties = countryFeature?.properties
       const polygonCountryName = localizedCountryFromCode(countryProperties?.iso_a2, activeLanguage) || String(countryProperties?.[`name_${activeLanguage}`] || countryProperties?.name_en || countryProperties?.name_ru || '')
       const clickedCountry = countryFromMapProperties(p, activeLanguage, clickedName) || polygonCountryName
       const countryLabel = isCountryMapLabel(p, clickedName, activeLanguage) || (!clickedName && Boolean(countryFeature))
+      if (countryLabel) {
+        const code = countryCodeFromName(clickedCountry || clickedName) || String(countryProperties?.iso_a2 || '')
+        if (code) { openCountry(code, e.lngLat.lng, e.lngLat.lat); return }
+      }
       const nameAliases = [p?.['name:en'],p?.name_en,p?.['name:ru'],p?.name_ru,p?.name].filter((name:any) => typeof name === 'string' && name.trim()) as string[]
       void startDraftAt(e.lngLat.lng, e.lngLat.lat, countryLabel ? '' : clickedName, clickedCountry, nameAliases)
+      }, 240)
     })
     setMap(instance)
     setMapReady(false)
-    return () => { if (instance.loaded()) mapView.current = { center: instance.getCenter().toArray() as [number,number], zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch() }; if (activeMapRef.current === instance) activeMapRef.current = null; instance.remove(); setMap(null); setMapReady(false) }
+    return () => { cancelClick(); if (instance.loaded()) mapView.current = { center: instance.getCenter().toArray() as [number,number], zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch() }; if (activeMapRef.current === instance) activeMapRef.current = null; instance.remove(); setMap(null); setMapReady(false) }
     // map is recreated only when base style changes
   }, [data.theme])
 
@@ -645,7 +721,7 @@ export default function App() {
     const style = map.getStyle()
     for (const layer of style?.layers || []) {
       if (layer.id.toLowerCase().includes('boundary') || layer.id.toLowerCase().includes('admin')) map.setLayoutProperty(layer.id, 'visibility', layers.borders ? 'visible' : 'none')
-      if (layer.type === 'symbol' && !layer.id.includes('atlas-pin')) map.setLayoutProperty(layer.id, 'visibility', layers.labels ? 'visible' : 'none')
+      if (layer.type === 'symbol' && (!layer.id.startsWith('atlas-') || layer.id.startsWith('atlas-marine-'))) map.setLayoutProperty(layer.id, 'visibility', layers.labels ? 'visible' : 'none')
       if (data.theme === 'Регионы' && layer.type === 'line' && /boundary_(3|4|5|6)|admin_(3|4|5|6)/i.test(layer.id)) {
         map.setPaintProperty(layer.id, 'line-color', '#557f79')
         map.setPaintProperty(layer.id, 'line-width', ['interpolate', ['linear'], ['zoom'], 3, 0.7, 7, 1.35, 11, 2])
@@ -676,7 +752,7 @@ export default function App() {
   }, [query, data.language])
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setShowEditor(false); setResults([]); setShowLayers(false) }
+      if (e.key === 'Escape') { setShowEditor(false); setResults([]); setShowLayers(false); if (!['INPUT','TEXTAREA','SELECT'].includes((e.target as HTMLElement).tagName)) setCountrySelection(null) }
       if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) { e.preventDefault(); document.querySelector<HTMLInputElement>('.search-input')?.focus() }
       if (e.key.toLowerCase() === 'b' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) save({ dockOpen: !data.dockOpen })
     }
@@ -685,10 +761,48 @@ export default function App() {
   useEffect(() => { if (!notice) return; const t = window.setTimeout(() => setNotice(''), 2200); return () => window.clearTimeout(t) }, [notice])
 
   function fly(lon: number, lat: number, zoom = 5) { map?.flyTo({ center: [lon, lat], zoom, duration: 1600 }); setResults([]); setQuery('') }
+  function openCountry(code: string, lon: number, lat: number, fit = false) {
+    if (!getCountryNames().some(country => country.code === code)) return
+    lon = normalizeLongitude(lon)
+    ++editToken.current
+    setShowEditor(false); setSelectedConflict(null); setResults([]); setQuery('')
+    save({selected:null})
+    const selection = {code,lon,lat}
+    countrySelectionRef.current = selection
+    setCountrySelection(selection)
+    // Wait for the sheet's measured padding before moving the map's visible centre.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (countrySelectionRef.current !== selection) return
+      if (fit) void focusCountry(selection)
+      else activeMapRef.current?.easeTo({center:[lon,lat],duration:450})
+    }))
+  }
+  async function focusCountry(selection = countrySelectionRef.current) {
+    if (!selection) return
+    const features = await countryFeatures()
+    if (countrySelectionRef.current !== selection) return
+    const feature = features.find(item => item.properties.iso_a2 === selection.code)
+    const bounds = feature ? countryBounds(feature.geometry) : null
+    const currentMap = activeMapRef.current
+    if (!currentMap) return
+    if (bounds) currentMap.fitBounds(bounds, {padding:currentMap.getPadding(),duration:650,maxZoom:7})
+    else currentMap.easeTo({center:[selection.lon,selection.lat],zoom:5,duration:650})
+  }
+  const selectedCountryPlace = countrySelection ? data.places.find(place => !placeNameLabel(place) && countryCodeFromName(place.country) === countrySelection.code) : undefined
+  function commitCountryMark(mark: CountryMark) {
+    if (!countrySelection) return
+    if (selectedCountryPlace) updatePlace(selectedCountryPlace.id, mark)
+    else {
+      const place: Place = { ...mark, id:crypto.randomUUID(),name:'',country:localizedCountryFromCode(countrySelection.code,data.language),lon:countrySelection.lon,lat:countrySelection.lat }
+      save({places:[...data.places,place]})
+    }
+  }
   async function startDraftAt(lon: number, lat: number, clickedName = '', clickedCountry = '', nameAliases: string[] = []) {
+    lon = normalizeLongitude(lon)
+    setCountrySelection(null)
     const token = ++editToken.current
     setPlaceLookupPending(true)
-    setDraft({ lon: +lon.toFixed(4), lat: +lat.toFixed(4), category: data.category, score: 5, favorite: false, name: clickedName, country: clickedCountry })
+    setDraft({ lon: +lon.toFixed(4), lat: +lat.toFixed(4), category: dataRef.current.category, score: 5, favorite: false, name: clickedName, country: clickedCountry })
     setShowEditor(true)
     try {
       let place: any = null
@@ -730,6 +844,9 @@ export default function App() {
   function chooseResult(f: any) {
     const [lon, lat] = f.geometry.coordinates; const p = f.properties
     const isCountry = p.type === 'country'
+    const code = countryCodeFromName(p.countrycode || '') || countryCodeFromName(p.country || p.name || '')
+    if (isCountry && code) { openCountry(code,lon,lat,true); return }
+    setCountrySelection(null)
     ++editToken.current
     setPlaceLookupPending(false)
     setDraft({ name: isCountry ? '' : p.name || p.city || p.state || '', country: isCountry ? p.name || p.country || '' : p.country || '', lon, lat, category: data.category, score: 5, favorite: false })
@@ -945,7 +1062,7 @@ export default function App() {
     <button className="delete-place" onClick={()=>{save({places:data.places.filter(item=>item.id!==place.id),selected:data.selected===place.id?null:data.selected});setNotice(t('Место удалено','Place removed'))}}>{t('Удалить из атласа','Remove from atlas')}</button>
   </aside>
 
-  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${spaceMode ? ' space-active' : ''}`} data-map-style={data.theme} style={{'--dock-height':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
+  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${spaceMode ? ' space-active' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} style={{'--dock-height':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
     <div className={`map${mapSelectionMode ? ' map-select-mode' : ''}`} ref={mapNode} onPointerDown={beginMapSelection} onPointerMove={moveMapSelection} onPointerUp={endMapSelection} onPointerCancel={endMapSelection} />
     {mapSelectionBox && <div className="map-selection-box" style={{ left:mapSelectionBox.left, top:mapSelectionBox.top, width:mapSelectionBox.width, height:mapSelectionBox.height }}/>}
     <div className="map-vignette" />
@@ -970,9 +1087,10 @@ export default function App() {
     {(mapSelectionMode || mapSelectionIds.length > 0) && <section className="map-selection-hud" style={{ bottom:data.dockOpen ? data.dockHeight + 48 : 62 }}><div><LassoSelect size={14}/><b>{mapSelectionIds.length ? `${mapSelectionIds.length} ${t('мест выбрано','places selected')}` : t('Выделение мест','Place selection')}</b></div><small>{mapSelectionMode ? t('Обведите метки на карте или шары в обзоре · Delete удаляет выбранные','Drag around map markers or Overview nodes · Delete removes selected') : t('Выбранные места на карте и в обзоре','Selected places on the map and in Overview')}</small><div className="map-selection-actions">{mapSelectionIds.length > 0 && <><button type="button" onClick={()=>setMapSelectionIds([])}>{t('Снять выделение','Clear selection')}</button><button type="button" className="map-selection-delete" onClick={deleteMapSelection}>{t('Удалить','Delete')} · {mapSelectionIds.length}</button></>}{mapSelectionMode && <button type="button" onClick={()=>{mapSelectionModeRef.current=false;setMapSelectionMode(false);setMapSelectionBox(null)}}>{t('Готово','Done')}</button>}</div></section>}
 
     {selectedConflict && <aside className="place-card conflict-card" style={{ top:'auto', bottom:data.dockOpen ? data.dockHeight + 12 : 58, maxHeight:`calc(100% - ${data.dockOpen ? data.dockHeight + 24 : 70}px)` }}><button className="close-card" onClick={() => setSelectedConflict(null)}><X size={16}/></button><span className="eyebrow">{t('СОБЫТИЕ В НОВОСТНОМ ПОТОКЕ · ПРОВЕРЬТЕ ИСТОЧНИК','NEWS-CODED EVENT · VERIFY SOURCE')}</span><h2>{String(selectedConflict.name || t('Место события','Event location'))}</h2><p>{String(selectedConflict.actors || '')} · CAMEO {String(selectedConflict.eventCode || '')}<br/>{selectedConflict.occurredAt ? new Date(String(selectedConflict.occurredAt)).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US') : ''}</p></aside>}
-    {openPlaceCardIds.length>0&&<div className="place-cards-rail" ref={placeCardsRailRef} role="region" aria-label={t('Открытые заметки о местах','Open place notes')} style={{bottom:data.dockOpen?data.dockHeight+10:70,maxHeight:`calc(100vh - ${data.dockOpen?data.dockHeight:57}px - 26px)`}}>{openPlaceCardIds.map(id=>{const place=data.places.find(item=>item.id===id);return place?renderPlaceCard(place):null})}</div>}
+    {countrySelection && <CountrySheet key={countrySelection.code} code={countrySelection.code} name={localizedCountryFromCode(countrySelection.code,data.language)} language={data.language} saved={selectedCountryPlace} defaultCategory={data.category} categories={availableCategories} categoryLabel={categoryLabel} sheetRef={countrySheetRef} onClose={()=>setCountrySelection(null)} onFocus={()=>void focusCountry()} onCommit={commitCountryMark} onFavorite={()=>{if(selectedCountryPlace)toggleFavorite(selectedCountryPlace.id)}} onRemove={()=>{if(selectedCountryPlace)save({places:data.places.filter(place=>place.id!==selectedCountryPlace.id)})}} onCompare={()=>{setCompareRequest(countrySelection.code);save({dockTab:'Сравнение',dockOpen:true})}} renderRating={(score,onChange)=><><RatingControl value={score} onChange={onChange} language={data.language}/><input className="country-rating-range" type="range" min="0" max="10" step="0.1" value={score} onChange={event=>onChange(Number(event.target.value))} aria-label={t('Моя оценка страны','My country rating')}/></>}/>}
+    {!countrySelection&&openPlaceCardIds.length>0&&<div className="place-cards-rail" ref={placeCardsRailRef} role="region" aria-label={t('Открытые заметки о местах','Open place notes')} style={{bottom:data.dockOpen?data.dockHeight+10:70,maxHeight:`calc(100vh - ${data.dockOpen?data.dockHeight:57}px - 26px)`}}>{openPlaceCardIds.map(id=>{const place=data.places.find(item=>item.id===id);return place?renderPlaceCard(place):null})}</div>}
 
-    <div className="dock" style={{ height: data.dockOpen ? data.dockHeight : 57 }}>
+    <div className="dock" ref={dockRef} style={{ height: data.dockOpen ? data.dockHeight : 57 }}>
       <div className="dock-grip" onPointerDown={e => { if (!data.dockOpen) return; e.currentTarget.setPointerCapture(e.pointerId); const y = e.clientY; const h = data.dockHeight; const move = (ev: PointerEvent) => save({ dockHeight: Math.max(220, Math.min(window.innerHeight * .6, h + y - ev.clientY)) }); const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }}><span/></div>
       <input ref={importNode} type="file" accept="application/json,.json" hidden onChange={e => { void importAtlas(e.target.files?.[0]); e.currentTarget.value = '' }}/>
       <div className="dock-head">
@@ -1010,7 +1128,7 @@ export default function App() {
   <div className="table-scroll" onPointerDown={beginTableRange} onPointerMove={extendTableRange} onPointerUp={endTableRange} onPointerCancel={endTableRange}>
     <table><thead><tr>{visibleTableColumns.map(column=><th key={column.key} draggable onDragStart={()=>setDraggedTableColumn(column.key)} onDragOver={event=>event.preventDefault()} onDrop={()=>reorderTableColumn(column.key)} onDragEnd={()=>setDraggedTableColumn(null)} title={t('Перетащите, чтобы изменить порядок','Drag to reorder')}>{tableColumnLabel(column)}</th>)}</tr></thead><tbody>{tableRows.map(place=><tr key={place.id} data-place-id={place.id} className={tableSelectedIds.includes(place.id)?'table-row-selected':''} onClick={event=>{if((event.target as HTMLElement).closest('input,button,select,textarea'))return;if(skipTableClick.current){skipTableClick.current=false;return}save({selected:place.id});fly(place.lon,place.lat,5)}}>{visibleTableColumns.map(column=><td key={column.key}>{column.key==='name'?(placeNameLabel(place)||'—'):column.key==='country'?(localizedCountryName(place.country,data.language)||'—'):column.key==='category'?categoryInlineEditing===place.category&&categoryEditPlaceId===place.id?<input className="table-category-edit" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(place.category,categoryDraft.trim()||place.category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(place.category);setCategoryInlineEditing(null);setCategoryEditPlaceId(null)}}}/>:<button type="button" className="table-tag table-category-button" style={{color:colorForCategory(place.category,data.categoryColors)}} onClick={event=>{event.stopPropagation();setCategoryDraft(place.category);setCategoryInlineEditing(place.category);setCategoryEditPlaceId(place.id)}}>{categoryLabel(place.category)}</button>:column.key==='score'?<>{formatRating(place.score,data.language)}/10</>:column.key==='coordinates'?<>{place.lat.toFixed(4)}°, {place.lon.toFixed(4)}°</>:<input className="table-cell-input" aria-label={tableColumnLabel(column) + ': ' + placeDisplayName(place,data.language)} value={place.customFields?.[column.key]||''} onChange={event=>updateCustomTableValue(place,column.key,event.target.value)}/>}</td>)}</tr>)}</tbody></table>{!tableRows.length && <div className="table-empty">{data.places.length?t('По этим фильтрам ничего не найдено','No places match these filters'):t('Добавьте место на карте, чтобы увидеть его здесь','Add a place on the map to see it here')}</div>}
   </div>
-  </div> : data.dockTab === 'Сравнение' ? <ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry}/> : <ChartsPanel places={data.places} categoryColors={data.categoryColors} language={data.language} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}}/>}
+  </div> : data.dockTab === 'Сравнение' ? <ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} requestedCountry={compareRequest} onRequestHandled={()=>setCompareRequest(null)}/> : <ChartsPanel places={data.places} categoryColors={data.categoryColors} language={data.language} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}}/>}
     </div>
     </div>
 
@@ -1534,19 +1652,6 @@ function countryFlagCode(country:string){
 }
 
 type GeoSuggestion = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, any> }
-type CountryName = { code: string; ru: string; en: string }
-let countryNameCache: CountryName[] | null = null
-function getCountryNames(): CountryName[] {
-  if (countryNameCache) return countryNameCache
-  const display = { ru: new Intl.DisplayNames(['ru'], {type:'region'}), en: new Intl.DisplayNames(['en'], {type:'region'}) }
-  const names: CountryName[] = []
-  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
-    const code = String.fromCharCode(a,b), ru = display.ru.of(code), en = display.en.of(code)
-    if (ru && en && ru !== code && en !== code) names.push({code,ru,en})
-  }
-  countryNameCache = names
-  return names
-}
 function normalizeSearchText(value: string) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u0451/g,'\u0435').toLocaleLowerCase().trim() }
 function countryCodeFromName(value: string) {
   const normalized=normalizeSearchText(value)
@@ -1750,12 +1855,7 @@ function applyMapLanguage(map: MapLibreMap, language: 'ru' | 'en') {
     try { textField = map.getLayoutProperty(layer.id, 'text-field') } catch { continue }
     const field = JSON.stringify(textField || '')
     if (!/name/i.test(field)) continue
-    const localized = [
-      'coalesce',
-      ['get', `name:${language}`],
-      ['get', language === 'en' ? 'name_en' : 'name_ru'],
-      ['get', 'name'],
-    ]
+    const localized = mapNameExpression(language)
     try { map.setLayoutProperty(layer.id, 'text-field', localized as any) } catch {}
   }
 }

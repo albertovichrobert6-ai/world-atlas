@@ -42,3 +42,9 @@ test('top discrepancies are sorted by absolute gap', () => {
   assert.ok(Math.abs(gaps[0].gap)>=Math.abs(gaps[1].gap))
   assert.ok(Math.abs(gaps[1].gap)>=Math.abs(gaps[2].gap))
 })
+
+test('matching scores do not consume space in the discrepancy strip', () => {
+  const country=DEMO_COUNTRIES[0]
+  const data:CompareScore[]=[{countryCode:country.code,criterionId:'crime',data:{value:6,year:2023,sources:[]}}]
+  assert.deepEqual(topGaps([country],data,{[country.code]:{crime:6}}),[])
+})

@@ -2,6 +2,8 @@ import express from 'express'
 import { Pool } from 'pg'
 import { inflateRawSync } from 'node:zlib'
 import { comparisonMeta, comparisonScores } from './comparisonData.ts'
+import { countryProfile } from './countryProfile.ts'
+import { normalizeCountryCode } from '../src/countryCatalog.ts'
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://world_atlas:AtlasLocal2026@127.0.0.1:5433/world_atlas' })
 try {
@@ -27,6 +29,7 @@ await pool.query(`
   CREATE TABLE IF NOT EXISTS region_group_members (group_id TEXT NOT NULL REFERENCES region_groups(id) ON DELETE CASCADE, country_code TEXT NOT NULL, PRIMARY KEY(group_id,country_code));
   CREATE TABLE IF NOT EXISTS disputed_areas (id TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
   CREATE INDEX IF NOT EXISTS places_name_country_idx ON places (lower(name), lower(country));
+  ALTER TABLE places ALTER COLUMN score TYPE DOUBLE PRECISION;
   INSERT INTO schema_migrations(version) VALUES(1) ON CONFLICT DO NOTHING;
 `)
 } catch (error) {
@@ -35,9 +38,15 @@ await pool.query(`
 
 const app = express()
 app.use(express.json({ limit: '5mb' }))
+app.get('/api/country/:code', async (req, res) => {
+  const code = normalizeCountryCode(String(req.params.code))
+  if (!code) return res.status(400).json({ error: 'Unsupported country code' })
+  try { res.json(await countryProfile(code, req.query.lang === 'en' ? 'en' : 'ru')) }
+  catch { res.status(503).json({ error: 'Country information is temporarily unavailable' }) }
+})
 type ConflictFeature = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, unknown> }
 let conflictCache: { updatedAt: string; features: ConflictFeature[] } | null = null
-let conflictRefresh: Promise<typeof conflictCache> | null = null
+let conflictRefresh: Promise<{ updatedAt: string; features: ConflictFeature[] }> | null = null
 
 app.get('/api/compare', async (req, res) => {
   const codes=[...new Set(String(req.query.countries||'').split(',').map(code=>code.trim().toUpperCase()).filter(code=>/^[A-Z]{2}$/.test(code)))].slice(0,5)
@@ -130,7 +139,7 @@ app.put('/api/places', async (req, res) => {
     await db.query('BEGIN')
     for (const p of places) await db.query(`INSERT INTO places(id,name,country,longitude,latitude,category,note,score)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,country=EXCLUDED.country,longitude=EXCLUDED.longitude,latitude=EXCLUDED.latitude,category=EXCLUDED.category,note=EXCLUDED.note,score=EXCLUDED.score,updated_at=now()`,
-      [p.id,p.name,p.country||'',Number(p.lon),Number(p.lat),p.category,p.note||'',Math.max(1,Math.min(10,Number(p.score)||5))])
+      [p.id,p.name,p.country||'',Number(p.lon),Number(p.lat),p.category,p.note||'',Number.isFinite(Number(p.score)) ? Math.max(0,Math.min(10,Number(p.score))) : 5])
     const ids = places.map((p:any)=>p.id)
     if (ids.length) await db.query('DELETE FROM places WHERE NOT (id = ANY($1::text[]))',[ids])
     else await db.query('DELETE FROM places')

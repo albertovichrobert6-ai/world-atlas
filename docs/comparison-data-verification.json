@@ -1,0 +1,896 @@
+{
+  "checkedAt": "2026-11-04T13:10:06.910Z",
+  "countriesRequested": 250,
+  "connectedCriteria": 9,
+  "sourceIndicators": 10,
+  "scoreRows": 1695,
+  "rawValuesChecked": 1886,
+  "differenceCount": 0,
+  "differences": [],
+  "sources": [
+    {
+      "id": "VC.IHR.PSRC.P5",
+      "name": "Intentional homicides · UNODC",
+      "url": "https://data.worldbank.org/indicator/VC.IHR.PSRC.P5",
+      "loadedAt": "2026-11-04T13:04:52.961Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "SL.UEM.TOTL.NE.ZS",
+      "name": "Unemployment · ILO national estimate",
+      "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.NE.ZS",
+      "loadedAt": "2026-11-04T13:04:32.441Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "NY.GNP.PCAP.PP.KD",
+      "name": "GNI per capita, constant PPP · World Bank",
+      "url": "https://data.worldbank.org/indicator/NY.GNP.PCAP.PP.KD",
+      "loadedAt": "2026-11-04T13:04:32.448Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "SE.SEC.CMPT.LO.ZS",
+      "name": "Lower secondary completion rate · UNESCO UIS",
+      "url": "https://data.worldbank.org/indicator/SE.SEC.CMPT.LO.ZS",
+      "loadedAt": "2026-11-04T13:04:50.094Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "EN.ATM.PM25.MC.M3",
+      "name": "PM2.5 exposure · IHME / World Bank",
+      "url": "https://data.worldbank.org/indicator/EN.ATM.PM25.MC.M3",
+      "loadedAt": "2026-11-04T13:04:50.097Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "EG.ELC.ACCS.ZS",
+      "name": "Access to electricity · World Bank",
+      "url": "https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS",
+      "loadedAt": "2026-11-04T13:04:50.070Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "IT.NET.USER.ZS",
+      "name": "Individuals using the Internet · ITU",
+      "url": "https://data.worldbank.org/indicator/IT.NET.USER.ZS",
+      "loadedAt": "2026-11-04T13:04:53.092Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "NY.GDP.PCAP.KD.ZG",
+      "name": "GDP per capita growth · World Bank",
+      "url": "https://data.worldbank.org/indicator/NY.GDP.PCAP.KD.ZG",
+      "loadedAt": "2026-11-04T13:04:32.722Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "GOV_WGI_RL_SC",
+      "name": "Rule of law · World Bank WGI",
+      "url": "https://data.worldbank.org/indicator/GOV_WGI_RL_SC",
+      "loadedAt": "2026-11-04T13:04:32.431Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    },
+    {
+      "id": "SH_UHC_SCI",
+      "name": "UHC service coverage · WHO",
+      "url": "https://data.worldbank.org/indicator/SH_UHC_SCI",
+      "loadedAt": "2026-11-04T13:04:32.436Z",
+      "sourceUpdatedAt": "2026-10-08",
+      "status": "ready"
+    }
+  ],
+  "samples": [
+    {
+      "countryCode": "AT",
+      "criterionId": "crime",
+      "data": {
+        "value": 9.8,
+        "year": 2023,
+        "methodology": {
+          "ru": "10 × (1 − убийства / 50), от 0 до 10. Выше — меньше убийств; это не общий индекс преступности.",
+          "en": "10 × (1 − homicides / 50), clamped to 0–10. Higher means fewer homicides, not an overall crime index."
+        },
+        "sources": [
+          {
+            "name": "Intentional homicides · UNODC",
+            "value": 0.876191031111463,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/VC.IHR.PSRC.P5",
+            "unit": "per 100,000",
+            "indicatorId": "VC.IHR.PSRC.P5"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "AT",
+      "criterionId": "work",
+      "data": {
+        "value": 8.1,
+        "year": 2025,
+        "methodology": {
+          "ru": "10 × (1 − безработица / 30), от 0 до 10. Национальные определения безработицы могут различаться.",
+          "en": "10 × (1 − unemployment / 30), clamped to 0–10. National definitions can differ."
+        },
+        "sources": [
+          {
+            "name": "Unemployment · ILO national estimate",
+            "value": 5.778,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.NE.ZS",
+            "unit": "%",
+            "indicatorId": "SL.UEM.TOTL.NE.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "AT",
+      "criterionId": "salary",
+      "data": {
+        "value": 8.2,
+        "year": 2024,
+        "methodology": {
+          "ru": "Логарифмическая шкала ВНД по ППС: 1 000–150 000 международных долларов 2021 года → 0–10. Это не зарплата.",
+          "en": "Log GNI PPP scale: 1,000–150,000 constant 2021 international dollars → 0–10. This is not a salary."
+        },
+        "sources": [
+          {
+            "name": "GNI per capita, constant PPP · World Bank",
+            "value": 62384.5088155328,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/NY.GNP.PCAP.PP.KD",
+            "unit": "2021 intl.$",
+            "indicatorId": "NY.GNP.PCAP.PP.KD"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "AT",
+      "criterionId": "education",
+      "data": {
+        "value": 9.6,
+        "year": 2024,
+        "methodology": {
+          "ru": "Показатель завершения основной школы / 10, максимум 10. Исходный валовой показатель может превышать 100%; качество обучения не измеряется.",
+          "en": "Lower secondary completion / 10, capped at 10. The gross ratio can exceed 100%; it does not measure learning quality."
+        },
+        "sources": [
+          {
+            "name": "Lower secondary completion rate · UNESCO UIS",
+            "value": 95.8020782470703,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/SE.SEC.CMPT.LO.ZS",
+            "unit": "%",
+            "indicatorId": "SE.SEC.CMPT.LO.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "AT",
+      "criterionId": "ecology",
+      "data": {
+        "value": 8,
+        "year": 2023,
+        "methodology": {
+          "ru": "10 × (1 − PM2.5 / 50), от 0 до 10. Шкала приложения; не индекс ВОЗ и не вся экология. Рекомендация ВОЗ для среднегодового PM2.5 — 5 мкг/м³.",
+          "en": "10 × (1 − PM2.5 / 50), clamped to 0–10. An app scale, not a WHO index or all environmental quality. WHO annual PM2.5 guideline: 5 µg/m³."
+        },
+        "sources": [
+          {
+            "name": "PM2.5 exposure · IHME / World Bank",
+            "value": 10.0337620235066,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/EN.ATM.PM25.MC.M3",
+            "unit": "µg/m³",
+            "indicatorId": "EN.ATM.PM25.MC.M3"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "AT",
+      "criterionId": "infrastructure",
+      "data": {
+        "value": 9.6,
+        "year": 2024,
+        "methodology": {
+          "ru": "Среднее долей доступа к электричеству и использования интернета / 10. Нужны оба показателя; годы могут различаться. Транспорт и качество связи не учитываются.",
+          "en": "Mean electricity access and internet use / 10. Both components are required; years may differ. Transport and connection quality are not measured."
+        },
+        "sources": [
+          {
+            "name": "Access to electricity · World Bank",
+            "value": 100,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS",
+            "unit": "%",
+            "indicatorId": "EG.ELC.ACCS.ZS"
+          },
+          {
+            "name": "Individuals using the Internet · ITU",
+            "value": 91.92573373,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/IT.NET.USER.ZS",
+            "unit": "%",
+            "indicatorId": "IT.NET.USER.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "AT",
+      "criterionId": "prospects",
+      "data": {
+        "value": 5.1,
+        "year": 2025,
+        "methodology": {
+          "ru": "(Реальный рост ВВП на душу + 10) / 2, от 0 до 10. Последнее наблюдение, не прогноз.",
+          "en": "(Real GDP per capita growth + 10) / 2, clamped to 0–10. Latest observation, not a forecast."
+        },
+        "sources": [
+          {
+            "name": "GDP per capita growth · World Bank",
+            "value": 0.285965556994498,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/NY.GDP.PCAP.KD.ZG",
+            "unit": "%",
+            "indicatorId": "NY.GDP.PCAP.KD.ZG"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "AT",
+      "criterionId": "law",
+      "data": {
+        "value": 8.6,
+        "year": 2025,
+        "methodology": {
+          "ru": "Абсолютная оценка WGI 0–100 / 10. Восприятие верховенства права, с неопределённостью; не процентиль и не прежний RL.EST.",
+          "en": "Absolute WGI governance score 0–100 / 10. Perceived rule of law with uncertainty, not a percentile or the old RL.EST."
+        },
+        "sources": [
+          {
+            "name": "Rule of law · World Bank WGI",
+            "value": 85.8281322,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/GOV_WGI_RL_SC",
+            "unit": "/100",
+            "indicatorId": "GOV_WGI_RL_SC"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "AT",
+      "criterionId": "medicine",
+      "data": {
+        "value": 8.4,
+        "year": 2023,
+        "methodology": {
+          "ru": "Индекс охвата основными медицинскими услугами ВОЗ / 10. Не измеряет стоимость лечения и финансовую защиту.",
+          "en": "WHO essential health service coverage index / 10. Does not measure treatment costs or financial protection."
+        },
+        "sources": [
+          {
+            "name": "UHC service coverage · WHO",
+            "value": 84,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/SH_UHC_SCI",
+            "unit": "/100",
+            "indicatorId": "SH_UHC_SCI"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "BR",
+      "criterionId": "crime",
+      "data": {
+        "value": 6.1,
+        "year": 2023,
+        "methodology": {
+          "ru": "10 × (1 − убийства / 50), от 0 до 10. Выше — меньше убийств; это не общий индекс преступности.",
+          "en": "10 × (1 − homicides / 50), clamped to 0–10. Higher means fewer homicides, not an overall crime index."
+        },
+        "sources": [
+          {
+            "name": "Intentional homicides · UNODC",
+            "value": 19.2752957673079,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/VC.IHR.PSRC.P5",
+            "unit": "per 100,000",
+            "indicatorId": "VC.IHR.PSRC.P5"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "BR",
+      "criterionId": "work",
+      "data": {
+        "value": 8.1,
+        "year": 2025,
+        "methodology": {
+          "ru": "10 × (1 − безработица / 30), от 0 до 10. Национальные определения безработицы могут различаться.",
+          "en": "10 × (1 − unemployment / 30), clamped to 0–10. National definitions can differ."
+        },
+        "sources": [
+          {
+            "name": "Unemployment · ILO national estimate",
+            "value": 5.832,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.NE.ZS",
+            "unit": "%",
+            "indicatorId": "SL.UEM.TOTL.NE.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "BR",
+      "criterionId": "salary",
+      "data": {
+        "value": 5.9,
+        "year": 2025,
+        "methodology": {
+          "ru": "Логарифмическая шкала ВНД по ППС: 1 000–150 000 международных долларов 2021 года → 0–10. Это не зарплата.",
+          "en": "Log GNI PPP scale: 1,000–150,000 constant 2021 international dollars → 0–10. This is not a salary."
+        },
+        "sources": [
+          {
+            "name": "GNI per capita, constant PPP · World Bank",
+            "value": 19212.2900480797,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/NY.GNP.PCAP.PP.KD",
+            "unit": "2021 intl.$",
+            "indicatorId": "NY.GNP.PCAP.PP.KD"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "BR",
+      "criterionId": "ecology",
+      "data": {
+        "value": 7.3,
+        "year": 2023,
+        "methodology": {
+          "ru": "10 × (1 − PM2.5 / 50), от 0 до 10. Шкала приложения; не индекс ВОЗ и не вся экология. Рекомендация ВОЗ для среднегодового PM2.5 — 5 мкг/м³.",
+          "en": "10 × (1 − PM2.5 / 50), clamped to 0–10. An app scale, not a WHO index or all environmental quality. WHO annual PM2.5 guideline: 5 µg/m³."
+        },
+        "sources": [
+          {
+            "name": "PM2.5 exposure · IHME / World Bank",
+            "value": 13.3827173243912,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/EN.ATM.PM25.MC.M3",
+            "unit": "µg/m³",
+            "indicatorId": "EN.ATM.PM25.MC.M3"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "BR",
+      "criterionId": "infrastructure",
+      "data": {
+        "value": 9.2,
+        "year": 2024,
+        "methodology": {
+          "ru": "Среднее долей доступа к электричеству и использования интернета / 10. Нужны оба показателя; годы могут различаться. Транспорт и качество связи не учитываются.",
+          "en": "Mean electricity access and internet use / 10. Both components are required; years may differ. Transport and connection quality are not measured."
+        },
+        "sources": [
+          {
+            "name": "Access to electricity · World Bank",
+            "value": 99.8,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS",
+            "unit": "%",
+            "indicatorId": "EG.ELC.ACCS.ZS"
+          },
+          {
+            "name": "Individuals using the Internet · ITU",
+            "value": 84.46347227,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/IT.NET.USER.ZS",
+            "unit": "%",
+            "indicatorId": "IT.NET.USER.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "BR",
+      "criterionId": "prospects",
+      "data": {
+        "value": 5.9,
+        "year": 2025,
+        "methodology": {
+          "ru": "(Реальный рост ВВП на душу + 10) / 2, от 0 до 10. Последнее наблюдение, не прогноз.",
+          "en": "(Real GDP per capita growth + 10) / 2, clamped to 0–10. Latest observation, not a forecast."
+        },
+        "sources": [
+          {
+            "name": "GDP per capita growth · World Bank",
+            "value": 1.89458783745351,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/NY.GDP.PCAP.KD.ZG",
+            "unit": "%",
+            "indicatorId": "NY.GDP.PCAP.KD.ZG"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "BR",
+      "criterionId": "law",
+      "data": {
+        "value": 5.1,
+        "year": 2025,
+        "methodology": {
+          "ru": "Абсолютная оценка WGI 0–100 / 10. Восприятие верховенства права, с неопределённостью; не процентиль и не прежний RL.EST.",
+          "en": "Absolute WGI governance score 0–100 / 10. Perceived rule of law with uncertainty, not a percentile or the old RL.EST."
+        },
+        "sources": [
+          {
+            "name": "Rule of law · World Bank WGI",
+            "value": 50.6314613,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/GOV_WGI_RL_SC",
+            "unit": "/100",
+            "indicatorId": "GOV_WGI_RL_SC"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "BR",
+      "criterionId": "medicine",
+      "data": {
+        "value": 8.4,
+        "year": 2023,
+        "methodology": {
+          "ru": "Индекс охвата основными медицинскими услугами ВОЗ / 10. Не измеряет стоимость лечения и финансовую защиту.",
+          "en": "WHO essential health service coverage index / 10. Does not measure treatment costs or financial protection."
+        },
+        "sources": [
+          {
+            "name": "UHC service coverage · WHO",
+            "value": 84,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/SH_UHC_SCI",
+            "unit": "/100",
+            "indicatorId": "SH_UHC_SCI"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "crime",
+      "data": {
+        "value": 9.7,
+        "year": 2023,
+        "methodology": {
+          "ru": "10 × (1 − убийства / 50), от 0 до 10. Выше — меньше убийств; это не общий индекс преступности.",
+          "en": "10 × (1 − homicides / 50), clamped to 0–10. Higher means fewer homicides, not an overall crime index."
+        },
+        "sources": [
+          {
+            "name": "Intentional homicides · UNODC",
+            "value": 1.33506280409367,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/VC.IHR.PSRC.P5",
+            "unit": "per 100,000",
+            "indicatorId": "VC.IHR.PSRC.P5"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "work",
+      "data": {
+        "value": 7.4,
+        "year": 2025,
+        "methodology": {
+          "ru": "10 × (1 − безработица / 30), от 0 до 10. Национальные определения безработицы могут различаться.",
+          "en": "10 × (1 − unemployment / 30), clamped to 0–10. National definitions can differ."
+        },
+        "sources": [
+          {
+            "name": "Unemployment · ILO national estimate",
+            "value": 7.7,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.NE.ZS",
+            "unit": "%",
+            "indicatorId": "SL.UEM.TOTL.NE.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "salary",
+      "data": {
+        "value": 8,
+        "year": 2024,
+        "methodology": {
+          "ru": "Логарифмическая шкала ВНД по ППС: 1 000–150 000 международных долларов 2021 года → 0–10. Это не зарплата.",
+          "en": "Log GNI PPP scale: 1,000–150,000 constant 2021 international dollars → 0–10. This is not a salary."
+        },
+        "sources": [
+          {
+            "name": "GNI per capita, constant PPP · World Bank",
+            "value": 55091.1083436107,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/NY.GNP.PCAP.PP.KD",
+            "unit": "2021 intl.$",
+            "indicatorId": "NY.GNP.PCAP.PP.KD"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "education",
+      "data": {
+        "value": 9.9,
+        "year": 2024,
+        "methodology": {
+          "ru": "Показатель завершения основной школы / 10, максимум 10. Исходный валовой показатель может превышать 100%; качество обучения не измеряется.",
+          "en": "Lower secondary completion / 10, capped at 10. The gross ratio can exceed 100%; it does not measure learning quality."
+        },
+        "sources": [
+          {
+            "name": "Lower secondary completion rate · UNESCO UIS",
+            "value": 99.4942398071289,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/SE.SEC.CMPT.LO.ZS",
+            "unit": "%",
+            "indicatorId": "SE.SEC.CMPT.LO.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "ecology",
+      "data": {
+        "value": 8.4,
+        "year": 2023,
+        "methodology": {
+          "ru": "10 × (1 − PM2.5 / 50), от 0 до 10. Шкала приложения; не индекс ВОЗ и не вся экология. Рекомендация ВОЗ для среднегодового PM2.5 — 5 мкг/м³.",
+          "en": "10 × (1 − PM2.5 / 50), clamped to 0–10. An app scale, not a WHO index or all environmental quality. WHO annual PM2.5 guideline: 5 µg/m³."
+        },
+        "sources": [
+          {
+            "name": "PM2.5 exposure · IHME / World Bank",
+            "value": 8.22738625697416,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/EN.ATM.PM25.MC.M3",
+            "unit": "µg/m³",
+            "indicatorId": "EN.ATM.PM25.MC.M3"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "infrastructure",
+      "data": {
+        "value": 9.4,
+        "year": 2024,
+        "methodology": {
+          "ru": "Среднее долей доступа к электричеству и использования интернета / 10. Нужны оба показателя; годы могут различаться. Транспорт и качество связи не учитываются.",
+          "en": "Mean electricity access and internet use / 10. Both components are required; years may differ. Transport and connection quality are not measured."
+        },
+        "sources": [
+          {
+            "name": "Access to electricity · World Bank",
+            "value": 100,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS",
+            "unit": "%",
+            "indicatorId": "EG.ELC.ACCS.ZS"
+          },
+          {
+            "name": "Individuals using the Internet · ITU",
+            "value": 88.65381638,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/IT.NET.USER.ZS",
+            "unit": "%",
+            "indicatorId": "IT.NET.USER.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "prospects",
+      "data": {
+        "value": 5.3,
+        "year": 2025,
+        "methodology": {
+          "ru": "(Реальный рост ВВП на душу + 10) / 2, от 0 до 10. Последнее наблюдение, не прогноз.",
+          "en": "(Real GDP per capita growth + 10) / 2, clamped to 0–10. Latest observation, not a forecast."
+        },
+        "sources": [
+          {
+            "name": "GDP per capita growth · World Bank",
+            "value": 0.593421268268841,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/NY.GDP.PCAP.KD.ZG",
+            "unit": "%",
+            "indicatorId": "NY.GDP.PCAP.KD.ZG"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "law",
+      "data": {
+        "value": 7.5,
+        "year": 2025,
+        "methodology": {
+          "ru": "Абсолютная оценка WGI 0–100 / 10. Восприятие верховенства права, с неопределённостью; не процентиль и не прежний RL.EST.",
+          "en": "Absolute WGI governance score 0–100 / 10. Perceived rule of law with uncertainty, not a percentile or the old RL.EST."
+        },
+        "sources": [
+          {
+            "name": "Rule of law · World Bank WGI",
+            "value": 74.6126471,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/GOV_WGI_RL_SC",
+            "unit": "/100",
+            "indicatorId": "GOV_WGI_RL_SC"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "FR",
+      "criterionId": "medicine",
+      "data": {
+        "value": 8.2,
+        "year": 2023,
+        "methodology": {
+          "ru": "Индекс охвата основными медицинскими услугами ВОЗ / 10. Не измеряет стоимость лечения и финансовую защиту.",
+          "en": "WHO essential health service coverage index / 10. Does not measure treatment costs or financial protection."
+        },
+        "sources": [
+          {
+            "name": "UHC service coverage · WHO",
+            "value": 82,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/SH_UHC_SCI",
+            "unit": "/100",
+            "indicatorId": "SH_UHC_SCI"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "crime",
+      "data": {
+        "value": 8.8,
+        "year": 2023,
+        "methodology": {
+          "ru": "10 × (1 − убийства / 50), от 0 до 10. Выше — меньше убийств; это не общий индекс преступности.",
+          "en": "10 × (1 − homicides / 50), clamped to 0–10. Higher means fewer homicides, not an overall crime index."
+        },
+        "sources": [
+          {
+            "name": "Intentional homicides · UNODC",
+            "value": 5.76340794073065,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/VC.IHR.PSRC.P5",
+            "unit": "per 100,000",
+            "indicatorId": "VC.IHR.PSRC.P5"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "work",
+      "data": {
+        "value": 8.6,
+        "year": 2025,
+        "methodology": {
+          "ru": "10 × (1 − безработица / 30), от 0 до 10. Национальные определения безработицы могут различаться.",
+          "en": "10 × (1 − unemployment / 30), clamped to 0–10. National definitions can differ."
+        },
+        "sources": [
+          {
+            "name": "Unemployment · ILO national estimate",
+            "value": 4.282,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.NE.ZS",
+            "unit": "%",
+            "indicatorId": "SL.UEM.TOTL.NE.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "salary",
+      "data": {
+        "value": 8.6,
+        "year": 2024,
+        "methodology": {
+          "ru": "Логарифмическая шкала ВНД по ППС: 1 000–150 000 международных долларов 2021 года → 0–10. Это не зарплата.",
+          "en": "Log GNI PPP scale: 1,000–150,000 constant 2021 international dollars → 0–10. This is not a salary."
+        },
+        "sources": [
+          {
+            "name": "GNI per capita, constant PPP · World Bank",
+            "value": 75331.5520755783,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/NY.GNP.PCAP.PP.KD",
+            "unit": "2021 intl.$",
+            "indicatorId": "NY.GNP.PCAP.PP.KD"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "education",
+      "data": {
+        "value": 10,
+        "year": 2022,
+        "methodology": {
+          "ru": "Показатель завершения основной школы / 10, максимум 10. Исходный валовой показатель может превышать 100%; качество обучения не измеряется.",
+          "en": "Lower secondary completion / 10, capped at 10. The gross ratio can exceed 100%; it does not measure learning quality."
+        },
+        "sources": [
+          {
+            "name": "Lower secondary completion rate · UNESCO UIS",
+            "value": 101.35814666748,
+            "year": 2022,
+            "url": "https://data.worldbank.org/indicator/SE.SEC.CMPT.LO.ZS",
+            "unit": "%",
+            "indicatorId": "SE.SEC.CMPT.LO.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "ecology",
+      "data": {
+        "value": 8.6,
+        "year": 2023,
+        "methodology": {
+          "ru": "10 × (1 − PM2.5 / 50), от 0 до 10. Шкала приложения; не индекс ВОЗ и не вся экология. Рекомендация ВОЗ для среднегодового PM2.5 — 5 мкг/м³.",
+          "en": "10 × (1 − PM2.5 / 50), clamped to 0–10. An app scale, not a WHO index or all environmental quality. WHO annual PM2.5 guideline: 5 µg/m³."
+        },
+        "sources": [
+          {
+            "name": "PM2.5 exposure · IHME / World Bank",
+            "value": 6.96804491055748,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/EN.ATM.PM25.MC.M3",
+            "unit": "µg/m³",
+            "indicatorId": "EN.ATM.PM25.MC.M3"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "infrastructure",
+      "data": {
+        "value": 9.7,
+        "year": 2024,
+        "methodology": {
+          "ru": "Среднее долей доступа к электричеству и использования интернета / 10. Нужны оба показателя; годы могут различаться. Транспорт и качество связи не учитываются.",
+          "en": "Mean electricity access and internet use / 10. Both components are required; years may differ. Transport and connection quality are not measured."
+        },
+        "sources": [
+          {
+            "name": "Access to electricity · World Bank",
+            "value": 100,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS",
+            "unit": "%",
+            "indicatorId": "EG.ELC.ACCS.ZS"
+          },
+          {
+            "name": "Individuals using the Internet · ITU",
+            "value": 94.69380188,
+            "year": 2024,
+            "url": "https://data.worldbank.org/indicator/IT.NET.USER.ZS",
+            "unit": "%",
+            "indicatorId": "IT.NET.USER.ZS"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "prospects",
+      "data": {
+        "value": 5.8,
+        "year": 2025,
+        "methodology": {
+          "ru": "(Реальный рост ВВП на душу + 10) / 2, от 0 до 10. Последнее наблюдение, не прогноз.",
+          "en": "(Real GDP per capita growth + 10) / 2, clamped to 0–10. Latest observation, not a forecast."
+        },
+        "sources": [
+          {
+            "name": "GDP per capita growth · World Bank",
+            "value": 1.62901328272834,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/NY.GDP.PCAP.KD.ZG",
+            "unit": "%",
+            "indicatorId": "NY.GDP.PCAP.KD.ZG"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "law",
+      "data": {
+        "value": 7.2,
+        "year": 2025,
+        "methodology": {
+          "ru": "Абсолютная оценка WGI 0–100 / 10. Восприятие верховенства права, с неопределённостью; не процентиль и не прежний RL.EST.",
+          "en": "Absolute WGI governance score 0–100 / 10. Perceived rule of law with uncertainty, not a percentile or the old RL.EST."
+        },
+        "sources": [
+          {
+            "name": "Rule of law · World Bank WGI",
+            "value": 71.672083,
+            "year": 2025,
+            "url": "https://data.worldbank.org/indicator/GOV_WGI_RL_SC",
+            "unit": "/100",
+            "indicatorId": "GOV_WGI_RL_SC"
+          }
+        ]
+      }
+    },
+    {
+      "countryCode": "US",
+      "criterionId": "medicine",
+      "data": {
+        "value": 8.8,
+        "year": 2023,
+        "methodology": {
+          "ru": "Индекс охвата основными медицинскими услугами ВОЗ / 10. Не измеряет стоимость лечения и финансовую защиту.",
+          "en": "WHO essential health service coverage index / 10. Does not measure treatment costs or financial protection."
+        },
+        "sources": [
+          {
+            "name": "UHC service coverage · WHO",
+            "value": 88,
+            "year": 2023,
+            "url": "https://data.worldbank.org/indicator/SH_UHC_SCI",
+            "unit": "/100",
+            "indicatorId": "SH_UHC_SCI"
+          }
+        ]
+      }
+    }
+  ]
+}

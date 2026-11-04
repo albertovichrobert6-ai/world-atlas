@@ -2,8 +2,8 @@ export type Experience = 'lived' | 'visited' | 'never'
 export type CompareCountry = { code: string; name: string; category: string; experience: Experience; favorite?: boolean }
 export type Criterion = { id: string; groupId: string; label: string; labelEn: string; source: string; sourceEn: string; personalOnly?: boolean }
 export type CriterionGroup = { id: string; title: string; titleEn: string; criteria: Criterion[] }
-export type DataSource = { name: string; value: number; url?: string; year?: number }
-export type InternetScore = { value: number; year: number; sources: DataSource[] } | null
+export type DataSource = { name: string; value: number; url?: string; year?: number; unit?: string; indicatorId?: string }
+export type InternetScore = { value: number; year: number; sources: DataSource[]; methodology?: { ru: string; en: string } } | null
 export type UserScore = { value: number; note?: string; updatedAt: string } | null
 export type CompareScore = { countryCode: string; criterionId: string; data: InternetScore }
 
@@ -12,34 +12,52 @@ const makeGroup = (id:string,title:string,titleEn:string,criteria:Array<Omit<Cri
 
 export const CRITERION_GROUPS: CriterionGroup[] = [
   makeGroup('safety_law','Безопасность и право','Safety and law',[
-    makeCriterion('safety', 'Безопасность', 'Safety', 'Индекс мира · 2025', 'Global Peace Index · 2025'),
-  makeCriterion('crime', '\u041d\u0430\u043c\u0435\u0440\u0435\u043d\u043d\u044b\u0435 \u0443\u0431\u0438\u0439\u0441\u0442\u0432\u0430', 'Intentional homicides', '\u043d\u0430 100 000 \u0436\u0438\u0442\u0435\u043b\u0435\u0439', 'per 100,000 people'),
-  makeCriterion('law', '\u041f\u0440\u0430\u0432\u043e\u0432\u0430\u044f \u0441\u0438\u0441\u0442\u0435\u043c\u0430', 'Legal system', 'Rule of Law Estimate', 'World Bank Rule of Law Estimate'),
-    makeCriterion('tolerance', 'Толерантность', 'Tolerance', 'Индекс инклюзивности · 2024', 'Inclusion Index · 2024'),
+    makeCriterion('safety','Безопасность','Safety','GPI · источник не подключён','GPI · source not connected'),
+    makeCriterion('crime','Умышленные убийства','Intentional homicides','на 100 000 жителей · выше балл — меньше убийств','per 100,000 people · higher score means fewer homicides'),
+    makeCriterion('law','Верховенство права','Rule of law','WGI · абсолютная шкала 0–100','WGI · absolute governance score 0–100'),
+    makeCriterion('tolerance','Толерантность','Tolerance','Сопоставимый источник не подключён','Comparable source not connected'),
   ]),
   makeGroup('money_work','Деньги и работа','Money and work',[
-    makeCriterion('cost', 'Прожиточный минимум', 'Cost of living', 'Стоимость жизни · 2025', 'Cost of Living · 2025'),
-  makeCriterion('work', '\u0420\u0430\u0431\u043e\u0442\u0430 / \u0431\u0438\u0437\u043d\u0435\u0441', 'Work / business', '\u0431\u0435\u0437\u0440\u0430\u0431\u043e\u0442\u0438\u0446\u0430 \u0438 \u0440\u043e\u0441\u0442 \u0412\u0412\u041f', 'unemployment and GDP growth'),
-  makeCriterion('salary', '\u0414\u043e\u0445\u043e\u0434 \u043d\u0430 \u0434\u0443\u0448\u0443 \u043d\u0430\u0441\u0435\u043b\u0435\u043d\u0438\u044f', 'Income per person', '\u0412\u041d\u0414 \u043d\u0430 \u0434\u0443\u0448\u0443 \u043f\u043e \u041f\u041f\u0421', 'GNI per capita, PPP'),
-    makeCriterion('social', 'Социальная защита', 'Social protection', 'Охват соцзащиты · 2023', 'Social protection coverage · 2023'),
-  makeCriterion('prospects', '\u041f\u0435\u0440\u0441\u043f\u0435\u043a\u0442\u0438\u0432\u044b', 'Prospects', '\u0440\u043e\u0441\u0442 \u0412\u0412\u041f \u043d\u0430 \u0434\u0443\u0448\u0443', 'GDP per capita growth'),
+    makeCriterion('cost','Стоимость жизни','Cost of living','Нужны город и личный бюджет','Requires a city and personal budget'),
+    makeCriterion('work','Безработица','Unemployment','доля рабочей силы · национальная оценка','share of labour force · national estimate'),
+    makeCriterion('salary','Доход на душу населения','Income per person','ВНД по ППС · в ценах 2021 года','GNI PPP · constant 2021 international dollars'),
+    makeCriterion('social','Социальная защита','Social protection','Сопоставимый источник не подключён','Comparable source not connected'),
+    makeCriterion('prospects','Рост ВВП на душу','GDP per capita growth','реальный годовой рост · не прогноз','real annual growth · not a forecast'),
   ]),
   makeGroup('health_env','Здоровье и среда','Health and environment',[
-  makeCriterion('medicine', '\u041c\u0435\u0434\u0438\u0446\u0438\u043d\u0430', 'Healthcare', '\u0438\u043d\u0434\u0435\u043a\u0441 \u043e\u0445\u0432\u0430\u0442\u0430 \u043c\u0435\u0434\u0438\u0446\u0438\u043d\u0441\u043a\u0438\u043c\u0438 \u0443\u0441\u043b\u0443\u0433\u0430\u043c\u0438', 'UHC service coverage index'),
-  makeCriterion('education', '\u041e\u0431\u0440\u0430\u0437\u043e\u0432\u0430\u043d\u0438\u0435', 'Education', '\u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u0435 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u0439 \u0448\u043a\u043e\u043b\u044b', 'lower secondary completion rate'),
-  makeCriterion('ecology', '\u042d\u043a\u043e\u043b\u043e\u0433\u0438\u044f', 'Environment', '\u0432\u043e\u0437\u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 PM2.5', 'PM2.5 exposure'),
-  makeCriterion('infrastructure', '\u0418\u043d\u0444\u0440\u0430\u0441\u0442\u0440\u0443\u043a\u0442\u0443\u0440\u0430', 'Infrastructure', '\u0434\u043e\u0441\u0442\u0443\u043f \u043a \u044d\u043b\u0435\u043a\u0442\u0440\u0438\u0447\u0435\u0441\u0442\u0432\u0443 \u0438 \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442\u0443', 'electricity and internet access'),
-    makeCriterion('happiness', 'Уровень жизни / счастья', 'Quality of life / happiness', 'Отчёт о счастье · 2025', 'World Happiness Report · 2025'),
+    makeCriterion('medicine','Охват медицинских услуг','Health service coverage','UHC · ВОЗ · шкала 0–100','UHC · WHO · scale 0–100'),
+    makeCriterion('education','Завершение основной школы','Lower secondary completion','валовой показатель · UNESCO UIS','gross completion ratio · UNESCO UIS'),
+    makeCriterion('ecology','Чистота воздуха','Air quality','среднегодовой PM2.5 · мкг/м³','annual population-weighted PM2.5 · µg/m³'),
+    makeCriterion('infrastructure','Электричество и интернет','Electricity and internet','доступ и использование · % населения','access and use · % of population'),
+    makeCriterion('happiness','Удовлетворённость жизнью','Life evaluation','WHR · источник не подключён','WHR · source not connected'),
   ]),
   makeGroup('people_leisure','Люди и досуг','People and leisure',[
-    makeCriterion('diaspora', 'Диаспора', 'Diaspora', 'Мигранты из вашей страны · 2024', 'Migrants from your country · 2024'),
-    makeCriterion('circle', 'Круг общения', 'Social circle', 'Только ваша оценка', 'Your rating only', true),
-    makeCriterion('language', 'Язык', 'Language', 'Языки страны и уровень английского', 'Country languages and English proficiency'),
-    makeCriterion('culture', 'Культура', 'Culture', 'Объекты ЮНЕСКО · 2024', 'UNESCO sites · 2024'),
-    makeCriterion('entertainment', 'Развлечения', 'Entertainment', 'Только ваша оценка', 'Your rating only', true),
-    makeCriterion('sport', 'Спорт', 'Sports', 'Только ваша оценка', 'Your rating only', true),
+    makeCriterion('diaspora','Диаспора','Diaspora','Нужна страна происхождения','Requires a country of origin'),
+    makeCriterion('circle','Круг общения','Social circle','Только ваша оценка','Your rating only',true),
+    makeCriterion('language','Языковой комфорт','Language comfort','Зависит от ваших языков','Depends on your languages',true),
+    makeCriterion('culture','Культурная среда','Cultural life','Только ваша оценка','Your rating only',true),
+    makeCriterion('entertainment','Развлечения','Entertainment','Только ваша оценка','Your rating only',true),
+    makeCriterion('sport','Спорт','Sports','Только ваша оценка','Your rating only',true),
   ]),
 ]
+
+// Only migrate known default names; preserve user-renamed criteria and their IDs.
+const LEGACY_LABELS: Record<string, string[][]> = {
+  crime: [['Криминал','Crime'],['Намеренные убийства','Intentional homicides']],
+  law: [['Правовая система','Legal system']], cost: [['Прожиточный минимум','Cost of living']],
+  work: [['Работа / бизнес','Work / business']], salary: [['Средняя зарплата','Average salary']],
+  prospects: [['Перспективы','Prospects']], medicine: [['Медицина','Healthcare']],
+  education: [['Образование','Education']], ecology: [['Экология','Environment']],
+  infrastructure: [['Инфраструктура','Infrastructure']], happiness: [['Уровень жизни / счастья','Quality of life / happiness']],
+  language: [['Язык','Language']], culture: [['Культура','Culture']],
+}
+export function refreshBuiltinCriterion(criterion: Criterion): Criterion {
+  const current = CRITERION_GROUPS.flatMap(group => group.criteria).find(item => item.id === criterion.id)
+  if (!current) return criterion
+  const legacy = LEGACY_LABELS[criterion.id]?.some(([ru,en]) => criterion.label === ru && criterion.labelEn === en)
+  return { ...criterion, ...(legacy ? { label: current.label, labelEn: current.labelEn } : {}), source: current.source, sourceEn: current.sourceEn, personalOnly: current.personalOnly }
+}
+
 
 export const DEMO_COUNTRIES: CompareCountry[] = [
   { code: 'BR', name: 'Бразилия', category: 'Не интересно', experience: 'never' },
@@ -118,7 +136,7 @@ export function topGaps(countries: CompareCountry[], dataScores: CompareScore[],
     const rawUser = users[country.code]?.[criterion.id]
     const user = typeof rawUser === 'number' ? rawUser : rawUser?.value ?? null
     return data == null || user == null ? [] : [{ code: country.code, criterionId: criterion.id, gap: user - data, data, user }]
-  }))).sort((a,b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0,limit)
+  }))).filter(item=>Math.abs(item.gap)>=0.05).sort((a,b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0,limit)
 }
 
 export function groupAverages(country: CompareCountry, group: CriterionGroup, dataScores: CompareScore[], users: Record<string, Record<string, UserScore | number | null>>) {

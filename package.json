@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 127.0.0.1\"",
     "build": "tsc --noEmit && vite build",
-    "test:comparison": "node --import tsx --test tests/comparisonModel.test.ts",
+    "test:comparison": "node --import tsx --test tests/comparisonModel.test.ts tests/comparisonIndicators.test.ts tests/comparisonRefresh.test.ts tests/comparisonEditing.test.ts",
+    "test:countries": "node --import tsx --test tests/countryCatalog.test.ts",
+    "test:map": "node --import tsx --test tests/mapInteractions.test.ts tests/countryProfile.test.ts",
+    "audit:comparison": "node --import tsx scripts/audit-comparison.mts",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
