@@ -3,7 +3,7 @@ import { Check, ChevronDown, ChevronUp, Crosshair, ExternalLink, Plus, Star, Tra
 import type { CountryProfile } from './countryProfile'
 import './country-sheet.css'
 
-export type CountryMark = { id?: string; category: string; score: number; note: string; favorite?: boolean }
+export type CountryMark = { id?: string; category: string; score: number; note: string; noteHtml?:string; noteTitle?:string; favorite?: boolean }
 export default function CountrySheet({ code, name, language, saved, defaultCategory, categories, categoryLabel, sheetRef, onClose, onFocus, onCommit, onFavorite, onRemove, onCompare, renderRating }: {
   code: string; name: string; language: 'ru' | 'en'; saved?: CountryMark; defaultCategory: string; categories: string[]; categoryLabel: (value: string) => string
   sheetRef: RefObject<HTMLElement | null>; onClose: () => void; onFocus: () => void; onCommit: (value: CountryMark) => void; onFavorite: () => void; onRemove: () => void; onCompare: () => void
@@ -32,7 +32,7 @@ export default function CountrySheet({ code, name, language, saved, defaultCateg
     return () => controller.abort()
   }, [code, language, retry])
   const update = (patch: Partial<CountryMark>) => {
-    const next = { ...mark, ...patch }
+    const next = { ...mark, ...('note' in patch&&patch.note!==mark.note?{noteHtml:''}:{}), ...patch }
     setMark(next)
     if (saved) onCommit(next)
   }

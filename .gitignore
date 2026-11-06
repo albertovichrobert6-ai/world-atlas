@@ -3,6 +3,9 @@ dist/
 data/postgresql/
 data/postgresql.log
 data/pgpass.tmp
+data/comparison-cache.json
+data/comparison-cache.json.*.tmp
 .tools/
 .logs/
 npm-debug.log*
+*.tsbuildinfo

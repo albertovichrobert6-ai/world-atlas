@@ -1,0 +1,58 @@
+export const WORKSPACES_KEY='world-atlas-workspaces-v1'
+export const WORKSPACE_DATA_KEY='world-atlas-v1'
+export const MAX_WORKSPACES=10
+export type Workspace={id:string;name:string;createdAt:string}
+export type WorkspaceRegistry={version:1;activeId:string;items:Workspace[];deletedIds:string[]}
+export type WorkspaceStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'>&{workspaceId:string;clear:()=>void}
+export const validWorkspaceId=(id:unknown):id is string=>typeof id==='string'&&(id==='main'||/^ws-[a-f\d-]{36}$/i.test(id))
+const legacyKeys=[WORKSPACE_DATA_KEY,'world-atlas-comparison-v1','world-atlas-comparison-v1-before-catalog-v2','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-map-layers','world-atlas-record-selection','world-atlas-map-camera','world-atlas-dock-maximized','world-atlas-overview-layout','world-atlas-graph-camera','world-atlas-microphone','world-atlas-table-view']
+export function readWorkspaceJson<T>(storage:Pick<Storage,'getItem'>,key:string,fallback:T):T {
+  try{return JSON.parse(storage.getItem(key)||'null')??fallback}catch{return fallback}
+}
+export type WorkspaceCamera={center:[number,number];zoom:number;bearing:number;pitch:number}
+export function readWorkspaceCamera(storage:Pick<Storage,'getItem'>):WorkspaceCamera|null {
+  const value=readWorkspaceJson<WorkspaceCamera|null>(storage,'world-atlas-map-camera',null)
+  return value&&Array.isArray(value.center)&&value.center.length===2&&[...value.center,value.zoom,value.bearing,value.pitch].every(Number.isFinite)&&Math.abs(value.center[1])<=85.1?value:null
+}
+
+export function readWorkspaceRegistry(storage:Pick<Storage,'getItem'>):WorkspaceRegistry {
+  try{
+    const raw=JSON.parse(storage.getItem(WORKSPACES_KEY)||'null')
+    if(raw?.version===1&&Array.isArray(raw.items)){
+      const items:Workspace[]=[],deletedIds:string[]=Array.isArray(raw.deletedIds)?raw.deletedIds.filter(validWorkspaceId):[]
+      for(const item of raw.items)if(item&&validWorkspaceId(item.id)&&!deletedIds.includes(item.id)&&typeof item.name==='string'&&item.name.trim()&&!items.some(existing=>existing.id===item.id))items.push({id:item.id,name:item.name.trim().slice(0,80),createdAt:typeof item.createdAt==='string'?item.createdAt:''})
+      if(items.length)return {version:1,activeId:items.some(item=>item.id===raw.activeId)?raw.activeId:items[0].id,items,deletedIds}
+    }
+  }catch{}
+  return {version:1,activeId:'main',items:[{id:'main',name:'Основное',createdAt:new Date().toISOString()}],deletedIds:[]}
+}
+
+export function workspaceStorageKey(id:string,key:string){return id==='main'?key:`world-atlas-workspace:${id}:${key}`}
+export function createWorkspaceStorage(backend:Storage,id:string):WorkspaceStorage {
+  if(!validWorkspaceId(id))throw new Error('Invalid workspace')
+  const prefix=`world-atlas-workspace:${id}:`
+  const deleted=()=>readWorkspaceRegistry(backend).deletedIds.includes(id)
+  return {
+    workspaceId:id,
+    getItem:key=>deleted()?null:backend.getItem(workspaceStorageKey(id,key)),
+    setItem:(key,value)=>{if(!deleted())backend.setItem(workspaceStorageKey(id,key),value)},
+    removeItem:key=>backend.removeItem(workspaceStorageKey(id,key)),
+    clear:()=>{
+      const keys=id==='main'?legacyKeys:Array.from({length:backend.length},(_,index)=>backend.key(index)).filter((key):key is string=>Boolean(key?.startsWith(prefix)))
+      keys.forEach(key=>backend.removeItem(key))
+    },
+  }
+}
+
+export function removeWorkspace(registry:WorkspaceRegistry,id:string):WorkspaceRegistry {
+  if(registry.items.length<=1||!registry.items.some(item=>item.id===id))return registry
+  const index=registry.items.findIndex(item=>item.id===id),items=registry.items.filter(item=>item.id!==id)
+  return {...registry,items,activeId:registry.activeId===id?items[Math.min(index,items.length-1)].id:registry.activeId,deletedIds:[...new Set([...registry.deletedIds,id])]}
+}
+
+export function workspaceSummary(storage:Pick<Storage,'getItem'>){
+  try{
+    const data=JSON.parse(storage.getItem(WORKSPACE_DATA_KEY)||'{}'),places=Array.isArray(data.places)?data.places:[]
+    return {places:places.length,favorites:places.filter((place:any)=>place.favorite).length,notes:places.filter((place:any)=>place.note?.trim()||place.noteTitle?.trim()).length}
+  }catch{return {places:0,favorites:0,notes:0}}
+}

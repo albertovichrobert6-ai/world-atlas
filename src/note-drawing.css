@@ -1,0 +1,30 @@
+.note-drawing-modal{--draw-bg:#151c24;--draw-panel:#1f2933;--draw-line:#c4d8ee25;--draw-text:#edf3f7;--draw-muted:#9cabb8;position:fixed;inset:16px;z-index:1400;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--draw-line);border-radius:14px;background:var(--draw-bg);color:var(--draw-text);box-shadow:0 20px 90px #0009;font-family:inherit;font-size:13px;line-height:1.5;outline:none;color-scheme:dark}
+.note-drawing-modal.is-light{--draw-bg:#e9edf2;--draw-panel:#fff;--draw-line:#22364d26;--draw-text:#253445;--draw-muted:#6f7f90;color-scheme:light}
+.note-drawing-modal :is(button,input,select,textarea){font-family:inherit}
+.note-drawing-modal button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:30px;min-width:30px;padding:5px 7px;border:0;border-radius:5px;background:transparent;color:var(--draw-muted);cursor:pointer;font-size:12px}
+.note-drawing-modal button>svg{flex:none}.note-drawing-modal button:hover:not(:disabled){background:#7194b325;color:var(--draw-text)}
+.note-drawing-modal button:disabled{opacity:.3;cursor:default}.note-drawing-modal button[aria-pressed=true]{background:#4c88ed2b;color:#75a8ff}
+.note-drawing-modal :is(button,input,textarea,select):focus-visible{outline:none!important;box-shadow:none}
+.note-drawing-modal>header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;flex:none;padding:8px 16px;background:var(--draw-panel);border-bottom:1px solid var(--draw-line)}
+.note-drawing-modal>header>span,.note-drawing-modal>header>div{display:flex;align-items:center;gap:12px}
+.note-drawing-modal>header small{color:var(--draw-muted);font-size:10px}.note-drawing-modal>header .drawing-save{padding-inline:12px;background:#3475df;color:#fff}
+.drawing-toolbar{display:flex;align-items:center;gap:10px;flex:none;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--draw-line);background:var(--draw-panel)}
+.drawing-toolbar>div{display:flex;align-items:center;gap:2px;border-right:1px solid var(--draw-line);padding-right:10px}
+.drawing-toolbar .drawing-object-tools{margin-left:auto;padding-right:0;border:0}
+.drawing-toolbar>label{display:flex;align-items:center;gap:6px;color:var(--draw-muted);font-size:11px;white-space:nowrap}
+.drawing-toolbar :is(input,select){min-width:0;max-width:70px;height:28px;border:1px solid var(--draw-line);border-radius:4px;padding:3px;background:var(--draw-bg);color:var(--draw-text);font-size:11px}
+.drawing-toolbar input[type=color]{width:30px;padding:2px;cursor:pointer}
+.drawing-toolbar input[type=checkbox]{width:12px;height:12px;accent-color:#4383f3}
+.drawing-viewport{position:relative;min-width:0;min-height:0;flex:1;overflow:hidden;background-color:var(--draw-bg);background-image:radial-gradient(circle,#8b9dad38 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+.drawing-workspace{display:block;width:100%;height:100%;user-select:none;touch-action:none}
+.drawing-artboard-shadow{fill:#fff;filter:drop-shadow(0 3px 9px #0003)}
+.drawing-text-input{position:absolute;box-sizing:border-box;margin:0;padding:0;border:0;resize:none;outline:none;background:#ffffff12;font-family:Arial,sans-serif!important;white-space:pre;overflow:hidden;caret-color:currentColor;box-shadow:0 1px 0 #4383f3!important;border-radius:0}
+.drawing-text-input::placeholder{color:#6784a1;opacity:.65}
+.note-drawing-modal>footer{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px;flex:none;padding:4px 12px;background:var(--draw-panel);border-top:1px solid var(--draw-line);color:var(--draw-muted);font-size:11px}
+.note-drawing-modal>footer>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note-drawing-modal>footer>div{display:flex;align-items:center;gap:5px;flex:none}
+.note-drawing-modal>footer b{min-width:42px;text-align:center;font-size:11px;font-weight:500}
+.record-drawing-block{display:block;position:relative;width:fit-content;max-width:100%;margin:14px 0;line-height:0;white-space:normal}
+.record-drawing-block>svg{display:block;max-width:100%;width:760px;max-height:650px;height:auto;border-radius:7px}
+.records-document .record-drawing-edit{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:6px;background:#172331dd;color:#e2ecf5;opacity:0;transition:opacity .15s}
+.record-drawing-block:hover .record-drawing-edit,.record-drawing-edit:focus-visible{opacity:1}
+.records-rich-editor[data-image-text=true] .record-edit-surface img{cursor:text}

@@ -1,4 +1,7 @@
 import express from 'express'
+import { registerNoteAudio } from './noteAudio.ts'
+import { registerNoteSpeech } from './noteSpeech.ts'
+import { registerWorkspaces, workspaceSchema } from './workspaces.ts'
 import { Pool } from 'pg'
 import { inflateRawSync } from 'node:zlib'
 import { comparisonMeta, comparisonScores } from './comparisonData.ts'
@@ -31,14 +34,21 @@ await pool.query(`
   CREATE TABLE IF NOT EXISTS disputed_areas (id TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
   CREATE INDEX IF NOT EXISTS places_name_country_idx ON places (lower(name), lower(country));
   ALTER TABLE places ALTER COLUMN score TYPE DOUBLE PRECISION;
+  ALTER TABLE places ADD COLUMN IF NOT EXISTS note_html TEXT NOT NULL DEFAULT '';
+  ALTER TABLE places ADD COLUMN IF NOT EXISTS note_title TEXT NOT NULL DEFAULT '';
+  CREATE TABLE IF NOT EXISTS note_audio (id UUID PRIMARY KEY, mime TEXT NOT NULL, content BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
   INSERT INTO schema_migrations(version) VALUES(1) ON CONFLICT DO NOTHING;
 `)
+await pool.query(workspaceSchema)
 } catch (error) {
   console.warn('PostgreSQL is unavailable; continuing with browser-local storage.', error)
 }
 
 const app = express()
 app.use(express.json({ limit: '5mb' }))
+registerNoteAudio(app,pool)
+registerNoteSpeech(app)
+registerWorkspaces(app,pool)
 app.get('/api/country/:code', async (req, res) => {
   const code = normalizeCountryCode(String(req.params.code))
   if (!code) return res.status(400).json({ error: 'Unsupported country code' })
@@ -127,7 +137,7 @@ app.get('/api/conflicts', async (_req, res) => {
   catch (e) { res.status(502).json({ error: 'Не удалось обновить ленту геопривязанных упоминаний GDELT', detail: String(e), source: 'GDELT GEO 2.0' }) }
 })
 app.get('/api/places', async (_req, res) => {
-  try { const { rows } = await pool.query('SELECT id,name,country,longitude AS lon,latitude AS lat,category,note,score FROM places ORDER BY updated_at DESC'); res.json(rows) }
+  try { const { rows } = await pool.query('SELECT id,name,country,longitude AS lon,latitude AS lat,category,note,note_html AS "noteHtml",note_title AS "noteTitle",score FROM places ORDER BY updated_at DESC'); res.json(rows) }
   catch (e) { res.status(503).json({ error:'Database unavailable', detail:String(e) }) }
 })
 app.put('/api/places', async (req, res) => {
@@ -138,9 +148,9 @@ app.put('/api/places', async (req, res) => {
   const db = await pool.connect()
   try {
     await db.query('BEGIN')
-    for (const p of places) await db.query(`INSERT INTO places(id,name,country,longitude,latitude,category,note,score)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,country=EXCLUDED.country,longitude=EXCLUDED.longitude,latitude=EXCLUDED.latitude,category=EXCLUDED.category,note=EXCLUDED.note,score=EXCLUDED.score,updated_at=now()`,
-      [p.id,p.name,p.country||'',Number(p.lon),Number(p.lat),p.category,p.note||'',Number.isFinite(Number(p.score)) ? Math.max(0,Math.min(10,Number(p.score))) : 5])
+    for (const p of places) await db.query(`INSERT INTO places(id,name,country,longitude,latitude,category,note,note_html,score,note_title)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$11) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,country=EXCLUDED.country,longitude=EXCLUDED.longitude,latitude=EXCLUDED.latitude,category=EXCLUDED.category,note=EXCLUDED.note,note_html=CASE WHEN $10 OR places.note IS DISTINCT FROM EXCLUDED.note THEN EXCLUDED.note_html ELSE places.note_html END,note_title=CASE WHEN $12 THEN EXCLUDED.note_title ELSE places.note_title END,score=EXCLUDED.score,updated_at=now()`,
+      [p.id,p.name,p.country||'',Number(p.lon),Number(p.lat),p.category,p.note||'',typeof p.noteHtml==='string'?p.noteHtml:'',Number.isFinite(Number(p.score)) ? Math.max(0,Math.min(10,Number(p.score))) : 5,typeof p.noteHtml==='string',typeof p.noteTitle==='string'?p.noteTitle:'',typeof p.noteTitle==='string'])
     const ids = places.map((p:any)=>p.id)
     if (ids.length) await db.query('DELETE FROM places WHERE NOT (id = ANY($1::text[]))',[ids])
     else await db.query('DELETE FROM places')

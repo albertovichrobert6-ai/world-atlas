@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronRight, MapPinned, Search, X } from 'lucide-react'
+import WorkspaceSwitcher from './WorkspaceSwitcher'
 import './map-toolbar.css'
 
 type SearchResult = { geometry: { coordinates: number[] }; properties: Record<string, any> }
@@ -54,7 +55,8 @@ export default function MapSearch({ query, onQueryChange, results, searching, fa
           else if (event.key === 'ArrowUp' && results.length) { event.preventDefault(); onActiveResult(Math.max(0, activeResult - 1)) }
           else if (event.key === 'Enter' && results.length) { event.preventDefault(); choose(results[Math.min(results.length - 1, Math.max(0, activeResult))]) }
         }}/>
-      {query ? <button className="map-search-clear" type="button" onClick={() => { onQueryChange(''); onActiveResult(-1); input.current?.focus() }} aria-label={text('Очистить поиск', 'Clear search')} title={text('Очистить поиск', 'Clear search')}><X size={14}/></button> : <kbd aria-hidden="true">/</kbd>}
+      {query && <button className="map-search-clear" type="button" onClick={() => { onQueryChange(''); onActiveResult(-1); input.current?.focus() }} aria-label={text('Очистить поиск', 'Clear search')} title={text('Очистить поиск', 'Clear search')}><X size={14}/></button>}
+      <WorkspaceSwitcher language={language} onOpen={dismiss}/>
     {showResults && <div id="map-search-results" className="search-results" role="listbox" aria-label={text('Результаты поиска', 'Search results')}>
       {searching && !results.length ? <div className="search-state" role="status">{text('Ищу места…', 'Searching places…')}</div> : results.length ? results.map((result, index) => <button
         type="button" role="option" aria-selected={activeResult === index} id={`map-search-result-${index}`} className={activeResult === index ? 'active' : ''}

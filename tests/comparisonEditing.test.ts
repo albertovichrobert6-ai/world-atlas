@@ -1,4 +1,4 @@
-import test from 'node:test'
+﻿import test from 'node:test'
 import assert from 'node:assert/strict'
 import { moveById, replaceComparisonCountries, transferCriterion } from '../src/comparisonEditing.ts'
 import { MAX_COMPARISON_COUNTRIES } from '../src/comparisonLimits.ts'
@@ -61,14 +61,14 @@ test('moving a criterion changes its section while preserving IDs, source, ratin
   const data:CompareScore[]=[{countryCode:'AT',criterionId:'crime',data:{value:9.8,year:2023,sources:[]}}]
   const users={AT:{crime:{value:7,note:'Keep this note',updatedAt:'2026-11-04T12:00:00Z'}}}
   const before=calculateTotals([country],data,users,.7,groups)
-  const moved=transferCriterion(groups,'safety_law','money_work','crime')
+  const moved=transferCriterion(groups,'institutions','economy','crime')
   assert.ok(!moved[0].criteria.some(criterion=>criterion.id==='crime'))
   const criterion=moved[1].criteria.find(item=>item.id==='crime')!
-  assert.equal(criterion.groupId,'money_work')
+  assert.equal(criterion.groupId,'economy')
   assert.equal(criterion.source,groups[0].criteria.find(item=>item.id==='crime')!.source)
   assert.equal(moved.flatMap(group=>group.criteria).filter(item=>item.id==='crime').length,1)
   assert.deepEqual(calculateTotals([country],data,users,.7,moved),before)
   assert.equal(users.AT.crime.note,'Keep this note')
-  assert.equal(transferCriterion(groups,'safety_law','missing','crime'),groups)
-  assert.equal(transferCriterion(groups,'safety_law','safety_law','crime'),groups)
+  assert.equal(transferCriterion(groups,'institutions','missing','crime'),groups)
+  assert.equal(transferCriterion(groups,'institutions','institutions','crime'),groups)
 })

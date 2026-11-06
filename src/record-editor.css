@@ -1,0 +1,112 @@
+.records-rich-editor{position:relative;min-width:0;min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden}
+.record-format-bar{display:flex;align-items:center;gap:5px;flex:none;min-width:0;min-height:41px;padding:4px 8px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 75%,var(--panel2))}
+.record-editor-modes,.record-editor-layout,.record-tool-group{display:flex;align-items:center;gap:2px;flex:none}
+.record-editor-modes{padding-right:5px;border-right:1px solid var(--line)}
+.record-editor-layout{padding-left:5px;border-left:1px solid var(--line)}
+.record-format-scroll{display:flex;align-items:center;min-width:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:6px;overscroll-behavior-x:contain}
+.record-format-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+.record-tool-group{border-right:1px solid var(--line);padding-right:6px}
+.record-tool-group:last-child{border:0;padding-right:0}
+.records-panel .record-format-bar button{height:28px;width:27px;min-width:27px;flex:none;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--subtle);font-size:12px}
+.record-format-bar button>svg{width:15px;height:15px;flex:none}
+.records-panel .record-format-bar button:hover:not(:disabled){background:var(--panel2);border-color:var(--line);color:var(--text)}
+.records-panel .record-format-bar button[aria-pressed=true]{color:var(--record-note);background:color-mix(in srgb,var(--record-note) 12%,transparent);border-color:color-mix(in srgb,var(--record-note) 25%,transparent)}
+.record-format-bar select{height:28px;max-width:68px;min-width:0;border:0;border-radius:4px;padding:0 3px;background:var(--panel);color:var(--subtle);font-size:10px;cursor:pointer}
+.record-format-bar .record-font-size{width:51px}
+.record-format-bar select:disabled{opacity:.35;cursor:default}
+.record-align-select{position:relative;display:flex;align-items:center;width:30px;height:28px;flex:none;pointer-events:none;color:var(--subtle)}
+.record-align-select>svg{width:15px;height:15px;margin-left:6px}
+.record-align-select>select{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:auto}
+.record-painter-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:5px 13px;background:color-mix(in srgb,var(--record-note) 8%,var(--panel));color:var(--record-note);font-size:10px}
+.record-painter-hint button{display:grid;place-items:center;padding:2px}
+.record-editor-content{min-width:0;min-height:0;flex:1;display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.record-editor-prose{min-width:0;flex:1;display:flex;flex-direction:column}
+.records-document .record-edit-surface{display:block;flex:1;min-height:70px;width:100%;height:auto;resize:none;padding:20px 28px 22px;color:var(--text);background:transparent;outline:none;border:0;font-family:inherit;font-size:15px!important;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;cursor:text}
+.record-edit-surface>*:first-child{margin-top:0!important}
+.record-edit-surface p{margin:0 0 .6em;line-height:1.8}
+.records-document .record-edit-surface :is(h1,h2,h3,h4,h5,h6){margin:1em 0 .45em;padding:0;color:var(--text);font-weight:650;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip;font-size:1em}
+.records-document .record-edit-surface h1{font-size:2em}.records-document .record-edit-surface h2{font-size:1.65em}.records-document .record-edit-surface h3{font-size:1.4em}.records-document .record-edit-surface h4{font-size:1.2em}.records-document .record-edit-surface h5{font-size:1.1em}
+.record-edit-surface :is(ul,ol){padding-left:1.7em;margin:.4em 0 .8em;white-space:normal}
+.record-edit-surface ul{list-style:disc}.record-edit-surface ol{list-style:decimal}
+.record-edit-surface li{margin:3px 0}.record-edit-surface li>p{margin:0}
+.record-edit-surface ul[data-type=taskList]{list-style:none;padding-left:0}
+.record-edit-surface ul[data-type=taskList]>li{display:flex;align-items:flex-start;gap:9px;list-style:none}
+.record-edit-surface ul[data-type=taskList]>li>label{flex:none;margin-top:4px;line-height:1.2;user-select:none}
+.record-edit-surface ul[data-type=taskList]>li>label>input{appearance:auto;accent-color:var(--record-note);width:14px;height:14px;margin:0;cursor:pointer}
+.record-edit-surface ul[data-type=taskList]>li>div{min-width:0;flex:1}
+.record-edit-surface ul[data-type=taskList]>li[data-checked=true]>div{color:var(--muted);text-decoration:line-through}
+.record-edit-surface blockquote{margin:.8em 0;border-left:3px solid var(--record-note);padding:4px 0 4px 14px;color:var(--subtle)}
+.record-edit-surface code{padding:2px 5px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--record-note);font-family:ui-monospace,monospace;font-size:.9em}
+.record-edit-surface pre{padding:13px 16px;margin:.8em 0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);white-space:pre-wrap}
+.record-edit-surface pre>code{padding:0;border:0;background:transparent;color:inherit;font-size:.85em;line-height:1.7}
+.record-edit-surface a{color:var(--record-note);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.record-edit-surface mark{border-radius:2px;padding:1px 2px;color:#26343b}
+.record-edit-surface img{display:block;max-width:100%;height:auto;max-height:650px;margin:.8em 0;border-radius:7px}
+.record-edit-surface img.ProseMirror-selectednode{outline:2px solid var(--record-note)}
+.record-edit-surface hr{margin:1.3em 0;border:0;border-top:1px solid var(--line)}
+.record-edit-surface .tableWrapper{max-width:100%;overflow-x:auto;margin:.7em 0}
+.records-document .record-edit-surface table{table-layout:fixed;border-collapse:collapse;width:100%;min-width:260px;margin:.5em 0;overflow:hidden;white-space:normal;font-size:.93em}
+.records-document .record-edit-surface :is(td,th){min-width:65px;position:relative;border:1px solid color-mix(in srgb,var(--muted) 35%,transparent);padding:8px 10px;height:35px;vertical-align:top;text-align:left;font-weight:400;white-space:normal}
+.records-document .record-edit-surface th{background:var(--panel2);font-weight:650}
+.record-edit-surface :is(td,th)>p{margin:0}
+.record-edit-surface .selectedCell:after{position:absolute;inset:0;z-index:2;background:color-mix(in srgb,var(--record-note) 15%,transparent);content:'';pointer-events:none}
+.record-edit-surface .column-resize-handle{position:absolute;right:-2px;top:0;bottom:0;width:4px;background:var(--record-note);pointer-events:none}
+.record-edit-surface.resize-cursor{cursor:col-resize}
+.record-edit-surface p.is-editor-empty:first-child:before{content:attr(data-placeholder);float:left;color:var(--muted);opacity:.65;pointer-events:none;height:0}
+.record-editor-status{position:absolute;right:16px;bottom:4px;margin:0;padding:0;border:0;background:none;color:var(--muted);font-size:9px;line-height:14px;white-space:nowrap;pointer-events:none;user-select:none;z-index:1}
+.records-rich-editor[data-preview=true] .record-edit-surface{cursor:default}
+.records-panel:has(.records-rich-editor[data-focus=true]){grid-template-columns:minmax(0,1fr)}
+.records-panel:has(.records-rich-editor[data-focus=true])>.records-sidebar{display:none}
+.records-rich-editor[data-focus=true] .record-editor-content{padding-inline:max(0px,calc((100% - 1000px)/2))}
+.record-editor-popover{--rp-bg:#192129;--rp-surface:#243039;--rp-text:#edf1f3;--rp-muted:#9badb8;--rp-line:#dce8ed26;position:fixed;z-index:1200;display:flex;flex-direction:column;gap:12px;padding:13px;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--rp-line);border-radius:10px;background:var(--rp-bg);color:var(--rp-text);box-shadow:0 15px 40px #0005;font-family:inherit;font-size:12px;line-height:1.5;color-scheme:dark}
+.record-editor-popover.is-light{--rp-bg:#f9fbfb;--rp-surface:#edf3f4;--rp-text:#24333b;--rp-muted:#657985;--rp-line:#24333b25;color-scheme:light}
+.record-editor-popover>header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.record-editor-popover b{font-size:12px;font-weight:650}
+.record-editor-popover button{font:inherit;cursor:pointer;color:var(--rp-text)}
+.record-editor-popover button:disabled{opacity:.35;cursor:default}
+.record-editor-popover>header>button{width:25px;height:25px;display:grid;place-items:center;padding:0;border:0;border-radius:5px;background:transparent;color:var(--rp-muted)}
+.record-editor-popover form{display:flex;flex-direction:column;gap:11px;margin:0}
+.record-editor-popover label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--rp-muted)}
+.record-editor-popover input:not([type=color]){min-width:0;width:100%;box-sizing:border-box;min-height:31px;padding:5px 7px;border:1px solid var(--rp-line);border-radius:5px;background:var(--rp-surface);color:var(--rp-text);font:inherit;font-size:12px;outline:none}
+.record-editor-popover input:focus{border-color:#82adbd}
+.record-popover-actions{display:flex;gap:7px;justify-content:flex-end}
+.record-popover-actions>button,.record-table-tools>button,.record-color-reset{min-height:28px;padding:5px 8px;border:1px solid var(--rp-line);border-radius:5px;background:transparent;font-size:11px!important}
+.record-editor-popover .record-apply{align-self:flex-end;min-height:29px;padding:5px 10px;border:1px solid #82adbd70;border-radius:5px;background:#82adbd22;color:var(--rp-text);font-size:11px}
+.record-table-size{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.record-table-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:10px;border-top:1px solid var(--rp-line)}
+.record-table-tools>button:last-child{grid-column:1/-1;color:#e39b9b}
+.record-color-palette{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}
+.record-color-palette>button{width:26px;height:26px;border:1px solid var(--rp-line);border-radius:5px;padding:0}
+.record-color-palette>button:hover{outline:2px solid #82adbd;outline-offset:2px}
+.record-editor-popover .record-custom-color{display:flex;flex-direction:row;align-items:center;gap:9px}
+.record-custom-color>input{width:35px;height:26px;padding:1px;border:1px solid var(--rp-line);border-radius:4px;background:transparent;cursor:pointer}
+.record-custom-color>.record-apply{margin-left:auto}
+.record-image-file{padding:7px;border:1px dashed var(--rp-line);border-radius:5px}
+.record-image-file>input{font-size:10px!important;background:transparent!important;border:0!important;padding:0!important}
+.record-tool-error{margin:0;color:#edaaaa;font-size:11px}
+.records-editor-loading{padding:20px;color:var(--muted);font-size:12px}
+.record-editor-popover :is(input,button,select):focus-visible{outline:none!important;box-shadow:none}
+.record-voice-status{display:flex;align-items:center;gap:9px;flex:none;min-width:0;padding:6px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--record-note) 7%,var(--panel));color:var(--subtle);font-size:11px}
+.record-voice-status>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record-voice-status>i{width:6px;height:6px;border-radius:50%;background:#e99589;flex:none;animation:record-mic-pulse 1.4s ease-in-out infinite}
+.record-voice-status>button{display:flex;align-items:center;gap:5px;flex:none;padding:3px 6px;color:var(--record-note);font-size:10px}
+.record-audio-block{display:block;max-width:620px;margin:12px 0;padding:11px 14px;background:var(--panel2);border-radius:10px;white-space:normal}
+.record-audio-heading{display:flex;align-items:center;gap:8px;margin-bottom:7px;color:var(--record-note);font-size:12px}
+.record-audio-heading>b{flex:1;font-weight:550}.record-audio-heading>small{color:var(--muted);font-variant-numeric:tabular-nums}
+.record-audio-heading>:is(a,button){display:grid;place-items:center;width:25px;height:25px;padding:0;color:var(--subtle);border:0;background:transparent;text-decoration:none}
+.record-audio-block audio{display:block;width:100%;height:36px;max-width:100%;color-scheme:dark}.app.light .record-audio-block audio{color-scheme:light}
+.record-audio-block .record-audio-retry{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:11px;color:var(--muted)}
+.record-audio-loading{font-size:11px;color:var(--muted)}
+.record-voice-tools{border-right:0;border-left:1px solid var(--line);padding:0 0 0 6px!important}
+.record-microphone-meter{display:inline-block;position:relative;width:72px;height:7px;flex:none;overflow:hidden;background:color-mix(in srgb,var(--record-note,#82adbd) 16%,transparent);border-radius:8px}
+.record-microphone-meter>i{display:block;height:100%;min-width:0;background:#7fceaa;transition:width .08s linear;border-radius:8px}
+.record-voice-status>.record-microphone-meter{flex:0 0 72px;width:72px}
+.record-microphone-meter[data-silent=true]{background:#e9958933}.record-microphone-meter[data-silent=true]>i{background:#e99589}
+.record-microphone-check{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.record-microphone-check .record-microphone-meter{width:100px}
+.record-microphone-settings select{width:100%;min-height:34px;padding:6px;border:1px solid var(--rp-line);border-radius:5px;color:var(--rp-text);background:var(--rp-surface);font:inherit;font-size:12px}
+.record-microphone-settings p{font-size:12px;line-height:1.6;margin:0;color:var(--rp-muted)}
+.record-microphone-settings small{font-size:10px;line-height:1.5;color:var(--rp-muted)}
+.record-audio-playback-error{margin:8px 0 0;color:var(--muted);font-size:11px}
+@keyframes record-mic-pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.record-voice-status>i{animation:none}}
+@media(max-width:1150px){.records-document .record-edit-surface{padding:16px 20px}.record-format-bar{padding-inline:5px;gap:3px}.records-panel .record-format-bar button{width:26px;min-width:26px}}

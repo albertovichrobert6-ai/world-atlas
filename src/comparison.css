@@ -124,6 +124,13 @@
 .compare-criterion-label > b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .compare-criterion-label > small { color: var(--cmp-muted); font-size: 11px; line-height: 1.5; }
 .compare-cell { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 4px; }
+.compare-raw-observations { display: grid; gap: 3px; }
+.compare-raw-observation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; min-width: 0; color: var(--cmp-subtle); font-variant-numeric: tabular-nums; }
+.compare-raw-observation strong { font-size: 16px; line-height: 1.4; font-weight: 650; color: var(--cmp-text); }
+.compare-raw-observation > span { font-size: 10px; overflow-wrap: anywhere; }
+.compare-raw-observation > time { margin-left: auto; color: var(--cmp-muted); font-size: 10px; }
+.compare-data-value > small { font-size: 9px; font-weight: 400; color: var(--cmp-muted); }
+.compare-context-reason { font-size: 9px; color: var(--cmp-muted); line-height: 1.4; }
 .compare-cell-values { min-height: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .compare-data-value { color: var(--cmp-data); font-size: 14px; font-weight: 700; }
 .compare-no-data { color: var(--cmp-muted); font-size: 11px; }
