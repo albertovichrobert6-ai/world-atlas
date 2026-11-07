@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   average, calculateTotals, CRITERION_GROUPS, DEMO_COUNTRIES,
-  comparisonBasis, topGaps, type CompareScore, type CriterionGroup,
+  comparisonBasis, groupAverages, topGaps, type CompareScore, type CriterionGroup,
 } from '../src/comparisonModel.ts'
 
 test('average ignores nulls and returns null when no values exist', () => {
@@ -26,6 +26,7 @@ test('data-only totals remain usable when a country has no personal ratings', ()
   assert.equal(total.userTotal,null)
   assert.equal(total.final,6)
   assert.equal(total.rank,1)
+  assert.equal(total.rankProvisional,false)
 })
 
 test('equal totals receive stable sequential ranks in comparison order', () => {
@@ -58,13 +59,41 @@ test('different individual coverage cannot improve a country total; sections hav
   assert.deepEqual(calculateTotals(pair,complete,{},.7,smallGroups).map(total=>total.dataTotal),[7,7])
 })
 
-test('incompatible years and insufficient common coverage cannot produce ranking medals',()=>{
+test('partial coverage retains provisional places while incompatible years stay out of the total',()=>{
   const data=[row('AA','a1',0),row('AA','a2',10),row('AA','b1',8),row('BB','a1',0),row('BB','a2',10,2020),row('BB','b1',8,2021)]
   const basis=comparisonBasis(pair,data,smallGroups)
   assert.deepEqual([...basis.criterionIds],['a1'])
   assert.equal(basis.sufficient,false)
   const totals=calculateTotals(pair,data,{},.7,smallGroups)
-  assert.deepEqual(totals.map(total=>[total.dataTotal,total.rank]),[[0,null],[0,null]])
+  assert.deepEqual(totals.map(total=>[total.dataTotal,total.rank,total.rankProvisional]),[[0,1,true],[0,2,true]])
+})
+
+test('an excluded section still displays its shared scores, including zero, without changing the index',()=>{
+  const groups=structuredClone(smallGroups)
+  groups[0].criteria.push({...groups[0].criteria[0],id:'a3'})
+  const data=[row('AA','a1',0),row('AA','a2',10),row('AA','b1',8),row('BB','a1',0),row('BB','b1',8)]
+  const basis=comparisonBasis(pair,data,groups)
+  assert.deepEqual([...basis.indexCriterionIds],['b1'])
+  assert.deepEqual(calculateTotals(pair,data,{},.7,groups).map(total=>total.dataTotal),[8,8])
+  for(const country of pair){
+    const summary=groupAverages(country,groups[0],data,{},basis.criterionIds)
+    assert.deepEqual([summary.dataTotal,summary.dataCount,summary.eligibleCount,summary.dataBasis,summary.userTotal],[0,1,3,'shared',null])
+  }
+})
+
+test('sections without shared years show available country values while no data total or rank is invented',()=>{
+  const data=[row('AA','a1',4),row('BB','a1',8,2018)]
+  const groups=[smallGroups[0]],basis=comparisonBasis(pair,data,groups)
+  assert.equal(basis.criterionIds.size,0)
+  assert.deepEqual(calculateTotals(pair,data,{},.7,groups).map(total=>[total.dataTotal,total.final,total.rank]),[[null,null,null],[null,null,null]])
+  const summary=groupAverages(pair[0],groups[0],data,{},basis.criterionIds)
+  assert.deepEqual([summary.dataTotal,summary.dataCount,summary.dataBasis],[4,1,'available'])
+  assert.equal(groupAverages(pair[0],groups[0],[],{},basis.criterionIds).dataTotal,null)
+})
+
+test('personal-only totals receive provisional places rather than pretending to be complete source rankings',()=>{
+  const totals=calculateTotals(pair,[],{AA:{a1:8},BB:{a1:4}},.7,smallGroups)
+  assert.deepEqual(totals.map(total=>[total.dataTotal,total.final,total.rank,total.rankProvisional]),[[null,8,1,true],[null,4,2,true]])
 })
 
 test('context-only sources do not change the common index but count as available raw information',()=>{

@@ -1,12 +1,14 @@
 import type { Force, SimulationLinkDatum, SimulationNodeDatum } from 'd3'
 
-export type ConstellationBody = SimulationNodeDatum & { id:string; radius:number; place:{category:string}; kind?:'note'; parentId?:string }
+export type ConstellationBody = SimulationNodeDatum & { id:string; radius:number; place:{category:string}; kind?:'note'; parentId?:string; entranceOrigin?:{x:number;y:number} }
 export type ConstellationView = { width:number; height:number; k:number; x:number; y:number }
 export type ConstellationFootprint = { left:number; right:number; top:number; bottom:number }
 export type ConstellationTuning = { gap:number; rep:number; cross:number; dist?:number }
 const clamp=(value:number,low:number,high:number)=>Math.max(low,Math.min(high,value))
 export function graphPhase(id:string) { let hash=2166136261;for(const char of id)hash=Math.imul(hash^char.charCodeAt(0),16777619);return (hash>>>0)/4294967296*Math.PI*2 }
 export function constellationCenters(categories:string[],width:number,height:number) {
+  // Moving the first saved country must not reorder every category on screen.
+  categories=[...new Set(categories)].sort()
   const usable=Math.max(1,width-82),count=categories.length
   const centers=new Map<string,{x:number;y:number;width:number;height:number}>()
   categories.forEach((category,index)=>{
@@ -26,9 +28,13 @@ export function resizeConstellation<N extends ConstellationBody>(nodes:N[],from:
   const previous=constellationCenters(categories,from.width,from.height),next=constellationCenters(categories,to.width,to.height)
   for(const node of nodes){
     const before=previous.get(node.place.category)!,after=next.get(node.place.category)!
-    const x=after.x+((node.x??0)*from.k+from.x-before.x)*Math.min(1.5,after.width/before.width)
-    const y=after.y+((node.y??0)*from.k+from.y-before.y)*Math.min(1.5,after.height/before.height)
-    node.x=(x-to.x)/to.k;node.y=(y-to.y)/to.k
+    const project=(x:number,y:number)=>({
+      x:(after.x+(x*from.k+from.x-before.x)*Math.min(1.5,after.width/before.width)-to.x)/to.k,
+      y:(after.y+(y*from.k+from.y-before.y)*Math.min(1.5,after.height/before.height)-to.y)/to.k,
+    })
+    const position=project(node.x??0,node.y??0)
+    node.x=position.x;node.y=position.y
+    if(node.entranceOrigin)node.entranceOrigin=project(node.entranceOrigin.x,node.entranceOrigin.y)
     node.vx=(node.vx??0)*.3;node.vy=(node.vy??0)*.3
     if(node.fx!=null)node.fx=node.x
     if(node.fy!=null)node.fy=node.y

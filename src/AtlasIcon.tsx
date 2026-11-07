@@ -1,11 +1,10 @@
 import type { SVGProps } from 'react'
+import atlasLogo from './data/atlas-logo.json'
 
-// A compact vector rendering of the supplied Atlas carrying the Earth.
-// All cutouts are transparent, so the mark works in both interface themes.
+// Traced from the supplied two-tone reference, preserving the coastlines and anatomy.
 export function AtlasIcon({size=32,className='',...props}:SVGProps<SVGSVGElement>&{size?:number}) {
-  return <svg width={size} height={size} viewBox="105 20 565 830" fill="currentColor" aria-hidden="true" className={`atlas-brand-icon ${className}`.trim()} {...props}>
-    <circle cx="410" cy="275" r="230" fill="none" stroke="currentColor" strokeWidth="27"/>
-    <path d="m209 205 22-21 25-5 18-29 23 8 13-13 25 14 20-7 20 18 18-2 10 22 22 10-3 24 16 11-6 17-22-2-15 12-11-7-12 20-7 41-15-16-14 9-12-31-17-12-8-30-21-3-10-19-19 3-11-15-9 2-7 36-13-23zM393 256l20-8 24 13 14 30-5 23-17 10-8 36 4 26-10 9-13-14-10-35-15-18 3-37zM433 91l26-9 28 8-5 15-8 1-4 36-14 22-13-18-6-26-13-17zM526 127l26-5 19 15 5 21 23 22-5 30-14 6-8 29-15-10-4-37-17-6-2-21-18-18zM495 267l23-15 28 7 15 22-8 25-16 15-4 44 9 40-15-17-9-37-18-23-11-29zM273 350l18 1 15 18 7 20-17 15-24-5-13-13zM295 317l7-14 7 15-8 16z"/>
-    <path fillRule="evenodd" d="M121 839c23-12 37-20 48-38 12-24 26-28 40-10l12-15c-5-28-4-47 9-70-21-6-47-10-64-26-23-25-3-55 12-78l31-57c-13-16-18-32-14-47 4-21 29-23 47-28 28-13 51-9 74-1 30-11 56-6 72 24l24-26c-7-22-12-38 3-50 12-23 25-27 41-19 24-5 35 4 51 15l29 12c8 4 5 12-4 15l-15 7-7 28-9 12-1 39 37 20 45 34-1-55c-3-21-6-39 5-55l23-19 7-26 5-11c9 8 3 26-2 39l11-17c4 9-3 25-12 36-15 15-19 23-16 46l10 68c4 26 2 45-15 52-38 11-81-4-119-29l-18 8-34 32-26 23c31 15 56 40 69 75l22 65c4 15 1 27-13 32-20 3-41 1-60-6l-30-48-25-50-17-17c-7 35-20 71-36 98l-12 12 22 9 132 6 37 13zm121-347c-25-4-39 0-42 16l23 28 23-2c-17-11-21-23-4-42zm4 8c22 13 25 32 54 30 11-1 13-9 6-17-16-18-36-20-60-13zm68-20c-19 18-24 43-18 70l16 42c-3-23 8-35 25-46 14-27 5-48-23-66zm96-8c-7 21-21 42-37 58l11 11c18-14 26-40 26-69zm28-52c-24-15-28-3-31 14-3 15 0 24 12 33l-1-15c-10-11-7-22 3-27zm19 34c-14 4-22 15-20 29 11 13 24 15 33 5l6-17-10 7-12-5zm-7 47c-15-10-25-11-26-1 9 6 18 5 26 1zm-109 66c-27-15-44-5-35 13 17 20 42 25 63 13-8-13-16-20-28-26zm72 10c-13 12-30 20-49 23 18 7 35 8 49 0l-9-11zm-199 36c22 7 51 27 65 49 8-4 22-2 37 6-28-30-61-47-102-55zm7 35c-20 6-36 21-41 38 26-17 52-22 83-10-7-15-20-23-42-28zm50 40c-21 6-34 29-36 53 7 25 10 43 7 67l17 21 19-1-16-12c-8-28-5-55 2-80l28-37zm38 18c-8 20-22 40-26 66 15-25 31-39 45-43l25 47 5 36 22 25c15 5 23 2 28-4-5-36-19-62-40-83zm-107 95c-15-1-23 14-26 31l11 35 19 13-1-20-11-28z"/>
+  return <svg width={Math.round(size * .66)} height={size} viewBox={atlasLogo.viewBox} fill="currentColor" aria-hidden="true" className={`atlas-brand-icon ${className}`.trim()} {...props}>
+    <path d={atlasLogo.silhouette} fillRule="evenodd" opacity=".2"/>
+    <path d={atlasLogo.details} fillRule="evenodd"/>
   </svg>
 }

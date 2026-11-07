@@ -52,7 +52,7 @@ registerWorkspaces(app,pool)
 app.get('/api/country/:code', async (req, res) => {
   const code = normalizeCountryCode(String(req.params.code))
   if (!code) return res.status(400).json({ error: 'Unsupported country code' })
-  try { res.json(await countryProfile(code, req.query.lang === 'en' ? 'en' : 'ru')) }
+  try { res.json(await countryProfile(code, req.query.lang === 'en' ? 'en' : 'ru', req.query.refresh === '1')) }
   catch { res.status(503).json({ error: 'Country information is temporarily unavailable' }) }
 })
 type ConflictFeature = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, unknown> }

@@ -52,6 +52,21 @@ test('category links form closed rings with no cross-category edges',()=>{
     assert.ok(group.every(node=>seen.has(node.id)))
   }
 })
+
+test('changing the first country category does not reorder unrelated category centers',()=>{
+  const first=constellationCenters(['a','b','c'],1440,430)
+  const reordered=constellationCenters(['c','a','b'],1440,430)
+  for(const category of ['a','b','c'])assert.deepEqual(reordered.get(category),first.get(category))
+})
+
+test('resizing during local emergence carries the entrance anchor with its country',()=>{
+  const s=scene(10,['a','b'])
+  const node=s.nodes[0]
+  node.entranceOrigin={x:node.x!-15,y:node.y!-8}
+  const anchor:Node={id:'anchor',radius:node.radius,place:node.place,x:node.entranceOrigin.x,y:node.entranceOrigin.y}
+  resizeConstellation([...s.nodes,anchor],s.view,{...s.view,height:800})
+  assert.deepEqual(node.entranceOrigin,{x:anchor.x!,y:anchor.y!})
+})
 test('settled bubbles remain gently animated without collapsing into boundary rows',()=>{
   const s=scene();s.step(400);s.layout.settled();s.step(1600);assertUsable(s)
   const before=s.nodes.map(node=>({x:node.x!,y:node.y!}));s.step(90)
@@ -141,4 +156,19 @@ test('opening grows and fades in monotonically without overshoot and respects re
   assert.equal(constellationEntrance(0,-Infinity).progress,1,'Returning to an existing layout skips the opening')
   assert.equal(constellationEntrance(0,Infinity).opacity,0,'A hidden panel waits before starting')
   assert.equal(constellationEntrance(0,200,true).progress,1)
+})
+
+test('a newly added neighbour emerges locally in under a second without overshoot',()=>{
+  let previous=constellationEntrance(200,200,false,true)
+  assert.equal(previous.opacity,0)
+  assert.equal(previous.size,.82)
+  for(let now=210;now<=1050;now+=10){
+    const next=constellationEntrance(now,200,false,true)
+    assert.ok(next.opacity>=previous.opacity&&next.spread>=previous.spread&&next.size>=previous.size)
+    assert.ok(next.spread<=1&&next.size<=1)
+    previous=next
+  }
+  assert.equal(previous.progress,1)
+  assert.equal(previous.labelOpacity,1)
+  assert.equal(constellationEntrance(200,200,true,true).size,1)
 })

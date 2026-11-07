@@ -42,7 +42,7 @@ test('every selectable country has a valid local flag PNG', () => {
   for (const { code } of getCountryNames()) {
     const image = readFileSync(new URL(`../public/flags/${code.toLowerCase()}.png`, import.meta.url))
     assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', code)
-    assert.ok(image.readUInt32BE(16) > 0, `${code} width`)
+    assert.equal(image.readUInt32BE(16), 320, `${code} high-resolution width`)
     assert.ok(image.readUInt32BE(20) > 0, `${code} height`)
   }
 })

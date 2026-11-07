@@ -59,7 +59,7 @@ export function comparisonBasis(countries:CompareCountry[],scores:CompareScore[]
   return {criterionIds,indexCriterionIds,eligibleCount:eligible.length,groupCount:scoredGroups.length,coveredGroups:covered.length,sufficient}
 }
 
-export type CountryTotals = { code: string; dataTotal: number | null; dataCount: number; indexCount:number; rankEligible:boolean; userTotal: number | null; userCount: number; final: number | null; rank: number | null }
+export type CountryTotals = { code: string; dataTotal: number | null; dataCount: number; indexCount:number; rankEligible:boolean; rankProvisional:boolean; userTotal: number | null; userCount: number; final: number | null; rank: number | null }
 
 export function calculateTotals(countries: CompareCountry[], dataScores: CompareScore[], users: Record<string, Record<string, UserScore | number | null>>, trust: number, groups: CriterionGroup[] = CRITERION_GROUPS): CountryTotals[] {
   const criteria = groups.flatMap(group => group.criteria)
@@ -74,7 +74,8 @@ export function calculateTotals(countries: CompareCountry[], dataScores: Compare
     const dataTotal = average(groupData), userTotal = average(userValues)
     const final = dataTotal == null ? userTotal : userTotal == null ? dataTotal : trust * dataTotal + (1 - trust) * userTotal
     const dataCount=criteria.filter(criterion=>{const data=dataScores.find(score=>score.countryCode===country.code&&score.criterionId===criterion.id)?.data;return data&&(data.value!=null||data.sources.length>0)}).length
-    return { code: country.code, dataTotal, dataCount, indexCount:basis.indexCriterionIds.size, rankEligible:basis.sufficient, userTotal, userCount: userValues.filter(value => value != null).length, final, rank: null as number | null }
+    const rankEligible=final!=null&&Number.isFinite(final)
+    return { code: country.code, dataTotal, dataCount, indexCount:basis.indexCriterionIds.size, rankEligible, rankProvisional:rankEligible&&(!basis.sufficient||dataTotal==null), userTotal, userCount: userValues.filter(value => value != null).length, final, rank: null as number | null }
   })
   const ordered = totals.filter(total => total.final != null&&total.rankEligible).sort((a,b) => (b.final! - a.final!) || countries.findIndex(country => country.code === a.code) - countries.findIndex(country => country.code === b.code))
   ordered.forEach((total, index) => { total.rank = index + 1 })
@@ -95,10 +96,17 @@ export function topGaps(countries: CompareCountry[], dataScores: CompareScore[],
 
 export function groupAverages(country: CompareCountry, group: CriterionGroup, dataScores: CompareScore[], users: Record<string, Record<string, UserScore | number | null>>,commonIds?:ReadonlySet<string>) {
   const data = new Map(dataScores.filter(score => score.countryCode === country.code).map(score => [score.criterionId, score.data?.value ?? null]))
-  const dataTotal = average(group.criteria.filter(criterion=>!criterion.personalOnly&&criterion.indexEligible!==false&&(!commonIds||commonIds.has(criterion.id))).map(criterion => data.get(criterion.id) ?? null))
+  const eligible=group.criteria.filter(criterion=>!criterion.personalOnly&&criterion.indexEligible!==false)
+  const available=eligible.filter(criterion=>{const value=data.get(criterion.id);return value!=null&&Number.isFinite(value)&&value>=0&&value<=10})
+  const shared=commonIds?available.filter(criterion=>commonIds.has(criterion.id)):[]
+  // A section may have useful values without enough shared criteria to enter
+  // the final index. Keep these visible without changing the index calculation.
+  const displayed=shared.length?shared:available
+  const dataTotal=average(displayed.map(criterion=>data.get(criterion.id)))
+  const dataBasis=shared.length?'shared' as const:available.length?'available' as const:'none' as const
   const userTotal = average(group.criteria.map(criterion => {
     const score = users[country.code]?.[criterion.id]
     return typeof score === 'number' ? score : score?.value ?? null
   }))
-  return { dataTotal, userTotal }
+  return { dataTotal, userTotal, dataCount:displayed.length, eligibleCount:eligible.length, dataBasis }
 }

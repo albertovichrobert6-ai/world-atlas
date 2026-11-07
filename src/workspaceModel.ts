@@ -5,7 +5,7 @@ export type Workspace={id:string;name:string;createdAt:string}
 export type WorkspaceRegistry={version:1;activeId:string;items:Workspace[];deletedIds:string[]}
 export type WorkspaceStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'>&{workspaceId:string;clear:()=>void}
 export const validWorkspaceId=(id:unknown):id is string=>typeof id==='string'&&(id==='main'||/^ws-[a-f\d-]{36}$/i.test(id))
-const legacyKeys=[WORKSPACE_DATA_KEY,'world-atlas-comparison-v1','world-atlas-comparison-v1-before-catalog-v2','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-map-layers','world-atlas-record-selection','world-atlas-map-camera','world-atlas-dock-maximized','world-atlas-overview-layout','world-atlas-graph-camera','world-atlas-microphone','world-atlas-table-view']
+const legacyKeys=[WORKSPACE_DATA_KEY,'world-atlas-comparison-v1','world-atlas-comparison-v1-before-catalog-v2','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-map-layers','world-atlas-record-selection','world-atlas-map-camera','world-atlas-dock-maximized','world-atlas-overview-layout','world-atlas-graph-camera','world-atlas-microphone','world-atlas-table-view','world-atlas-country-card-mode']
 export function readWorkspaceJson<T>(storage:Pick<Storage,'getItem'>,key:string,fallback:T):T {
   try{return JSON.parse(storage.getItem(key)||'null')??fallback}catch{return fallback}
 }

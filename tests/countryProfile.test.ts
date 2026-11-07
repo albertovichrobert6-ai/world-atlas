@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { currentClaims, entityMatchesCode, fetchCountryProfile } from '../server/countryProfile.ts'
+import { countryIntroduction, countryProfile, currentClaims, entityMatchesCode, fetchCountryProfile } from '../server/countryProfile.ts'
 
 const claim = (value: unknown, extra = {}) => ({mainsnak:{datavalue:{value}}, ...extra})
 test('profile facts exclude former and future capitals and deprecated claims', () => {
@@ -20,19 +20,60 @@ test('verified country facts retain dates, skip historical capitals and tolerate
     let body: unknown
     if(url.includes('api.worldbank')) body=[{},[{countryiso3code:'KAZ',date:'2025',value:20843754}]]
     else if(url.includes('/page/summary/')) body={wikibase_item:'Q232',title:'Казахстан',extract:'Казахста́н, устар. Казакста́н — государство, расположенное преимущественно в Центральной Азии и частично в Восточной Европе. Следующее предложение.',content_urls:{desktop:{page:'https://ru.wikipedia.org/wiki/Казахстан'}}}
-    else if(url.includes('Q232.json')) body={entities:{Q232:{claims:{P297:[claim('KZ')],P36:[claim({id:'Q1520'})],P37:[claim({id:'Q9252'})],P38:[claim({id:'Q173751'}),claim({id:'Qterritory'},{qualifiers:{P518:[{datavalue:{value:{id:'Qpart'}}}]}})],P2046:[claim({amount:'+2724900',unit:'http://www.wikidata.org/entity/Q712226'})]}}}}
-    else body={entities:{[url.match(/(Q\d+)\.json/)![1]]:{labels:{ru:{value:'Проверенная подпись'}}}}}
+    else if(url.includes('Q232.json')) body={entities:{Q232:{claims:{P297:[claim('KZ')],P36:[claim({id:'Q1520'})],P37:[claim({id:'Q9252'},{qualifiers:{P518:[{datavalue:{value:{id:'Qpart'}}}]}})],P38:[claim({id:'Q173751'}),claim({id:'Qterritory'},{qualifiers:{P518:[{datavalue:{value:{id:'Qpart'}}}]}})],P2046:[claim({amount:'+2724900',unit:'http://www.wikidata.org/entity/Q712226'})]}}}}
+    else if(/Q\d+\.json/.test(url)) body={entities:{[url.match(/(Q\d+)\.json/)![1]]:{labels:{ru:{value:'Проверенная подпись'}}}}}
+    else throw new Error('Unexpected source')
     return Response.json(body)
   }
   const profile=await fetchCountryProfile('KZ','ru',fakeFetch)
-  assert.match(profile.summary!,/Европе\.$/)
+  assert.match(profile.summary!,/Европе\./)
   assert.equal(profile.areaKm2,2724900)
   assert.equal(profile.population?.year,2025)
   assert.deepEqual(profile.capitals,['Проверенная подпись'])
+  assert.deepEqual(profile.languages,['Проверенная подпись'], 'regional official languages remain visible under Languages')
   assert.deepEqual(profile.currencies,['Проверенная подпись'])
   assert.equal(profile.partial,false)
   const offline=await fetchCountryProfile('KZ','ru',async()=>{throw new Error('offline')})
   assert.equal(offline.partial,true)
   assert.deepEqual(offline.capitals,[])
   assert.equal(offline.summary,undefined)
+})
+
+test('country introductions keep useful numbers and separate population and area figures', () => {
+  const text = countryIntroduction('The country consists of 50 states. Its population exceeds 300 million. Its total area is 9000000 square kilometers. It borders Canada and Mexico.', 'en')
+  assert.match(text, /50 states/)
+  assert.match(text, /Canada and Mexico/)
+  assert.doesNotMatch(text, /300 million|9000000/)
+  assert.equal(countryIntroduction('A country (also called America (U.S.) in English) has 50 states. It borders Canada.', 'en'), 'A country has 50 states. It borders Canada.')
+})
+
+test('a failed summary endpoint falls back to a verified introduction and used languages', async () => {
+  const fakeFetch: typeof fetch = async input => {
+    const url = new URL(String(input))
+    if (url.hostname === 'api.worldbank.org') return Response.json([{}, []])
+    if (url.pathname.includes('/page/summary/')) return new Response('', {status: 503})
+    if (url.hostname === 'en.wikipedia.org') return Response.json({query:{pages:{1:{title:'United States',pageprops:{wikibase_item:'Q30'},extract:'The United States is a country in North America. It consists of 50 states and borders Canada and Mexico.'}}}})
+    if (url.pathname.includes('Q30.json')) return Response.json({entities:{Q30:{claims:{P297:[claim('US')],P37:[claim({id:'Qdeprecated'},{rank:'deprecated'}),claim({id:'Q9999'},{qualifiers:{P518:[{datavalue:{value:{id:'Qregion'}}}]}})],P2936:[claim({id:'Q1860'},{rank:'preferred'})]}}}})
+    if (url.pathname.includes('Q1860.json')) return Response.json({entities:{Q1860:{labels:{en:{value:'English'}}}}})
+    throw new Error('Unexpected source')
+  }
+  const profile = await fetchCountryProfile('US', 'en', fakeFetch)
+  assert.deepEqual(profile.languages, ['English'])
+  assert.match(profile.summary!, /50 states/)
+  assert.equal(profile.partial, false, 'absent facts are distinct from a failed source')
+  assert.equal(profile.article?.url, 'https://en.wikipedia.org/wiki/United_States')
+})
+
+test('retry bypasses a cached partial result instead of returning the same failure', async () => {
+  const originalFetch = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => { calls++; throw new Error('offline') }
+  try {
+    await countryProfile('AQ', 'en')
+    const firstCalls = calls
+    await countryProfile('AQ', 'en')
+    assert.equal(calls, firstCalls)
+    await countryProfile('AQ', 'en', true)
+    assert.ok(calls > firstCalls)
+  } finally { globalThis.fetch = originalFetch }
 })
