@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   average, calculateTotals, CRITERION_GROUPS, DEMO_COUNTRIES,
-  comparisonBasis, groupAverages, topGaps, type CompareScore, type CriterionGroup,
+  comparisonBasis, countryCoverage, groupAverages, resolveComparisonScores, topGaps, type CompareScore, type CriterionGroup,
 } from '../src/comparisonModel.ts'
 
 test('average ignores nulls and returns null when no values exist', () => {
@@ -59,41 +59,39 @@ test('different individual coverage cannot improve a country total; sections hav
   assert.deepEqual(calculateTotals(pair,complete,{},.7,smallGroups).map(total=>total.dataTotal),[7,7])
 })
 
-test('partial coverage retains provisional places while incompatible years stay out of the total',()=>{
+test('insufficient shared years retain independent preliminary totals without places',()=>{
   const data=[row('AA','a1',0),row('AA','a2',10),row('AA','b1',8),row('BB','a1',0),row('BB','a2',10,2020),row('BB','b1',8,2021)]
   const basis=comparisonBasis(pair,data,smallGroups)
   assert.deepEqual([...basis.criterionIds],['a1'])
   assert.equal(basis.sufficient,false)
   const totals=calculateTotals(pair,data,{},.7,smallGroups)
-  assert.deepEqual(totals.map(total=>[total.dataTotal,total.rank,total.rankProvisional]),[[0,1,true],[0,2,true]])
+  assert.deepEqual(totals.map(total=>[total.dataTotal,total.rank,total.rankProvisional,total.warning]),[[6.5,null,true,'low-shared-data'],[6.5,null,true,'low-shared-data']])
 })
 
-test('an excluded section still displays its shared scores, including zero, without changing the index',()=>{
+test('a country below the coverage threshold cannot shrink the sufficient participant basis',()=>{
   const groups=structuredClone(smallGroups)
   groups[0].criteria.push({...groups[0].criteria[0],id:'a3'})
   const data=[row('AA','a1',0),row('AA','a2',10),row('AA','b1',8),row('BB','a1',0),row('BB','b1',8)]
   const basis=comparisonBasis(pair,data,groups)
-  assert.deepEqual([...basis.indexCriterionIds],['b1'])
-  assert.deepEqual(calculateTotals(pair,data,{},.7,groups).map(total=>total.dataTotal),[8,8])
-  for(const country of pair){
-    const summary=groupAverages(country,groups[0],data,{},basis.criterionIds)
-    assert.deepEqual([summary.dataTotal,summary.dataCount,summary.eligibleCount,summary.dataBasis,summary.userTotal],[0,1,3,'shared',null])
-  }
+  assert.deepEqual([...basis.indexCriterionIds],['a1','a2','b1'])
+  assert.deepEqual(calculateTotals(pair,data,{},.7,groups).map(total=>[total.dataTotal,total.rank,total.warning]),[[6.5,1,null],[4,null,'low-data']])
+  const summary=groupAverages(pair[1],groups[0],data,{})
+  assert.deepEqual([summary.dataTotal,summary.dataCount,summary.eligibleCount,summary.lowCoverage],[0,1,3,true])
 })
 
-test('sections without shared years show available country values while no data total or rank is invented',()=>{
+test('sections without shared years show available country values and preliminary totals',()=>{
   const data=[row('AA','a1',4),row('BB','a1',8,2018)]
   const groups=[smallGroups[0]],basis=comparisonBasis(pair,data,groups)
   assert.equal(basis.criterionIds.size,0)
-  assert.deepEqual(calculateTotals(pair,data,{},.7,groups).map(total=>[total.dataTotal,total.final,total.rank]),[[null,null,null],[null,null,null]])
+  assert.deepEqual(calculateTotals(pair,data,{},.7,groups).map(total=>[total.dataTotal,total.final,total.rank]),[[4,4,null],[8,8,null]])
   const summary=groupAverages(pair[0],groups[0],data,{},basis.criterionIds)
   assert.deepEqual([summary.dataTotal,summary.dataCount,summary.dataBasis],[4,1,'available'])
   assert.equal(groupAverages(pair[0],groups[0],[],{},basis.criterionIds).dataTotal,null)
 })
 
-test('personal-only totals receive provisional places rather than pretending to be complete source rankings',()=>{
+test('personal-only totals remain visible without statistical places',()=>{
   const totals=calculateTotals(pair,[],{AA:{a1:8},BB:{a1:4}},.7,smallGroups)
-  assert.deepEqual(totals.map(total=>[total.dataTotal,total.final,total.rank,total.rankProvisional]),[[null,8,1,true],[null,4,2,true]])
+  assert.deepEqual(totals.map(total=>[total.dataTotal,total.final,total.rank,total.warning]),[[null,8,null,'personal-only'],[null,4,null,'personal-only']])
 })
 
 test('context-only sources do not change the common index but count as available raw information',()=>{
@@ -108,4 +106,76 @@ test('matching scores do not consume space in the discrepancy strip', () => {
   const country=DEMO_COUNTRIES[0]
   const data:CompareScore[]=[{countryCode:country.code,criterionId:'crime',data:{value:6,year:2023,sources:[]}}]
   assert.deepEqual(topGaps([country],data,{[country.code]:{crime:6}}),[])
+})
+
+test('adding a territory without observations preserves other countries totals and medals',()=>{
+  const territory={code:'IO',name:'British Indian Ocean Territory',category:'',experience:'never' as const}
+  const data=pair.flatMap(country=>[row(country.code,'a1',4),row(country.code,'a2',8),row(country.code,'b1',6)])
+  const before=calculateTotals(pair,data,{},.7,smallGroups)
+  const after=calculateTotals([territory,...pair],data,{},.7,smallGroups)
+  assert.deepEqual(after.slice(1),before)
+  assert.equal(after[0].dataTotal,null)
+  assert.equal(after[0].indexCount,0)
+  assert.equal(after[0].rank,null)
+  const withPersonal=calculateTotals([territory,...pair],data,{IO:{a1:10}},.7,smallGroups)
+  assert.equal(withPersonal[0].userTotal,10)
+  assert.equal(withPersonal[0].rank,null,'personal-only territory cannot outrank countries on a different basis')
+})
+
+test('standard coverage requires seventeen criteria and six half-covered sections',()=>{
+  const selected=[['crime','law','stability'],['salary','work'],['life_expectancy','child_mortality','medicine'],['education','mean_schooling','expected_schooling'],['internet'],['electricity','water'],['ecology']].flat()
+  const seventeen=[...selected.map(id=>row('AA',id,5)),row('AA','corruption',5),row('AA','government',5)]
+  assert.deepEqual(countryCoverage('AA',seventeen),{scoredCount:17,eligibleCount:28,coveredGroups:6,groupCount:7,sufficient:true})
+  assert.equal(countryCoverage('AA',seventeen.slice(1)).sufficient,false)
+  const concentrated=CRITERION_GROUPS.slice(0,5).flatMap(group=>group.criteria.filter(criterion=>criterion.indexEligible!==false).map(criterion=>row('AA',criterion.id,5)))
+  assert.equal(countryCoverage('AA',concentrated).coveredGroups,5)
+  assert.ok(countryCoverage('AA',concentrated).scoredCount>=17)
+  assert.equal(countryCoverage('AA',concentrated).sufficient,false)
+})
+
+test('one observation gives a preliminary figure and cannot erase other countries scores',()=>{
+  const full=pair.flatMap(country=>CRITERION_GROUPS.flatMap(group=>group.criteria.map(criterion=>row(country.code,criterion.id,country.code==='AA'?6:8))))
+  const sparse={code:'AX',name:'Åland Islands',category:'',experience:'never' as const}
+  const empty={...sparse,code:'AQ',name:'Antarctica'}
+  const after=calculateTotals([...pair,sparse,empty],[...full,row('AX','life_expectancy',9.6)],{},.7)
+  assert.deepEqual(after.slice(0,2),calculateTotals(pair,full,{},.7))
+  assert.deepEqual([after[2].final,after[2].rank,after[2].warning],[9.6,null,'low-data'])
+  assert.deepEqual([after[3].final,after[3].rank,after[3].warning],[null,null,'no-current-data'])
+  const blended=calculateTotals([sparse],[row('AX','life_expectancy',8)],{AX:{life_expectancy:4}},.7)[0]
+  assert.equal(blended.final,6.8)
+  assert.equal(blended.rank,null)
+})
+
+test('category warnings use the sixty percent boundary',()=>{
+  for(const [count,total,low] of [[1,2,true],[1,3,true],[2,5,true],[3,5,false],[4,5,false]] as const){
+    const group={...smallGroups[0],criteria:Array.from({length:total},(_,index)=>({...smallGroups[0].criteria[0],id:`c${index}`}))}
+    const summary=groupAverages(pair[0],group,group.criteria.slice(0,count).map(criterion=>row('AA',criterion.id,0)),{})
+    assert.equal(summary.lowCoverage,low)
+    assert.equal(summary.availableCount,count)
+    assert.equal(summary.dataTotal,0)
+  }
+})
+
+test('year alignment excludes sparse participants before selecting common years',()=>{
+  const all=pair.flatMap(country=>CRITERION_GROUPS.flatMap(group=>group.criteria.filter(criterion=>criterion.indexEligible!==false).map(criterion=>{
+    const entry=row(country.code,criterion.id,country.code==='AA'?6:8)
+    entry.data!.yearCandidates=[{value:entry.data!.value!,year:2025,sources:[]},{value:4,year:2024,sources:[]}]
+    return entry
+  })))
+  const sparse={...pair[0],code:'AX'}
+  const data=[...all,row('AX','life_expectancy',9,2022)]
+  const resolved=resolveComparisonScores([...pair,sparse],data)
+  assert.deepEqual(resolved.filter(entry=>entry.criterionId==='life_expectancy').map(entry=>entry.data?.year),[2025,2025,2022])
+  assert.equal(comparisonBasis([...pair,sparse],data).sufficient,true)
+  all.find(entry=>entry.countryCode==='BB'&&entry.criterionId==='life_expectancy')!.data!.yearCandidates!.shift()
+  const aligned=resolveComparisonScores([...pair,sparse],data)
+  assert.deepEqual(aligned.filter(entry=>entry.criterionId==='life_expectancy').map(entry=>entry.data?.year),[2024,2024,2022])
+})
+
+test('restored numerical observations expire with the three five and eight year rules',()=>{
+  const scores=[row('AA','crime',0,2023),row('AA','life_expectancy',8,2021),row('AA','education',6,2018)]
+  const current=resolveComparisonScores([pair[0]],scores,CRITERION_GROUPS,2026)
+  assert.deepEqual(current.map(entry=>entry.data?.value),[0,8,6])
+  const expired=resolveComparisonScores([pair[0]],scores,CRITERION_GROUPS,2027)
+  assert.ok(expired.every(entry=>entry.data?.value===null&&entry.data.availability==='outdated'))
 })

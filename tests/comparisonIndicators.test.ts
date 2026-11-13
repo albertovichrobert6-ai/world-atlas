@@ -74,6 +74,7 @@ test('observation history rejects aggregates, future, expired, null and invalid 
     {country:{id:'BR'},date:String(year-1),value:NaN}, {country:{id:'1W'},date:String(year-1),value:5},
     {country:{id:'CA'},date:String(year-1),value:null}, {country:{id:'GE'},date:String(year-1),value:0},
     {country:{id:'BH'},date:String(year-1),value:101},
+    {country:{id:'GE'},date:String(year),value:1,obs_status:'F'},
   ]
   const valid = new Set(['AT','FR','US','BR','CA','GE','BH'])
   const history = observationHistory(entries,INDICATORS.unemployment,valid,year)
@@ -89,7 +90,13 @@ test('comparison chooses the latest recent common observation year and retains u
   assert.ok(rows.every(row => row.data?.year===year-2 && row.data.comparable && row.data.comparisonBasis==='same-year'))
   const score = rows.find(row => row.countryCode==='AT')!.data!
   assert.equal(score.value,9.876321)
-  assert.deepEqual(score.sources[0],{name:INDICATORS.basicWater.name,value:98.76321,year:year-2,url:INDICATORS.basicWater.url,unit:'%',indicatorId:INDICATORS.basicWater.id,provider:'worldbank',license:'CC BY 4.0',loadedAt,sourceUpdatedAt:'2026-10-08'})
+  assert.deepEqual(score.sources[0],{name:INDICATORS.basicWater.name,value:98.76321,year:year-2,url:INDICATORS.basicWater.url,unit:'%',indicatorId:INDICATORS.basicWater.id,datasetId:INDICATORS.basicWater.id,observationType:'reported',provider:'worldbank',license:'CC BY 4.0',loadedAt,sourceUpdatedAt:'2026-10-08'})
+})
+
+test('a territory without observations does not prevent the same-year alignment of covered countries',()=>{
+  const water=series({AT:[{value:99,year:year-1},{value:98,year:year-2}],FR:[{value:97,year:year-2}]})
+  const source=new Map([['basicWater',water]])
+  assert.deepEqual(scoresFromSeries(['IO','AT','FR'],source),scoresFromSeries(['AT','FR'],source))
 })
 
 test('old common years do not conceal recent values; incompatible years are explicitly excluded from comparable scoring', () => {

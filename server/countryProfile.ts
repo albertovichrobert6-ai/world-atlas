@@ -1,5 +1,8 @@
 import { getCountryNames, normalizeCountryCode } from '../src/countryCatalog.ts'
 import type { CountryProfile } from '../src/countryProfile.ts'
+import { readFile, mkdir, writeFile, rename } from 'node:fs/promises'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 type Claim = { rank?: string; mainsnak?: { datavalue?: { value?: any } }; qualifiers?: Record<string, { datavalue?: { value?: any } }[]> }
 type Entity = { claims?: Record<string, Claim[]>; labels?: Record<string, { value: string }>; descriptions?: Record<string, { value: string }>; sitelinks?: Record<string, { title: string }> }
@@ -8,6 +11,25 @@ const cache = new Map<string, { at: number; value: CountryProfile }>()
 const requests = new Map<string, Promise<CountryProfile>>()
 const labelCache = new Map<string, { at: number; value: string }>()
 const labelRequests = new Map<string, Promise<string | undefined>>()
+const sourceCooldowns = new Map<string, number>()
+let countryIndex: { at: number; value: Map<string, string[]> } | undefined
+let countryIndexRequest: Promise<Map<string, string[]>> | undefined
+const cacheFile = process.env.WORLD_ATLAS_COUNTRY_CACHE_FILE || fileURLToPath(new URL('../data/country-profiles.json', import.meta.url))
+const cacheReady = readFile(cacheFile, 'utf8').then(raw => {
+  for (const [key, entry] of Object.entries(JSON.parse(raw)) as [string, { at: number; value: CountryProfile }][]) {
+    if (Number.isFinite(entry?.at) && entry.value?.code === key.split(':')[0] && Array.isArray(entry.value.capitals) && Array.isArray(entry.value.languages) && Array.isArray(entry.value.currencies)) cache.set(key, entry)
+  }
+}).catch(() => {})
+let cacheWrite: Promise<void> = Promise.resolve()
+
+function persistProfiles() {
+  cacheWrite = cacheWrite.catch(() => {}).then(async () => {
+    await mkdir(dirname(cacheFile), { recursive: true })
+    const temporary = `${cacheFile}.tmp`
+    await writeFile(temporary, JSON.stringify(Object.fromEntries(cache)))
+    await rename(temporary, cacheFile)
+  }).catch(error => console.warn('Country profile cache could not be saved:', String(error)))
+}
 
 // Ended statements include former capitals/currencies. Do not present them as current facts.
 export function currentClaims(claims: Claim[] = [], now = new Date()) {
@@ -23,9 +45,35 @@ export function entityMatchesCode(entity: Entity, code: string) {
   return (entity.claims?.P297 || []).some(claim => claim.rank !== 'deprecated' && claim.mainsnak?.datavalue?.value === code)
 }
 async function json(url: string, fetcher: Fetcher): Promise<any> {
+  const origin = new URL(url).origin
+  if (fetcher === fetch && (sourceCooldowns.get(origin) || 0) > Date.now()) throw new Error('Country source is cooling down')
   const response = await fetcher(url, { signal: AbortSignal.timeout(9000), headers: { 'User-Agent': 'WorldAtlas/0.1 (country information; local application)', Accept: 'application/json' } })
+  if (fetcher === fetch && response.status === 429) {
+    const retry = response.headers.get('Retry-After')
+    const delay = retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : retry ? Date.parse(retry) - Date.now() : 60_000
+    sourceCooldowns.set(origin, Date.now() + Math.max(60_000, Number.isFinite(delay) ? delay : 60_000))
+  }
   if (!response.ok) throw new Error(`Country source HTTP ${response.status}`)
   return response.json()
+}
+
+async function countryEntityIndex(fetcher: Fetcher) {
+  if (fetcher === fetch && countryIndex && Date.now() - countryIndex.at < 24 * 60 * 60_000) return countryIndex.value
+  if (fetcher === fetch && countryIndexRequest) return countryIndexRequest
+  const request = (async () => {
+    const query = new URLSearchParams({ query: 'SELECT ?item ?code WHERE { ?item wdt:P297 ?code }', format: 'json' })
+    const body = await json(`https://query.wikidata.org/sparql?${query}`, fetcher)
+    const result = new Map<string, string[]>()
+    for (const row of body.results?.bindings || []) {
+      const code = normalizeCountryCode(row.code?.value || '')
+      const id = String(row.item?.value || '').match(/\/entity\/(Q\d+)$/)?.[1]
+      if (code && id) result.set(code, [...(result.get(code) || []), id])
+    }
+    if (fetcher === fetch && result.size) countryIndex = { at: Date.now(), value: result }
+    return result
+  })().finally(() => { if (fetcher === fetch) countryIndexRequest = undefined })
+  if (fetcher === fetch) countryIndexRequest = request
+  return request
 }
 const englishTitles: Record<string, string> = { US: 'United States', GB: 'United Kingdom', RU: 'Russia', CG: 'Republic of the Congo', CD: 'Democratic Republic of the Congo', CI: 'Ivory Coast', PS: 'State of Palestine', VA: 'Vatican City', KP: 'North Korea', KR: 'South Korea', TL: 'East Timor', TR: 'Turkey', SZ: 'Eswatini', CZ: 'Czech Republic' }
 
@@ -89,40 +137,54 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
   try {
     let entity: Entity | undefined
     let entityId = ''
-    for (const lang of [...new Set([language, 'en'])]) {
+    let verifiedArticle: { article: any; language: 'ru' | 'en' } | undefined
+    // Resolve by ISO identity first. An unavailable article must not discard
+    // independent country facts or accidentally resolve an island as a state.
+    try {
+      const index = await countryEntityIndex(fetcher)
+      for (const id of index.get(code) || []) {
+        const body = await json(`https://www.wikidata.org/wiki/Special:EntityData/${id}.json`, fetcher)
+        const candidate = body.entities?.[id]
+        if (candidate && entityMatchesCode(candidate, code)) {
+          entity = candidate
+          entityId = id
+          break
+        }
+      }
+    } catch { /* Article identity remains a fallback when the ISO index is offline. */ }
+
+    for (const lang of new Set<'ru' | 'en'>([language, 'en'])) {
       try {
-        const title = lang === 'en' ? englishTitles[code] || name.en : name.ru
-        const summary = await countryArticle(title, lang, fetcher)
-        if (!/^Q\d+$/.test(summary.wikibase_item || '')) continue
-        const body = await json(`https://www.wikidata.org/wiki/Special:EntityData/${summary.wikibase_item}.json`, fetcher)
-        const candidate = body.entities?.[summary.wikibase_item]
-        if (!candidate || !entityMatchesCode(candidate, code)) continue
-        entity = candidate; entityId = summary.wikibase_item
-        let article = summary, articleLanguage = lang
-        const translatedTitle = entity!.sitelinks?.[`${language}wiki`]?.title
-        if (lang !== language && translatedTitle) {
-          try {
-            const translated = await countryArticle(translatedTitle, language, fetcher)
-            if (translated.wikibase_item === entityId) { article = translated; articleLanguage = language }
-          } catch { /* Keep the verified original article. */ }
+        const title = entity?.sitelinks?.[`${lang}wiki`]?.title || (lang === 'en' ? englishTitles[code] || name.en : name.ru)
+        const article = await countryArticle(title, lang, fetcher)
+        if (!/^Q\d+$/.test(article.wikibase_item || '')) continue
+        if (!entity) {
+          const body = await json(`https://www.wikidata.org/wiki/Special:EntityData/${article.wikibase_item}.json`, fetcher)
+          const candidate = body.entities?.[article.wikibase_item]
+          if (!candidate || !entityMatchesCode(candidate, code)) continue
+          entity = candidate
+          entityId = article.wikibase_item
         }
-        if (article.wikibase_item === entityId && typeof article.extract === 'string') {
-          profile.summary = countryIntroduction(article.extract, articleLanguage)
-          if (profile.summary.length < 160) {
-            try {
-              const introduction = await articleIntroduction(article.title, articleLanguage, fetcher)
-              if (introduction.wikibase_item === entityId) profile.summary = countryIntroduction(introduction.extract, articleLanguage) || profile.summary
-            } catch { /* The verified summary remains usable if the longer introduction fails. */ }
-          }
-          if (!profile.summary) {
-            const description = entity!.descriptions?.[language]?.value
-            profile.summary = description ? `${description[0].toLocaleUpperCase(language)}${description.slice(1).replace(/[.]$/, '')}.` : undefined
-          }
-          const url = article.content_urls?.desktop?.page
-          if (typeof url === 'string' && /^https:\/\/(ru|en)\.wikipedia\.org\//.test(url)) profile.article = { title: article.title, url, language: articleLanguage }
-        }
+        if (article.wikibase_item !== entityId) continue
+        verifiedArticle = { article, language: lang }
         break
-      } catch { /* Try the alternate article; no guessed facts. */ }
+      } catch { /* The independent entity facts remain available. */ }
+    }
+    if (entity && verifiedArticle) {
+      const { article, language: articleLanguage } = verifiedArticle
+      if (typeof article.extract === 'string') profile.summary = countryIntroduction(article.extract, articleLanguage)
+      if ((profile.summary?.length || 0) < 160) {
+        try {
+          const introduction = await articleIntroduction(article.title, articleLanguage, fetcher)
+          if (introduction.wikibase_item === entityId) profile.summary = countryIntroduction(introduction.extract, articleLanguage) || profile.summary
+        } catch { /* Keep the verified short introduction. */ }
+      }
+      const url = article.content_urls?.desktop?.page
+      if (typeof url === 'string' && /^https:\/\/(ru|en)\.wikipedia\.org\//.test(url)) profile.article = { title: article.title, url, language: articleLanguage }
+    }
+    if (entity && !profile.summary) {
+      const description = entity.descriptions?.[language]?.value || entity.descriptions?.en?.value
+      if (description) profile.summary = `${description[0].toLocaleUpperCase(language)}${description.slice(1).replace(/[.]$/, '')}.`
     }
     if (entity) {
       profile.entityUrl = `https://www.wikidata.org/wiki/${entityId}`
@@ -160,14 +222,30 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
   return profile
 }
 
-export function countryProfile(rawCode: string, language: 'ru' | 'en', refresh = false) {
+export async function countryProfile(rawCode: string, language: 'ru' | 'en', refresh = false) {
   const code = normalizeCountryCode(rawCode)
   if (!code) throw new Error('Unsupported country code')
+  await cacheReady
   const key = `${code}:${language}`, entry = cache.get(key)
-  if (!refresh && entry && Date.now() - entry.at < (entry.value.partial ? 5 * 60_000 : 24 * 60 * 60_000)) return Promise.resolve(entry.value)
+  const lifetime = entry?.value.partial ? 60_000 : 24 * 60 * 60_000
+  if (!refresh && entry && Date.now() - entry.at < lifetime) return entry.value
   const running = requests.get(key)
   if (running) return running
-  const request = fetchCountryProfile(code, language).then(value => { cache.set(key, { at: Date.now(), value }); return value }).finally(() => requests.delete(key))
+  const request = fetchCountryProfile(code, language).then(value => {
+    // Refresh failures never replace facts that have already been verified.
+    const previous = entry?.value
+    const merged: CountryProfile = previous ? {
+      ...previous, ...value,
+      summary: value.summary || previous.summary,
+      article: value.article || previous.article,
+      capitals: value.capitals.length ? value.capitals : previous.capitals,
+      languages: value.languages.length ? value.languages : previous.languages,
+      currencies: value.currencies.length ? value.currencies : previous.currencies,
+    } : value
+    cache.set(key, { at: Date.now(), value: merged })
+    if (merged.summary || merged.entityUrl) persistProfiles()
+    return merged
+  }).finally(() => requests.delete(key))
   requests.set(key, request)
   return request
 }

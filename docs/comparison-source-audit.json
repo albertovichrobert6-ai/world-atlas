@@ -1,0 +1,277 @@
+{
+  "checkedAt": "2026-11-11T22:04:15.192Z",
+  "platformCount": 18,
+  "scope": "Public documentation/catalog availability; numerical coverage is verified separately.",
+  "results": [
+    {
+      "name": "World Bank",
+      "kind": "pdf-platform",
+      "url": "https://api.worldbank.org/v2/country?format=json&per_page=400",
+      "use": "Connected WDI/WGI; original publishers retained.",
+      "checkedAt": "2026-11-11T22:04:09.347Z",
+      "httpStatus": 200,
+      "finalUrl": "https://api.worldbank.org/v2/country?format=json&per_page=400"
+    },
+    {
+      "name": "WHO",
+      "kind": "pdf-platform",
+      "url": "https://ghoapi.azureedge.net/api/Indicator?$top=1",
+      "use": "Connected GHO life expectancy; WHO health series also available through WDI/UN SDG.",
+      "checkedAt": "2026-11-11T22:04:09.680Z",
+      "httpStatus": 200,
+      "finalUrl": "https://ghoapi.azureedge.net/api/Indicator?$top=1"
+    },
+    {
+      "name": "UN SDG",
+      "kind": "pdf-platform",
+      "url": "https://unstats.un.org/SDGAPI/v1/sdg/Series/List",
+      "use": "Connected official custodian series with demographic and unit filters.",
+      "checkedAt": "2026-11-11T22:04:09.389Z",
+      "httpStatus": 200,
+      "finalUrl": "https://unstats.un.org/SDGAPI/v1/sdg/Series/List"
+    },
+    {
+      "name": "UNdata",
+      "kind": "pdf-platform",
+      "url": "https://data.un.org/Host.aspx?Content=API",
+      "use": "Reviewed for discovery; no duplicate weighting of re-published series.",
+      "checkedAt": "2026-11-11T22:04:09.388Z",
+      "httpStatus": 200,
+      "finalUrl": "https://data.un.org/Host.aspx?Content=API"
+    },
+    {
+      "name": "UNESCO UIS",
+      "kind": "pdf-platform",
+      "url": "https://api.uis.unesco.org/api/public/versions/default",
+      "use": "Connected three exact stock definitions from the current UIS release.",
+      "checkedAt": "2026-11-11T22:04:10.049Z",
+      "httpStatus": 200,
+      "finalUrl": "https://api.uis.unesco.org/api/public/versions/default"
+    },
+    {
+      "name": "IMF",
+      "kind": "pdf-platform",
+      "url": "https://data.imf.org/en/Resource-Pages/IMF-API",
+      "use": "WDI macro series retained; WEO projections do not replace observed data.",
+      "checkedAt": "2026-11-11T22:04:09.390Z",
+      "httpStatus": 200,
+      "finalUrl": "https://data.imf.org/en/Resource-Pages/IMF-API"
+    },
+    {
+      "name": "FAOSTAT",
+      "kind": "pdf-platform",
+      "url": "https://www.fao.org/statistics/databases/en",
+      "use": "FAO undernourishment is connected through the official UN SDG custodian feed and WDI.",
+      "checkedAt": "2026-11-11T22:04:10.001Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.fao.org/statistics/data-dissemination/agrifood-systems/en"
+    },
+    {
+      "name": "UNICEF",
+      "kind": "pdf-platform",
+      "url": "https://data.unicef.org/sdmx-api-documentation/",
+      "use": "WHO/UNICEF JMP, IGME and JME releases are connected through official international feeds.",
+      "checkedAt": "2026-11-11T22:04:10.208Z",
+      "httpStatus": 403,
+      "finalUrl": "https://data.unicef.org/sdmx-api-documentation/"
+    },
+    {
+      "name": "ITU",
+      "kind": "pdf-platform",
+      "url": "https://datahub.itu.int/about/",
+      "use": "Internet and fixed broadband are connected through official UN SDG/SPC/WDI publications.",
+      "checkedAt": "2026-11-11T22:04:10.196Z",
+      "httpStatus": 403,
+      "finalUrl": "https://datahub.itu.int/about/"
+    },
+    {
+      "name": "UNDP",
+      "kind": "pdf-platform",
+      "url": "https://hdr.undp.org/data-center/documentation-and-downloads",
+      "use": "Connected dynamically discovered education CSV.",
+      "checkedAt": "2026-11-11T22:04:09.999Z",
+      "httpStatus": 200,
+      "finalUrl": "https://hdr.undp.org/data-center/documentation-and-downloads"
+    },
+    {
+      "name": "ILOSTAT",
+      "kind": "pdf-platform",
+      "url": "https://ilostat.ilo.org/data/bulk/",
+      "use": "National unemployment through official UN SDG and WDI; modelled unemployment remains contextual.",
+      "checkedAt": "2026-11-11T22:04:10.425Z",
+      "httpStatus": 403,
+      "finalUrl": "https://ilostat.ilo.org/data/bulk/"
+    },
+    {
+      "name": "UNCTAD",
+      "kind": "pdf-platform",
+      "url": "https://unctadstat.unctad.org/EN/FAQ.html",
+      "use": "Reviewed; trade and FDI do not replace the stock GNI and real per-capita growth definitions.",
+      "checkedAt": "2026-11-11T22:04:10.473Z",
+      "httpStatus": 200,
+      "finalUrl": "https://unctadstat.unctad.org/EN/FAQ.html"
+    },
+    {
+      "name": "Our World in Data",
+      "kind": "pdf-platform",
+      "url": "https://docs.owid.io/projects/etl/api/chart-api/",
+      "use": "Discovery and primary-source checks; no independent extra vote for a mirror.",
+      "checkedAt": "2026-11-11T22:04:10.644Z",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.owid.io/projects/etl/api/chart-api/"
+    },
+    {
+      "name": "Data Commons",
+      "kind": "pdf-platform",
+      "url": "https://docs.datacommons.org/api/rest/v2/observation.html",
+      "use": "Discovery only; provenance and API-key requirements preclude an unrestricted blended feed.",
+      "checkedAt": "2026-11-11T22:04:10.672Z",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.datacommons.org/api/rest/v2/observation.html"
+    },
+    {
+      "name": "Gapminder",
+      "kind": "pdf-platform",
+      "url": "https://www.gapminder.org/data/documentation/",
+      "use": "Reviewed; gap-filled educational series are not used as observed national statistics.",
+      "checkedAt": "2026-11-11T22:04:10.836Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.gapminder.org/data/documentation/"
+    },
+    {
+      "name": "TheGlobalEconomy",
+      "kind": "pdf-platform",
+      "url": "https://www.theglobaleconomy.com/data_feed_api.php",
+      "use": "Subscription feed; public official publications used instead.",
+      "checkedAt": "2026-11-11T22:04:10.961Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.theglobaleconomy.com/data_feed_api.php"
+    },
+    {
+      "name": "Trading Economics",
+      "kind": "pdf-platform",
+      "url": "https://docs.tradingeconomics.com/indicators/snapshot/",
+      "use": "Subscription/API-key feed; monthly snapshots do not replace annual stock criteria.",
+      "checkedAt": "2026-11-11T22:04:11.005Z",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.tradingeconomics.com/indicators/snapshot/"
+    },
+    {
+      "name": "UN DESA Population",
+      "kind": "pdf-platform",
+      "url": "https://population.un.org/dataportalapi/index.html",
+      "use": "API access requires a token; historical UNPD observations remain available via WDI.",
+      "checkedAt": "2026-11-11T22:04:10.581Z",
+      "httpStatus": 200,
+      "finalUrl": "https://population.un.org/dataportalapi/index.html"
+    },
+    {
+      "name": "Statistics Faroe Islands",
+      "kind": "national-regional",
+      "url": "https://statbank.hagstova.fo/api/v1/en/H2/SDG",
+      "use": "Connected national SDG observations. Placeholder tables without a time dimension are not treated as data.",
+      "checkedAt": "2026-11-11T22:04:11.407Z",
+      "httpStatus": 200,
+      "finalUrl": "https://statbank.hagstova.fo/api/v1/en/H2/SDG"
+    },
+    {
+      "name": "Kosovo ASK",
+      "kind": "national-regional",
+      "url": "https://askdata.rks-gov.net/api/v1/en/ASKdata",
+      "use": "Connected labour force survey; household internet access is not substituted for individual use.",
+      "checkedAt": "2026-11-11T22:04:11.361Z",
+      "httpStatus": 200,
+      "finalUrl": "https://askdata.rks-gov.net/api/v1/en/ASKdata"
+    },
+    {
+      "name": "Statistics Greenland",
+      "kind": "national-regional",
+      "url": "https://bank.stat.gl/api/v1/en/Greenland",
+      "use": "Connected annual life table; registered unemployment ages 18–retirement remains a different definition.",
+      "checkedAt": "2026-11-11T22:04:11.369Z",
+      "httpStatus": 200,
+      "finalUrl": "https://bank.stat.gl/api/v1/en/Greenland"
+    },
+    {
+      "name": "Statistics Åland",
+      "kind": "national-regional",
+      "url": "https://pxweb.asub.ax/PXWeb/api/v1/en/Statistik",
+      "use": "Connected annual CPI and exact Åland life expectancy through Eurostat. Water consumption is not a service-access percentage.",
+      "checkedAt": "2026-11-11T22:04:11.724Z",
+      "httpStatus": 200,
+      "finalUrl": "https://pxweb.asub.ax/PXWeb/api/v1/en/Statistik"
+    },
+    {
+      "name": "Statistics Jersey",
+      "kind": "national-regional",
+      "url": "https://opendata.gov.je/api/3/action/package_show?id=national-accounts",
+      "use": "Connected real GDP per head growth; pooled three-year life expectancy is contextual. Census unemployment 2021 exceeds the three-year age limit.",
+      "checkedAt": "2026-11-11T22:04:11.869Z",
+      "httpStatus": 200,
+      "finalUrl": "https://opendata.gov.je/api/3/action/package_show?id=national-accounts"
+    },
+    {
+      "name": "Statistics Isle of Man",
+      "kind": "national-regional",
+      "url": "https://www.gov.im/about-the-government/departments/cabinet-office/statistics-isle-of-man/",
+      "use": "Checked. Registered monthly unemployment and GDP in current prices do not replace annual survey unemployment and constant-PPP GNI.",
+      "checkedAt": "2026-11-11T22:04:11.871Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.gov.im/about-the-government/departments/cabinet-office/statistics-isle-of-man/"
+    },
+    {
+      "name": "Taiwan DGBAS",
+      "kind": "national-regional",
+      "url": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=139&x=2027&id=A$",
+      "use": "Connected annual labour survey, life expectancy, CPI and derived real per-capita GDP growth.",
+      "checkedAt": "2026-11-11T22:04:11.056Z",
+      "httpStatus": 200,
+      "finalUrl": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=139&x=2027&id=A$"
+    },
+    {
+      "name": "CBS Caribbean Netherlands",
+      "kind": "national-regional",
+      "url": "https://www.cbs.nl/en-gb/our-services/open-data",
+      "use": "Reviewed; separate-island and combined BQ geographic scopes must be distinguished.",
+      "checkedAt": "2026-11-11T22:04:12.455Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.cbs.nl/en-gb/our-services/open-data"
+    },
+    {
+      "name": "INSEE Mélodi",
+      "kind": "national-regional",
+      "url": "https://www.insee.fr/fr/information/1302169?question=comment-utiliser-l-api-melodi",
+      "use": "Reviewed for French overseas areas; matching individual regions are connected via Eurostat life tables. Parent-country observations are not copied.",
+      "checkedAt": "2026-11-11T22:04:12.380Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.insee.fr/fr/information/1302169?question=comment-utiliser-l-api-melodi"
+    },
+    {
+      "name": "Eurostat",
+      "kind": "national-regional",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_r_mlifexp?geo=FI20&sex=T&age=Y_LT1&unit=YR",
+      "use": "Connected exact annual total-sex life expectancy for AX, GP, MQ, GF, RE and YT.",
+      "checkedAt": "2026-11-11T22:04:12.737Z",
+      "httpStatus": 200,
+      "finalUrl": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_r_mlifexp?geo=FI20&sex=T&age=Y_LT1&unit=YR"
+    },
+    {
+      "name": "Pacific Community / Cook Islands / Niue",
+      "kind": "national-regional",
+      "url": "https://stats-nsi-stable.pacificdata.org/rest/dataflow/SPC/DF_SDG/4.5?references=none",
+      "use": "Connected SDMX-XML totals for Pacific territories. JSON/CSV server failures are bypassed through the documented XML response format.",
+      "checkedAt": "2026-11-11T22:04:12.138Z",
+      "httpStatus": 200,
+      "finalUrl": "https://stats-nsi-stable.pacificdata.org/rest/dataflow/SPC/DF_SDG/4.5?references=none"
+    },
+    {
+      "name": "Guernsey statistics",
+      "kind": "national-regional",
+      "url": "https://www.gov.gg/data",
+      "use": "National source checked. UK and combined Channel Islands observations are not assigned to Guernsey.",
+      "checkedAt": "2026-11-11T22:04:11.734Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.gov.gg/data"
+    }
+  ]
+}

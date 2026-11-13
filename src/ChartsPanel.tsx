@@ -1,3 +1,4 @@
+import { FlagImage } from './FlagImage'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Search, Settings2, Star, X } from 'lucide-react'
@@ -21,7 +22,7 @@ function useBox(ref: RefObject<HTMLElement | null>) {
 }
 function CountryName({place,props,names=true,favorite=true}: {place:ChartPlace;props:Props;names?:boolean;favorite?:boolean}) {
   const code = props.getFlagCode(place)
-  return <span className="ac-country-name">{code && <img src={`/flags/${code.toLowerCase()}.png`} alt="" width="20" height="14" loading="lazy"/>}{names && <span>{props.getLabel(place)}</span>}{favorite && place.favorite && <Star className="ac-favorite" style={{color:props.getCategoryColor(place.category)}} size={11} fill="currentColor" aria-hidden="true"/>}</span>
+  return <span className="ac-country-name">{code && <FlagImage code={code} alt="" width="20" height="14" loading="lazy"/>}{names && <span>{props.getLabel(place)}</span>}{favorite && place.favorite && <Star className="ac-favorite" style={{color:props.getCategoryColor(place.category)}} size={11} fill="currentColor" aria-hidden="true"/>}</span>
 }
 type ViewProps = { places:ChartPlace[]; settings:ChartSettings; props:Props; color:(place:ChartPlace)=>string; number:(value:number)=>string }
 

@@ -14,12 +14,28 @@ function scene(count=42,categories=['a','b','c','d','e']) {
     return {id:`node-${index}`,place:{category},radius:9,x:center.x+(i%3-1)*70,y:center.y+(Math.floor(i/3)-1)*56}
   })
   let now=0,drag:Node|null=null
-  const footprint=(node:Node)=>({left:-Math.max(34,node.radius*view.k+4),right:Math.max(34,node.radius*view.k+4),top:-node.radius*view.k-7,bottom:node.radius*view.k+23})
+  const footprint=(node:Node)=>{
+    const spread=view.layoutScale?Math.min(1,view.k/view.layoutScale):1
+    return {left:-Math.max(34*spread,node.radius*view.k+4),right:Math.max(34*spread,node.radius*view.k+4),top:-node.radius*view.k-7*spread,bottom:node.radius*view.k+23*spread}
+  }
   const layout=constellationForce<Node,Link>(nodes,{gap:14,rep:120,cross:900},()=>view,()=>drag,footprint,false,()=>now)
   const links=constellationEdges(nodes)
   const simulation=forceSimulation(nodes).force('link',forceLink<Node,Link>(links).id(node=>node.id).distance(()=>Math.max(68,78/view.k)).strength(.08).iterations(2)).force('layout',layout.force).velocityDecay(.32).alpha(.45).alphaTarget(.14).alphaDecay(.035).stop()
-  const step=(count:number)=>{for(let i=0;i<count;i++){now+=1000/60;simulation.tick()}}
+  const step=(count:number)=>{for(let i=0;i<count;i++){now+=1000/60;simulation.tick();if(layout.untangle(links))(simulation.force('link') as ReturnType<typeof forceLink<Node,Link>>).links(links)}}
   return {nodes,view,layout,simulation,footprint,step,drag:(node:Node|null)=>{drag=node}}
+}
+
+function countCrossings(s:ReturnType<typeof scene>) {
+  const links=(s.simulation.force('link') as ReturnType<typeof forceLink<Node,Link>>).links()
+  const orientation=(a:Node,b:Node,c:Node)=>(b.x!-a.x!)*(c.y!-a.y!)-(b.y!-a.y!)*(c.x!-a.x!)
+  let crossings=0
+  for(let i=0;i<links.length;i++)for(let j=i+1;j<links.length;j++){
+    const a=links[i],b=links[j]
+    if(a.category!==b.category||a.source===b.source||a.source===b.target||a.target===b.source||a.target===b.target)continue
+    const p=a.source as Node,q=a.target as Node,r=b.source as Node,t=b.target as Node
+    if(orientation(p,q,r)*orientation(p,q,t)<-1e-6&&orientation(r,t,p)*orientation(r,t,q)<-1e-6)crossings++
+  }
+  return crossings
 }
 function assertUsable(s:ReturnType<typeof scene>) {
   const {nodes,view,footprint}=s
@@ -57,6 +73,17 @@ test('changing the first country category does not reorder unrelated category ce
   const first=constellationCenters(['a','b','c'],1440,430)
   const reordered=constellationCenters(['c','a','b'],1440,430)
   for(const category of ['a','b','c'])assert.deepEqual(reordered.get(category),first.get(category))
+})
+
+test('category centers move continuously when the panel crosses its compact height',()=>{
+  const categories=['a','b','c','d','e']
+  for(let height=190;height<330;height++){
+    const before=constellationCenters(categories,1440,height),after=constellationCenters(categories,1440,height+1)
+    for(const category of categories){
+      const a=before.get(category)!,b=after.get(category)!
+      assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<12,'A one-pixel resize never teleports a group')
+    }
+  }
 })
 
 test('resizing during local emergence carries the entrance anchor with its country',()=>{
@@ -101,6 +128,60 @@ test('repeated short and full panel sizes preserve finite positions and label sp
   for(const height of [190,800,190,600,200,430]){
     resizeConstellation(s.nodes,s.view,{...s.view,height})
     s.view.height=height;s.step(800);assertUsable(s)
+  }
+})
+
+test('persistent crossed links reconnect without moving or pinning the countries',()=>{
+  const s=scene();s.step(500);s.layout.settled()
+  const group=s.nodes.filter(node=>node.place.category==='a')
+  const first={x:group[1].x,y:group[1].y}
+  group[1].x=group[4].x;group[1].y=group[4].y
+  group[4].x=first.x;group[4].y=first.y
+  assert.ok(countCrossings(s)>0)
+  s.drag(group[0]);s.step(60)
+  assert.ok(countCrossings(s)>0,'Dragging leaves the current links attached')
+  s.drag(null)
+  const linkForce=s.simulation.force('link') as ReturnType<typeof forceLink<Node,Link>>
+  let reconnected=false
+  for(let frame=0;frame<60;frame++){
+    s.simulation.tick()
+    const positions=s.nodes.map(node=>({x:node.x,y:node.y}))
+    if(s.layout.untangle(linkForce.links())){
+      assert.deepEqual(s.nodes.map(node=>({x:node.x,y:node.y})),positions,'Reconnecting links never teleports a country')
+      linkForce.links(linkForce.links())
+      reconnected=true
+    }
+  }
+  assert.ok(reconnected)
+  assert.equal(countCrossings(s),0)
+  for(const node of s.nodes)assert.ok(node.fx==null&&node.fy==null)
+  const edges=(s.simulation.force('link') as ReturnType<typeof forceLink<Node,Link>>).links()
+  for(const node of s.nodes)assert.equal(edges.filter(edge=>edge.source===node||edge.target===node).length,2,'The repair preserves a closed category ring')
+})
+
+test('zoom contracts the category layout and fast reversals recover across panel heights',()=>{
+  const s=scene();s.view.layoutScale=.45
+  const links=s.simulation.force('link') as ReturnType<typeof forceLink<Node,Link>>
+  const zoom=(scale:number)=>{
+    s.view.k=scale;s.view.x=(s.view.width-82)/2*(1-scale/.45);s.view.y=s.view.height/2*(1-scale/.45)
+    links.distance(()=>Math.max(68,78*Math.min(1,scale/.45)/scale))
+  }
+  const extent=()=>Math.max(...s.nodes.map(node=>node.x!*s.view.k+s.view.x))-Math.min(...s.nodes.map(node=>node.x!*s.view.k+s.view.x))
+  zoom(.45);s.step(900);s.layout.settled()
+  const expanded=extent()
+  zoom(.12);s.step(1200)
+  assert.ok(extent()<expanded*.6,'Zooming out keeps groups gathered near the panel center')
+  for(const height of [190,800,430]){
+    resizeConstellation(s.nodes,s.view,{...s.view,height});s.view.height=height
+    for(let burst=0;burst<16;burst++){
+      const target=burst%2?.12:2.8
+      for(let frame=0;frame<8;frame++){zoom(s.view.k*Math.exp(Math.log(target/s.view.k)*.15));s.step(1)}
+    }
+    for(let frame=0;frame<120;frame++){zoom(s.view.k*Math.exp(Math.log(.45/s.view.k)*.15));s.step(1)}
+    s.step(1400);assertUsable(s)
+    assert.equal(countCrossings(s),0,`The category rings recover after rapid wheel reversals at height ${height}`)
+    const before=s.nodes.map(node=>({x:node.x!,y:node.y!}));s.step(60)
+    assert.ok(s.nodes.filter((node,index)=>Math.hypot(node.x!-before[index].x,node.y!-before[index].y)>.1).length>30,'Bubbles keep moving after the zoom settles')
   }
 })
 
@@ -158,17 +239,8 @@ test('opening grows and fades in monotonically without overshoot and respects re
   assert.equal(constellationEntrance(0,200,true).progress,1)
 })
 
-test('a newly added neighbour emerges locally in under a second without overshoot',()=>{
-  let previous=constellationEntrance(200,200,false,true)
-  assert.equal(previous.opacity,0)
-  assert.equal(previous.size,.82)
-  for(let now=210;now<=1050;now+=10){
-    const next=constellationEntrance(now,200,false,true)
-    assert.ok(next.opacity>=previous.opacity&&next.spread>=previous.spread&&next.size>=previous.size)
-    assert.ok(next.spread<=1&&next.size<=1)
-    previous=next
-  }
-  assert.equal(previous.progress,1)
-  assert.equal(previous.labelOpacity,1)
-  assert.equal(constellationEntrance(200,200,true,true).size,1)
+test('the startup reveal keeps bubble sizes constant and completed nodes fully visible',()=>{
+  for(let now=200;now<=2700;now+=50)assert.equal(constellationEntrance(now,200).size,1)
+  assert.equal(constellationEntrance(200,-Infinity).opacity,1)
+  assert.equal(constellationEntrance(200,-Infinity).spread,1)
 })

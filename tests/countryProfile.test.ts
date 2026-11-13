@@ -77,3 +77,20 @@ test('retry bypasses a cached partial result instead of returning the same failu
     assert.ok(calls > firstCalls)
   } finally { globalThis.fetch = originalFetch }
 })
+
+test('Wikidata facts and description survive unavailable Wikipedia articles',async()=>{
+  const fakeFetch:typeof fetch=async input=>{
+    const url=new URL(String(input))
+    if(url.hostname==='api.worldbank.org')return Response.json([{},[]])
+    if(url.hostname==='query.wikidata.org')return Response.json({results:{bindings:[{code:{value:'GG'},item:{value:'http://www.wikidata.org/entity/Q25230'}}]}})
+    if(url.pathname.includes('Q25230.json'))return Response.json({entities:{Q25230:{claims:{P297:[claim('GG')],P36:[claim({id:'Q100'})],P2046:[claim({amount:'+78',unit:'http://www.wikidata.org/entity/Q712226'})]},descriptions:{en:{value:'British Crown dependency in the English Channel'}},sitelinks:{enwiki:{title:'Bailiwick of Guernsey'}}}}})
+    if(url.pathname.includes('Q100.json'))return Response.json({entities:{Q100:{labels:{en:{value:'Saint Peter Port'}}}}})
+    return new Response('Rate limited',{status:429})
+  }
+  const profile=await fetchCountryProfile('GG','en',fakeFetch)
+  assert.equal(profile.areaKm2,78)
+  assert.deepEqual(profile.capitals,['Saint Peter Port'])
+  assert.match(profile.summary!,/Crown dependency/)
+  assert.equal(profile.entityUrl,'https://www.wikidata.org/wiki/Q25230')
+  assert.equal(profile.partial,true)
+})

@@ -1,3 +1,4 @@
+import { FlagImage } from './FlagImage'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Check, ChevronDown, CircleCheck, CirclePlus, ExternalLink, Star, X } from 'lucide-react'
 import type { CountryProfile } from './countryProfile'
@@ -215,7 +216,7 @@ export default function CountrySheet({
     }}
   >
     <header className="country-sheet-head">
-      <img src={'/flags/' + code.toLowerCase() + '.png'} alt="" width="30" height="21"/>
+      <FlagImage code={code} alt="" width="30" height="21"/>
       <h2 title={name}>{name}</h2>
       <div className="country-head-actions">
         <button

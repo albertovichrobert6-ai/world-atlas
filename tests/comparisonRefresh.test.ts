@@ -58,6 +58,20 @@ test('successful source histories survive an atomic disk roundtrip and fresh cac
   assert.equal(requests, 0)
   assert.deepEqual(restored.comparisonMeta().sources, meta.sources)
   assert.equal(restored.comparisonMeta().checkedAt, meta.checkedAt)
+  const snapshot=await restored.comparisonSnapshot(['AT'])
+  assert.equal(snapshot.complete,true)
+  assert.equal(snapshot.scores.length,30)
+  assert.ok(snapshot.scores.some(row=>row.data?.yearCandidates?.length===2))
+  assert.deepEqual(await service.comparisonSnapshot(['AT']),snapshot)
+  disk.version = 1
+  delete disk.supplemental
+  delete disk.revisions
+  await writeFile(cachePath, JSON.stringify(disk))
+  const migrated = createComparisonDataService({ cachePath, now: nowDate, fetch: async () => { requests++; throw new Error('Migration must retain the old cache') }, ...quiet })
+  await migrated.ready
+  assert.deepEqual(await migrated.comparisonScores(['AT']), before)
+  assert.equal(requests, 0)
+  assert.equal(JSON.parse(await readFile(cachePath, 'utf8')).version, 2)
 })
 
 test('outages and empty responses retain cache; stale scores return before background refresh completes', async t => {

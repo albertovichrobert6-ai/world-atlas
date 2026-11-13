@@ -1,4 +1,7 @@
-import type { CompareScore } from '../src/comparisonModel.ts'
+import { CRITERION_GROUPS, type CompareScore, type DataSource } from '../src/comparisonModel.ts'
+import { criterionMaxAge } from '../src/comparisonAvailability.ts'
+import type { OfficialObservation } from './officialObservation.ts'
+import { nonResidentTerritories } from './comparisonTerritories.ts'
 
 export type IndicatorConfig = {
   id: string; name: string; url: string; unit: string
@@ -7,7 +10,7 @@ export type IndicatorConfig = {
   direction: 'higher' | 'lower' | 'context'; maxAgeYears?: number
 }
 export type Observation = { value: number; year: number }
-export type WorldBankEntry = { country?: { id?: string }; date?: string; value?: number | null }
+export type WorldBankEntry = { country?: { id?: string }; date?: string; value?: number | null; obs_status?: string }
 export type IndicatorSeries = { values: Map<string, Observation>; history?: Map<string, Observation[]>; loadedAt: string; sourceUpdatedAt?: string }
 const clamp = (value: number) => Math.max(0, Math.min(10, value))
 const linear = (value: number, min: number, max: number) => clamp((value - min) / (max - min) * 10)
@@ -88,11 +91,17 @@ export const CRITERION_SOURCES: Record<string, { keys: Array<keyof typeof INDICA
   child_nutrition: { keys: ['stunting'], ru: '10 × (1 − задержка роста / 50), от 0 до 10. Доля детей до 5 лет с низким ростом для возраста; модельная оценка JME, а не отдельное обследование текущего года.', en: '10 × (1 − stunting / 50), clamped to 0–10. Children under five with low height for age; JME modelled estimate, not a new survey in that year.' },
 }
 
+const modelledIndicators = new Set([
+  'modelledUnemployment', 'meanSchooling', 'expectedSchooling', 'pm25', 'cleanCooking',
+  'ruleOfLaw', 'politicalStability', 'controlCorruption', 'governmentEffectiveness',
+  'healthcare', 'lifeExpectancy', 'childMortality', 'maternalMortality', 'undernourishment', 'stunting',
+])
+
 export function observationHistory(entries: WorldBankEntry[], config: IndicatorConfig, validCodes: Set<string>, currentYear: number): Map<string, Observation[]> {
   const byCountry = new Map<string, Map<number, Observation>>()
   for (const entry of entries) {
     const code = entry.country?.id?.toUpperCase(), value = entry.value, year = Number(entry.date)
-    if (!code || !validCodes.has(code) || value == null || !Number.isFinite(value) || !config.valid(value) || !Number.isInteger(year) || year > currentYear || year < currentYear - (config.maxAgeYears ?? 8)) continue
+    if (!code || !validCodes.has(code) || value == null || !Number.isFinite(value) || !config.valid(value) || !Number.isInteger(year) || year > currentYear || year < currentYear - (config.maxAgeYears ?? 8) || entry.obs_status === 'F') continue
     const years = byCountry.get(code) || new Map<number, Observation>()
     if (!years.has(year)) years.set(year, { value, year })
     byCountry.set(code, years)
@@ -104,46 +113,104 @@ export function latestObservations(entries: WorldBankEntry[], config: IndicatorC
   return new Map([...observationHistory(entries, config, validCodes, currentYear)].map(([code, observations]) => [code, observations[0]]))
 }
 
-export function scoresFromSeries(codes: string[], series: Map<string, IndicatorSeries>): CompareScore[] {
+export function referenceHistory(entries: WorldBankEntry[], config: IndicatorConfig, validCodes: Set<string>, currentYear: number) {
+  return observationHistory(entries, { ...config, maxAgeYears: currentYear - 1900 }, validCodes, currentYear)
+}
+
+type ScoreOptions = {
+  independent?: boolean
+  observations?: OfficialObservation[]
+  includeMissing?: boolean
+  currentYear?: number
+  checkedSources?: { id: string; name: string; url: string; status: string; countries?: readonly string[]; criteria: readonly string[] }[]
+}
+
+export function scoresFromSeries(codes: string[], series: Map<string, IndicatorSeries>, options: ScoreOptions = {}): CompareScore[] {
   const requested = [...new Set(codes)]
-  const currentYear = new Date().getUTCFullYear()
-  return Object.entries(CRITERION_SOURCES).flatMap(([criterionId, criterion]) => {
-    const histories = new Map<string, Observation[]>()
-    for (const code of requested) for (const key of criterion.keys) {
-      const data = series.get(key), config = INDICATORS[key]
-      const records = [...(data?.history?.get(code) || []), ...(data?.values.has(code) ? [data.values.get(code)!] : [])]
-      const observations = observationHistory(records.map(item => ({country:{id:code},date:String(item.year),value:item.value})), config, new Set([code]), currentYear).get(code) || []
-      histories.set(`${code}:${key}`, observations)
+  const currentYear = options.currentYear ?? new Date().getUTCFullYear()
+  const catalog = new Map(CRITERION_GROUPS.flatMap(group => group.criteria.map(criterion => [criterion.id, criterion])))
+  return Object.entries(CRITERION_SOURCES).flatMap(([criterionId, criterion]): CompareScore[] => {
+    const config = INDICATORS[criterion.keys[0]]
+    const maxAgeYears = criterionMaxAge(catalog.get(criterionId)!.groupId)
+    const candidates = new Map<string, OfficialObservation[]>()
+    const notApplicable = new Map<string, OfficialObservation>()
+    for (const countryCode of requested) {
+      const rows: OfficialObservation[] = []
+      for (const key of criterion.keys) {
+        const input = series.get(key)
+        const raw = [...(input?.history?.get(countryCode) || []), ...(input?.values.has(countryCode) ? [input.values.get(countryCode)!] : [])]
+        const history = referenceHistory(raw.map(item => ({ country: { id: countryCode }, date: String(item.year), value: item.value })), INDICATORS[key], new Set([countryCode]), currentYear).get(countryCode) || []
+        rows.push(...history.map(item => ({ ...item, countryCode, criterionId, name: INDICATORS[key].name,
+          provider: INDICATORS[key].provider || 'worldbank', datasetId: INDICATORS[key].id, indicatorId: INDICATORS[key].id,
+          url: INDICATORS[key].url, unit: INDICATORS[key].unit, license: INDICATORS[key].license, priority: 1,
+          loadedAt: input?.loadedAt, sourceUpdatedAt: input?.sourceUpdatedAt,
+          observationType: modelledIndicators.has(key) ? 'modelled' as const : 'reported' as const,
+          compatibility: 'canonical' as const,
+        })))
+      }
+      rows.push(...(options.observations || []).filter(item => item.countryCode === countryCode && item.criterionId === criterionId))
+      const accepted = rows.filter(item => Number.isInteger(item.year) && item.year >= 1900 && item.year <= currentYear && Number.isFinite(item.value) && config.valid(item.value) && item.observationType !== 'forecast')
+      // One observation per publisher series/year; revisions are replaced at refresh.
+      const unique = new Map<string, OfficialObservation>()
+      for (const row of accepted) {
+        if (row.publicationStatus === 'not_applicable') {
+          if (!notApplicable.has(countryCode) || row.year > notApplicable.get(countryCode)!.year) notApplicable.set(countryCode, row)
+          continue
+        }
+        const key = `${row.datasetId}:${row.year}:${row.compatibility}`
+        const old = unique.get(key)
+        if (!old || row.priority < old.priority || row.priority === old.priority && (row.loadedAt || '') > (old.loadedAt || '')) unique.set(key, row)
+      }
+      candidates.set(countryCode, [...unique.values()].sort((a, b) => b.year - a.year || a.priority - b.priority || a.provider.localeCompare(b.provider)))
     }
-    const all = [...histories.values()]
-    const latestYear = Math.max(...all.flatMap(items => items.length ? [items[0].year] : []))
-    // Prefer one observation year, without discarding recent values for a
-    // common year more than three years behind the newest available value.
-    const commonYears = (all[0] || []).map(item => item.year).filter(year => year >= latestYear - 3 && all.every(items => items.some(item => item.year === year)))
-    const commonYear = commonYears.length ? Math.max(...commonYears) : null
-    const latestYears = all.flatMap(items => items.length ? [items[0].year] : [])
-    const spread = latestYears.length ? Math.max(...latestYears) - Math.min(...latestYears) : 0
-    const comparable = commonYear !== null || spread <= 2
-    const comparisonBasis = commonYear !== null ? 'same-year' as const : comparable ? 'nearby-years' as const : 'different-years' as const
+    const fresh = new Map([...candidates].map(([code, rows]) => [code, rows.filter(row => row.compatibility === 'canonical' && currentYear - row.year <= maxAgeYears && row.year >= (notApplicable.get(code)?.year || 0))]))
+    const covered = [...fresh.values()].filter(rows => rows.length)
+    const newestYear = Math.max(...covered.map(rows => rows[0].year))
+    const commonYears = (covered[0] || []).map(row => row.year).filter(year => year >= newestYear - 3 && covered.every(rows => rows.some(row => row.year === year)))
+    const commonYear = !options.independent && commonYears.length ? Math.max(...commonYears) : null
+    const selected = new Map([...fresh].map(([code, rows]) => [code, commonYear == null ? rows[0] : rows.find(row => row.year === commonYear)]))
+    const years = [...selected.values()].flatMap(row => row ? [row.year] : [])
+    const comparable = Boolean(options.independent) || !years.length || Math.max(...years) - Math.min(...years) <= 2
+    const toSource = (row: OfficialObservation): DataSource => {
+      const { countryCode: _country, criterionId: _criterion, priority: _priority, compatibility: _compatibility, ...source } = row
+      return { ...source, ...(criterionId === 'undernourishment' && row.value === 2.5 ? { qualifier: '<' as const } : {}) }
+    }
     return requested.flatMap(countryCode => {
-      const found = criterion.keys.flatMap(key => {
-        const history = histories.get(`${countryCode}:${key}`) || []
-        const data = commonYear !== null ? history.find(item => item.year === commonYear) : history[0]
-        return data ? [{ config:INDICATORS[key], series:series.get(key)!, ...data }] : []
+      const rows = candidates.get(countryCode)!
+      const canonical = rows.filter(row => row.compatibility === 'canonical')
+      const latest = canonical[0]
+      const observation = selected.get(countryCode)
+      const context = [...new Map(rows.filter(row => row.compatibility === 'context').reverse().map(row => [row.datasetId, row])).values()].sort((a, b) => b.year - a.year)
+      const checkedSources = (options.checkedSources || []).filter(source => source.criteria.includes(criterionId) && (!source.countries || source.countries.includes(countryCode)))
+      const nonResident = !['law', 'government', 'corruption', 'stability', 'ecology'].includes(criterionId) ? nonResidentTerritories[countryCode] : undefined
+      const declaredNotApplicable = notApplicable.get(countryCode)
+      const unavailable = checkedSources.some(source => ['unavailable', 'loading'].includes(source.status))
+      const availability = observation ? comparable ? 'available' : 'incomparable'
+        : declaredNotApplicable || nonResident ? 'not_applicable' : latest ? 'outdated' : context.length ? 'incomparable' : unavailable ? 'temporarily_unavailable' : 'not_published'
+      if (!options.includeMissing && !latest && !context.length) return []
+      const used = observation || latest
+      const score = observation ? config.good(observation.value) : null
+      const yearCandidates = [...new Set((fresh.get(countryCode) || []).map(row => row.year))].flatMap(year => {
+        const row = fresh.get(countryCode)!.find(row => row.year === year)!
+        const value = config.good(row.value)
+        return value == null ? [] : [{ value: Math.round(value * 1_000_000) / 1_000_000, year, sources: [toSource(row)] }]
       })
-      if (found.length !== criterion.keys.length) return []
-      const normalized = found.map(item => item.config.good(item.value))
-      const score = normalized.every(value => value !== null) ? normalized.reduce<number>((sum,value) => sum + value!, 0) / normalized.length : null
       return [{ countryCode, criterionId, data: {
-        value:score === null ? null : Math.round(score * 1_000_000) / 1_000_000,
-        year:Math.min(...found.map(item => item.year)), comparable, comparisonBasis,
-        methodology:{ru:criterion.ru,en:criterion.en},
-        sources:found.map(item => ({
-          name:item.config.name,value:item.value,year:item.year,url:item.config.url,unit:item.config.unit,
-          indicatorId:item.config.id,provider:item.config.provider || 'worldbank',license:item.config.license,
-          loadedAt:item.series.loadedAt,sourceUpdatedAt:item.series.sourceUpdatedAt,
-          ...(criterionId === 'undernourishment' && item.value === 2.5 ? {qualifier:'<' as const} : {}),
-        })),
+        value: score == null ? null : Math.round(score * 1_000_000) / 1_000_000,
+        year: used?.year || 0, comparable: Boolean(observation) && comparable,
+        ...(options.independent ? { yearCandidates } : {}),
+        comparisonBasis: commonYear != null ? 'same-year' : comparable ? 'nearby-years' : 'different-years',
+        availability, maxAgeYears, latestObservation: rows[0] ? toSource(rows[0]) : undefined,
+        contextObservations: context.slice(0, 3).map(toSource),
+        checkedSources: [
+          ...checkedSources.map(({ name, url, status }) => ({ name, url, status })),
+          ...(nonResident ? [{ ...nonResident, status: 'ready' }] : []),
+        ],
+        exclusionReason: availability === 'available' ? undefined : availability === 'outdated' ? `Observation exceeds the ${maxAgeYears}-year age limit.`
+          : availability === 'incomparable' ? observation ? 'Observation years differ by more than two years.' : 'The published definition or territorial/demographic scope differs from this criterion.'
+          : availability === 'not_applicable' ? declaredNotApplicable ? 'Publisher marks this indicator not applicable; its encoded zero is not a measured value.' : 'No permanent resident population.'
+          : availability === 'temporarily_unavailable' ? 'A checked source could not be loaded; successful cached observations are retained.' : 'No compatible publication was found in the checked source releases.',
+        methodology: { ru: criterion.ru, en: criterion.en }, sources: used ? [toSource(used)] : [],
       } }]
     })
   })

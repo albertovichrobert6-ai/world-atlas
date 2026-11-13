@@ -1,7 +1,7 @@
 import type { Force, SimulationLinkDatum, SimulationNodeDatum } from 'd3'
 
 export type ConstellationBody = SimulationNodeDatum & { id:string; radius:number; place:{category:string}; kind?:'note'; parentId?:string; entranceOrigin?:{x:number;y:number} }
-export type ConstellationView = { width:number; height:number; k:number; x:number; y:number }
+export type ConstellationView = { width:number; height:number; k:number; x:number; y:number; layoutScale?:number }
 export type ConstellationFootprint = { left:number; right:number; top:number; bottom:number }
 export type ConstellationTuning = { gap:number; rep:number; cross:number; dist?:number }
 const clamp=(value:number,low:number,high:number)=>Math.max(low,Math.min(high,value))
@@ -10,22 +10,39 @@ export function constellationCenters(categories:string[],width:number,height:num
   // Moving the first saved country must not reorder every category on screen.
   categories=[...new Set(categories)].sort()
   const usable=Math.max(1,width-82),count=categories.length
+  const transition=clamp((height-200)/120,0,1)
+  const roundness=transition*transition*(3-2*transition)
+  const mix=(short:number,tall:number)=>short+(tall-short)*roundness
   const centers=new Map<string,{x:number;y:number;width:number;height:number}>()
   categories.forEach((category,index)=>{
     if(count===1){centers.set(category,{x:usable/2,y:height/2,width:usable,height});return}
-    if(height<240){
-      centers.set(category,{x:usable*(index+.5)/count,y:height*(.5+Math.sin(index*2.399963)*.055),width:usable/count,height})
-      return
-    }
     const angle=count===2?Math.PI+index*Math.PI:-Math.PI/2+index*Math.PI*2/count
-    centers.set(category,{x:usable/2+Math.cos(angle)*usable*.3,y:height/2+Math.sin(angle)*height*.27,width:usable/(count>3?2.6:2),height:height/(count>3?2.25:1.7)})
+    centers.set(category,{
+      x:mix(usable*(index+.5)/count,usable/2+Math.cos(angle)*usable*.3),
+      y:mix(height*(.5+Math.sin(index*2.399963)*.055),height/2+Math.sin(angle)*height*.27),
+      width:mix(usable/count,usable/(count>3?2.6:2)),
+      height:mix(height,height/(count>3?2.25:1.7)),
+    })
   })
+  return centers
+}
+
+function centersForView(categories:string[],view:ConstellationView) {
+  const centers=constellationCenters(categories,view.width,view.height)
+  const spread=view.layoutScale?Math.min(1,view.k/view.layoutScale):1
+  const middleX=(view.width-82)/2,middleY=view.height/2
+  for(const center of centers.values()){
+    center.x=middleX+(center.x-middleX)*spread
+    center.y=middleY+(center.y-middleY)*spread
+    center.width*=spread
+    center.height*=spread
+  }
   return centers
 }
 
 export function resizeConstellation<N extends ConstellationBody>(nodes:N[],from:ConstellationView,to:ConstellationView) {
   const categories=[...new Set(nodes.map(node=>node.place.category))]
-  const previous=constellationCenters(categories,from.width,from.height),next=constellationCenters(categories,to.width,to.height)
+  const previous=centersForView(categories,from),next=centersForView(categories,to)
   for(const node of nodes){
     const before=previous.get(node.place.category)!,after=next.get(node.place.category)!
     const project=(x:number,y:number)=>({
@@ -72,6 +89,7 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
   // every tick makes neighbouring captions visibly chatter.
   const contactAxes=new Map<string,boolean>()
   const blockedContacts=new Map<string,number>(),escapeAxes=new Map<string,{horizontal:boolean;until:number}>()
+  const crossingSince=new Map<string,number>()
   let tick=0
   let warming=true
   const push=(node:N,dx:number,dy:number,k:number)=>{if(node.fx==null)node.vx=(node.vx??0)+dx/k;if(node.fy==null)node.vy=(node.vy??0)+dy/k}
@@ -79,19 +97,20 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     const v=view(),k=Math.max(.03,v.k),time=clock()/1000,active=dragged()
     tick++
     if(v.width<1||v.height<1)return
-    const centers=constellationCenters([...groups.keys()],v.width,v.height)
+    const centers=centersForView([...groups.keys()],v)
+    const spread=v.layoutScale?Math.min(1,k/v.layoutScale):1
     const footprints=new Map(nodes.map(node=>[node,footprint(node)]))
     const clusters:{category:string;peers:N[];x:number;y:number;radius:number}[]=[]
     for(const [category,group] of groups){
       const peers=group.filter(node=>node.kind!=='note'),center=centers.get(category)!
       if(!peers.length)continue
       const cx=peers.reduce((sum,node)=>sum+(node.x??0)*k+v.x,0)/peers.length,cy=peers.reduce((sum,node)=>sum+(node.y??0)*k+v.y,0)/peers.length
-      clusters.push({category,peers:group,x:cx,y:cy,radius:Math.max(28,Math.sqrt(peers.length)*24)})
+      clusters.push({category,peers:group,x:cx,y:cy,radius:Math.max(28,Math.sqrt(peers.length)*24)*spread})
       const following=active?.place.category===category,phase=phases.get(peers[0].id)??0
       const idle=!quiet&&!warming
       const homeX=center.x+(idle?Math.sin(time*.19+phase)*7:0),homeY=center.y+(idle?Math.cos(time*.16+phase)*5:0)
       const meanWidth=peers.reduce((sum,peer)=>sum+footprints.get(peer)!.right-footprints.get(peer)!.left,0)/peers.length
-      const spacing=Math.max(36,(tuning.dist??64)*k,meanWidth*.85+tuning.gap*.5)*(idle?1+Math.sin(time*.16+phase)*.018:1)
+      const spacing=Math.max(36*spread,(tuning.dist??64)*k,meanWidth*.85+tuning.gap*.5*spread)*(idle?1+Math.sin(time*.16+phase)*.018:1)
       for(const node of group){
         if(node===active)continue
         const x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y,p=phases.get(node.id)??0
@@ -110,7 +129,7 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
       let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
       if(d>=reach)continue
       if(d<1){const ac=centers.get(a.category)!,bc=centers.get(b.category)!;dx=bc.x-ac.x;dy=bc.y-ac.y;d=Math.hypot(dx,dy)||1}
-      const magnitude=(1-Math.min(1,Math.hypot(b.x-a.x,b.y-a.y)/reach))*.75
+      const magnitude=(1-Math.min(1,Math.hypot(b.x-a.x,b.y-a.y)/reach))*.75*spread
       for(const node of a.peers)push(node,-dx/d*magnitude,-dy/d*magnitude,k)
       for(const node of b.peers)push(node,dx/d*magnitude,dy/d*magnitude,k)
     }
@@ -119,7 +138,7 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
       const a=nodes[i],b=nodes[j],same=a.place.category===b.place.category
       let dx=((b.x??0)-(a.x??0))*k,dy=((b.y??0)-(a.y??0))*k,d=Math.hypot(dx,dy)
       if(d<.001){const p=(phases.get(a.id)??0)+j;dx=Math.cos(p)*.01;dy=Math.sin(p)*.01;d=.01}
-      const touching=a.radius*k+b.radius*k+Math.max(4,tuning.gap*.35),reach=touching+(same?22+tuning.rep*.045:28+tuning.cross*.015)
+      const touching=a.radius*k+b.radius*k+Math.max(4,tuning.gap*.35)*spread,reach=touching+(same?22+tuning.rep*.045:28+tuning.cross*.015)*spread
       if(d>=reach)continue
       const magnitude=Math.min(2.5,(reach-d)/reach*(same?.18+tuning.rep*.0005:.22+tuning.cross*.00012)+(d<touching?(touching-d)*.22:0))
       const aw=a.fx==null?(b.fx==null?.5:1):0,bw=b.fx==null?(a.fx==null?.5:1):0
@@ -188,12 +207,62 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     }
   }) as Force<N,L>
   force.initialize=()=>{}
-  return { force,settled:()=>{warming=false},follow:(node:N,dx:number,dy:number)=>{
+  const untangle=(links:L[])=>{
+    // Reconnect a persistently crossed ring in place. Moving nodes through
+    // each other's captions to restore insertion order traps crowded rings.
+    if(dragged()||tick%12!==0)return false
+    let changed=false
+    const orientation=(a:N,b:N,c:N)=>((b.x??0)-(a.x??0))*((c.y??0)-(a.y??0))-((b.y??0)-(a.y??0))*((c.x??0)-(a.x??0))
+    const crossing=(a:N,b:N,c:N,d:N)=>orientation(a,b,c)*orientation(a,b,d)<-1e-6&&orientation(c,d,a)*orientation(c,d,b)<-1e-6
+    const nodeById=new Map(nodes.map(node=>[node.id,node]))
+    const endpoint=(value:L['source'])=>typeof value==='object'?value:nodeById.get(String(value))
+    for(const [category,group] of groups){
+      const peers=group.filter(node=>node.kind!=='note')
+      if(peers.length<4)continue
+      let repaired=false,hasCrossing=false
+      for(let pass=0;pass<peers.length*peers.length;pass++){
+        let pair:{first:number;last:number}|undefined
+        for(let first=0;first<peers.length-2&&!pair;first++){
+          for(let last=first+2;last<peers.length;last++){
+            if(first===0&&last===peers.length-1)continue
+            if(crossing(peers[first],peers[first+1],peers[last],peers[(last+1)%peers.length])){
+              pair={first,last}
+              break
+            }
+          }
+        }
+        if(!pair)break
+        hasCrossing=true
+        if(!crossingSince.has(category))crossingSince.set(category,tick)
+        if(tick-crossingSince.get(category)!<24)break
+        const reversed=peers.slice(pair.first+1,pair.last+1).reverse()
+        peers.splice(pair.first+1,reversed.length,...reversed)
+        repaired=true
+      }
+      if(!repaired){
+        if(!hasCrossing)crossingSince.delete(category)
+        continue
+      }
+      const ringLinks=links.filter(link=>endpoint(link.source)?.place.category===category&&endpoint(link.target)?.place.category===category)
+      if(ringLinks.length!==peers.length)continue
+      ringLinks.forEach((link,index)=>{link.source=peers[index];link.target=peers[(index+1)%peers.length]})
+      groups.set(category,[...peers,...group.filter(node=>node.kind==='note')])
+      crossingSince.delete(category)
+      contactAxes.clear()
+      blockedContacts.clear()
+      escapeAxes.clear()
+      changed=true
+    }
+    return changed
+  }
+  return { force,settled:()=>{warming=false},untangle,
+    orders:()=>new Map([...groups].map(([category,group])=>[category,group.filter(node=>node.kind!=='note').map(node=>node.id)])),
+    follow:(node:N,dx:number,dy:number)=>{
     const k=view().k,distance=Math.hypot(dx,dy)*k
     if(!distance)return
     for(const peer of groups.get(node.place.category)||[]){
       if(peer===node)continue
-      const factor=peer.kind==='note'&&peer.parentId===node.id ? .32 : .2
+      const factor=peer.kind==='note'&&peer.parentId===node.id ? .4 : .3
       push(peer,clamp(dx*k*factor,-5,5),clamp(dy*k*factor,-5,5),k)
     }
   } }

@@ -5,6 +5,8 @@ data/postgresql.log
 data/pgpass.tmp
 data/comparison-cache.json
 data/comparison-cache.json.*.tmp
+data/country-profiles.json
+data/country-profiles.json.tmp
 .tools/
 .logs/
 npm-debug.log*

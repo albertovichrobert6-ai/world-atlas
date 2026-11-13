@@ -16,7 +16,7 @@ test('UNDP parser preserves precision, quotes, histories and zero without substi
   const parsed=parseUndpEducationCsv(csv,map,valid,2026,'retrieved','released')
   const mean=parsed.get('meanSchooling')!, expected=parsed.get('expectedSchooling')!
   assert.deepEqual(mean.values.get('DZ'),{value:7.416386987,year:2023})
-  assert.deepEqual(mean.history?.get('GE'),[{value:12.69999981,year:2023},{value:12.5,year:2022}])
+  assert.deepEqual(mean.history?.get('GE'),[{value:12.69999981,year:2023},{value:12.5,year:2022},{value:8,year:2017}])
   assert.deepEqual(mean.values.get('BH'),{value:0,year:2023})
   assert.equal(expected.values.get('GE')?.value,16.75470924)
   assert.deepEqual([...mean.values.keys()],['DZ','GE','BH'])

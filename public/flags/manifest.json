@@ -1,0 +1,1258 @@
+{
+  "retrievedAt": "2026-11-11T21:00:05.997Z",
+  "publisher": "Flagpedia / Flagcdn, based on Wikimedia Commons",
+  "attribution": "https://flagpedia.net/download/api",
+  "flags": {
+    "AD": {
+      "source": "https://flagcdn.com/ad.svg",
+      "aspectRatio": 1.4285714285714286,
+      "sha256": "46b2a8e57adffd3d469f3a3ea1925117ee089799649ada75eca2c9555b6b1b9c"
+    },
+    "AE": {
+      "source": "https://flagcdn.com/ae.svg",
+      "aspectRatio": 2,
+      "sha256": "bd4e3a89af1b3a649a357fea6ef21b710599a903299ebfdae4cc5f9a6b740e5e"
+    },
+    "AF": {
+      "source": "https://flagcdn.com/af.svg",
+      "aspectRatio": 1.5,
+      "sha256": "54e5cd9b88dc84a63a3fe5647a1e48e3ef379a28cc06b79f4e35868b1c26f169"
+    },
+    "AG": {
+      "source": "https://flagcdn.com/ag.svg",
+      "aspectRatio": 1.5,
+      "sha256": "be88cbadc0512a93a5a69888c55558b1e0c51331b93a4d33e14b8256fd0cfce1"
+    },
+    "AI": {
+      "source": "https://flagcdn.com/ai.svg",
+      "aspectRatio": 2,
+      "sha256": "c6058bd0a84a86dc20f75e5fe69b68721ad9423e69543b35301d6e622b019837"
+    },
+    "AL": {
+      "source": "https://flagcdn.com/al.svg",
+      "aspectRatio": 1.4,
+      "sha256": "ab556219cad200b2998ccad22af97c20dcd6e46dbe6edba5c25819ac2662cb98"
+    },
+    "AM": {
+      "source": "https://flagcdn.com/am.svg",
+      "aspectRatio": 2,
+      "sha256": "fa55cb17a9b57319155e1ffaba51b1c09c95a9235d44ef1b0dbef734776ee4a7"
+    },
+    "AO": {
+      "source": "https://flagcdn.com/ao.svg",
+      "aspectRatio": 1.5,
+      "sha256": "94050e6a635b32338532f679a34741109024e0158854019cff09e16c273394f9"
+    },
+    "AQ": {
+      "source": "https://flagcdn.com/aq.svg",
+      "aspectRatio": 1.5,
+      "sha256": "8334aeed4dbc1ad4da59f666a2b24d8b469d832b764989e3e72c28b45cd876bf"
+    },
+    "AR": {
+      "source": "https://flagcdn.com/ar.svg",
+      "aspectRatio": 1.6,
+      "sha256": "8bc74d4e0065c26bb626a4f0c404bee0da120d4bb3eda00b26743b465fc3a832"
+    },
+    "AS": {
+      "source": "https://flagcdn.com/as.svg",
+      "aspectRatio": 2,
+      "sha256": "60288f91674a56195aeac80a1d0c2cef964315c4add2e380238f49da5b7ce89c"
+    },
+    "AT": {
+      "source": "https://flagcdn.com/at.svg",
+      "aspectRatio": 1.5,
+      "sha256": "667f4f75834e7cdcfe09af47e048975bfe455e0829329bc9cf8b2867054438e4"
+    },
+    "AU": {
+      "source": "https://flagcdn.com/au.svg",
+      "aspectRatio": 2,
+      "sha256": "bf36f552d4e5dd5d09cb951c1a0616ed6eb3980ae7227608b1c3f54b63f54b14"
+    },
+    "AW": {
+      "source": "https://flagcdn.com/aw.svg",
+      "aspectRatio": 1.5,
+      "sha256": "c0e2dcbc5a4df5fd0142a2cf9208e45a72cd053457209fd9a5178dbcd1615ab0"
+    },
+    "AX": {
+      "source": "https://flagcdn.com/ax.svg",
+      "aspectRatio": 1.5294117647058822,
+      "sha256": "fa0de6523a739ee5cc0619579bb8c53e26c5cb31d6dc0db8763014611011a80e"
+    },
+    "AZ": {
+      "source": "https://flagcdn.com/az.svg",
+      "aspectRatio": 2,
+      "sha256": "546b551dd9880a2ba49e18ddb747d59b0a641e6a57b291493711c70f4c9e279c"
+    },
+    "BA": {
+      "source": "https://flagcdn.com/ba.svg",
+      "aspectRatio": 2,
+      "sha256": "ed06f839c76a1455fe4bf0d415a565b14b675d5c1f18cf5fd0256a49a6c240e0"
+    },
+    "BB": {
+      "source": "https://flagcdn.com/bb.svg",
+      "aspectRatio": 1.5,
+      "sha256": "a0eb703e50482d934c5a2bf4eace36b854d77cc5ced39eef4b5905f3c009314f"
+    },
+    "BD": {
+      "source": "https://flagcdn.com/bd.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "a273aec08e3109d23883e113de7a791f59716047ef6d33fe9f5bdb0709be637e"
+    },
+    "BE": {
+      "source": "https://flagcdn.com/be.svg",
+      "aspectRatio": 1.1538461538461537,
+      "sha256": "8c42140caa75dde899c4609e9876c2434dace7858e11027b36363ee0286ce17a"
+    },
+    "BF": {
+      "source": "https://flagcdn.com/bf.svg",
+      "aspectRatio": 1.5,
+      "sha256": "673d21224795a6cc52cbfedd379e2a63dae9f7259f9eba819b7bd2af63fc8cbd"
+    },
+    "BG": {
+      "source": "https://flagcdn.com/bg.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "4a179cd0c7ef9770010da0647aaf66d21437451551ec4cfb5f8fa10342e99812"
+    },
+    "BH": {
+      "source": "https://flagcdn.com/bh.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "9b7853f8ac11c1f7b971d4ae95e2dad6ee4f8e56b80b57b73d5bcc881162a08f"
+    },
+    "BI": {
+      "source": "https://flagcdn.com/bi.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "1dcc2b299b6a8cbc0867a157e6e2f743b18932b59f816ad99924e30119c405f6"
+    },
+    "BJ": {
+      "source": "https://flagcdn.com/bj.svg",
+      "aspectRatio": 1.5,
+      "sha256": "18913cc02262a7e9d37a29e49b39bb99c5899a5a623e112e3aba386d93a5c577"
+    },
+    "BL": {
+      "source": "https://flagcdn.com/bl.svg",
+      "aspectRatio": 1.5,
+      "sha256": "5515710e43fbbd2ae6a1c6c2373b74a32d0b73c07d44065fab859434bbd3ca61"
+    },
+    "BM": {
+      "source": "https://flagcdn.com/bm.svg",
+      "aspectRatio": 2,
+      "sha256": "3a94b39353773a0da9c699b0ec5dc405fafcb7dfa3fd8343f66c111346334946"
+    },
+    "BN": {
+      "source": "https://flagcdn.com/bn.svg",
+      "aspectRatio": 2,
+      "sha256": "ad688b20545409ece676418b2286601ec1a09e45bd2aa93feca607a2e367e166"
+    },
+    "BO": {
+      "source": "https://flagcdn.com/bo.svg",
+      "aspectRatio": 1.4666646509237142,
+      "sha256": "fb8d92a804bbeb3a010287226f32e81f2506e976ee7d571c07154e5d949c005b"
+    },
+    "BQ": {
+      "source": "https://flagcdn.com/bq.svg",
+      "aspectRatio": 1.5,
+      "sha256": "c1e33703af2769e461f495c78a63f56f07d68dcfaeffeec6a524ded12a803362"
+    },
+    "BR": {
+      "source": "https://flagcdn.com/br.svg",
+      "aspectRatio": 1.4285714285714286,
+      "sha256": "089e8ebbac603b45e5625b201d0ab5739ff67600a1c474d7c509cd32090b596a"
+    },
+    "BS": {
+      "source": "https://flagcdn.com/bs.svg",
+      "aspectRatio": 2,
+      "sha256": "2443205f2bffe47257548edb6b48c6094ebb7de7914ad9f0511097dbe57d486d"
+    },
+    "BT": {
+      "source": "https://flagcdn.com/bt.svg",
+      "aspectRatio": 1.5,
+      "sha256": "4885386be9898010abaffb7f580a545a26ac8fe3131c12c75899556f5af29fc4"
+    },
+    "BV": {
+      "source": "https://flagcdn.com/bv.svg",
+      "aspectRatio": 1.375,
+      "sha256": "d58d985a85347bf7102401a8c8283972db83e896715005cdac96b600056c1087"
+    },
+    "BW": {
+      "source": "https://flagcdn.com/bw.svg",
+      "aspectRatio": 1.5,
+      "sha256": "c9113c02fcd34041576686c1c201058a246b7614cb6de8a2b3426ee044ee44f9"
+    },
+    "BY": {
+      "source": "https://flagcdn.com/by.svg",
+      "aspectRatio": 2,
+      "sha256": "64f371205f14aef8311d6f472ac93d96fa461f1ed3799bc581966731602b3281"
+    },
+    "BZ": {
+      "source": "https://flagcdn.com/bz.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "99dbeebee4b695f2307722e613dd5f3c1fea8cfb00f3f844062d6fd93b8ff3e2"
+    },
+    "CA": {
+      "source": "https://flagcdn.com/ca.svg",
+      "aspectRatio": 2,
+      "sha256": "d25177ef160bceb1b342493c54ac9c4f1b29624d068b2a10513392b57500dd87"
+    },
+    "CC": {
+      "source": "https://flagcdn.com/cc.svg",
+      "aspectRatio": 2,
+      "sha256": "148f1a3c4d80a8aaea3efeb1f9c1133582d8a3d35936358d9a31554e187bf908"
+    },
+    "CD": {
+      "source": "https://flagcdn.com/cd.svg",
+      "aspectRatio": 1.3333333333333333,
+      "sha256": "ac99c6066542ff7383239295fbcb7b81163de9246ee2e48632d52fad8da94442"
+    },
+    "CF": {
+      "source": "https://flagcdn.com/cf.svg",
+      "aspectRatio": 1.5,
+      "sha256": "573670c7c76b44c01d830bb31a4d2e25afef76aa23b22b626a551e77c71a4b83"
+    },
+    "CG": {
+      "source": "https://flagcdn.com/cg.svg",
+      "aspectRatio": 1.5,
+      "sha256": "5bb3e55307b63c9a2c3ea58521aef1b092ebb0418d819759445f71f286db8870"
+    },
+    "CH": {
+      "source": "https://flagcdn.com/ch.svg",
+      "aspectRatio": 1,
+      "sha256": "70edfcaa630305e5d816873abe292f36998c5f3d6efdbe8582f1fdb687b82924"
+    },
+    "CI": {
+      "source": "https://flagcdn.com/ci.svg",
+      "aspectRatio": 1.5,
+      "sha256": "4d3b56d5fb90fe368f954badd65f9e5c43f2cf742d21a68226a8c1391138e5c3"
+    },
+    "CK": {
+      "source": "https://flagcdn.com/ck.svg",
+      "aspectRatio": 2,
+      "sha256": "53358521ccb86ab5a675eaec27e8166b8fb40130fe051d353eebe0592e1c7ad8"
+    },
+    "CL": {
+      "source": "https://flagcdn.com/cl.svg",
+      "aspectRatio": 1.5,
+      "sha256": "ca25e3228abbe4f36fd410e967a423b303be0ddf8627895845a4bf0448e98d82"
+    },
+    "CM": {
+      "source": "https://flagcdn.com/cm.svg",
+      "aspectRatio": 1.5,
+      "sha256": "d8b17440ec8bbede7c6cd9e52da34bedbf9a3e9db2bad960fc207633c7d2d3b8"
+    },
+    "CN": {
+      "source": "https://flagcdn.com/cn.svg",
+      "aspectRatio": 1.5,
+      "sha256": "18c47cafb6b1c6bdfb37451e0d6367987ec12f8538f565c2dfab21445bd17102"
+    },
+    "CO": {
+      "source": "https://flagcdn.com/co.svg",
+      "aspectRatio": 1.5,
+      "sha256": "758f8a50e753deddd385bc09ddac96566106870a3043c613860f68a521f05941"
+    },
+    "CR": {
+      "source": "https://flagcdn.com/cr.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "76785729c5800fc661fc44dd4a16425a7ad9b984a1dfe08ee626f89d7da3afa3"
+    },
+    "CU": {
+      "source": "https://flagcdn.com/cu.svg",
+      "aspectRatio": 2,
+      "sha256": "aada5a62bfc250a2731dfb95f176118fee2729763a50dc4b4ecc08164fdaa353"
+    },
+    "CV": {
+      "source": "https://flagcdn.com/cv.svg",
+      "aspectRatio": 1.7,
+      "sha256": "a8e3cb6284392497310c26d79fc859007b8e71d449234ee15db2922ab5cca117"
+    },
+    "CW": {
+      "source": "https://flagcdn.com/cw.svg",
+      "aspectRatio": 1.5,
+      "sha256": "aade99a804522ec65650ac3f52ccfb95387155326d39fba0d61460bdad1798e0"
+    },
+    "CX": {
+      "source": "https://flagcdn.com/cx.svg",
+      "aspectRatio": 2,
+      "sha256": "06f2a07753af65f5fc2ad0924118f13ec14bad1bedb7e3b249ef5380cf82aeea"
+    },
+    "CY": {
+      "source": "https://flagcdn.com/cy.svg",
+      "aspectRatio": 1.5,
+      "sha256": "21abfc5e3e75980b2a07e897982772b7bb582c8c8d2d0b40d633350b59ba9326"
+    },
+    "CZ": {
+      "source": "https://flagcdn.com/cz.svg",
+      "aspectRatio": 1.5,
+      "sha256": "5b0390db0728cf83a8ed1aeb5e5c9127ceae03a7eed9e77e4ef6e18a84c74b26"
+    },
+    "DE": {
+      "source": "https://flagcdn.com/de.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "6561f49be51dcc6e0b3a28bd5c586f1a1b48cf4a3419a8d18a88100a498b337d"
+    },
+    "DJ": {
+      "source": "https://flagcdn.com/dj.svg",
+      "aspectRatio": 1.5,
+      "sha256": "bcb6df0c3cb7cdbb529fef2b7d27393eda2e09c7a1fa51737183fdf631ba6d0f"
+    },
+    "DK": {
+      "source": "https://flagcdn.com/dk.svg",
+      "aspectRatio": 1.3214285714285714,
+      "sha256": "99dc4bb5d3483dc0fce96e1196bef04b93cfaed41d8f6513d0c0f6a230ca5d9c"
+    },
+    "DM": {
+      "source": "https://flagcdn.com/dm.svg",
+      "aspectRatio": 2,
+      "sha256": "f33dd513b37b401da19e440267a28bd676513377b5d063ce4c69f81cbc84e842"
+    },
+    "DO": {
+      "source": "https://flagcdn.com/do.svg",
+      "aspectRatio": 1.5,
+      "sha256": "74e23669af87d80b0d261c08d149c4ec00aa6d45f5b2db39e41e81ae5f33ed77"
+    },
+    "DZ": {
+      "source": "https://flagcdn.com/dz.svg",
+      "aspectRatio": 1.5,
+      "sha256": "357eded11d95b0d3cad1f820e9d3cb8cf8c286d03e71c62da85d63be72cf71e2"
+    },
+    "EC": {
+      "source": "https://flagcdn.com/ec.svg",
+      "aspectRatio": 1.5,
+      "sha256": "b6a11944c8c676e3993b963e38740686507ea6bdeecfcf791fa359148b0e977f"
+    },
+    "EE": {
+      "source": "https://flagcdn.com/ee.svg",
+      "aspectRatio": 1.5714285714285714,
+      "sha256": "394bca4b2793210c129dcdb83f6c1c4d97257d9b553d40e6c1e6f2edcf8f3f3a"
+    },
+    "EG": {
+      "source": "https://flagcdn.com/eg.svg",
+      "aspectRatio": 1.5,
+      "sha256": "4facee7ede00cdf0326342be37eca17fbbaffba2da62888ff98160dba0af61f5"
+    },
+    "EH": {
+      "source": "https://flagcdn.com/eh.svg",
+      "aspectRatio": 2,
+      "sha256": "3d85c735955aee996c1e79f01cad10e56ac6e614f895de5bad07eca31e3fec0a"
+    },
+    "ER": {
+      "source": "https://flagcdn.com/er.svg",
+      "aspectRatio": 2,
+      "sha256": "5ba0810bce93179deaab8e6f3149582c844c0f1ff3597fe59b74b04e92f9eb40"
+    },
+    "ES": {
+      "source": "https://flagcdn.com/es.svg",
+      "aspectRatio": 1.5,
+      "sha256": "10c9c95ddc868e9a314d87699714dc07b2e2d1df338e3b0691e4e35dfdcec367"
+    },
+    "ET": {
+      "source": "https://flagcdn.com/et.svg",
+      "aspectRatio": 2,
+      "sha256": "ec0c8dea100bb7c21a80a432309696db41236845b90680f4de05a51c9ee2d84f"
+    },
+    "FI": {
+      "source": "https://flagcdn.com/fi.svg",
+      "aspectRatio": 1.6363636363636365,
+      "sha256": "04f1a799e8cc47d268b81e24cf65935e92117086f04e06a0054b83592dce604d"
+    },
+    "FJ": {
+      "source": "https://flagcdn.com/fj.svg",
+      "aspectRatio": 2,
+      "sha256": "c1e65af7394dca0173ed00267d92ee385fd612de6b258a16a1c193142e06e7c1"
+    },
+    "FK": {
+      "source": "https://flagcdn.com/fk.svg",
+      "aspectRatio": 2,
+      "sha256": "e48af938d2e3c3afc5b3511c238fbd98097ac9b9d031fba9f547689f5e119ea5"
+    },
+    "FM": {
+      "source": "https://flagcdn.com/fm.svg",
+      "aspectRatio": 1.9,
+      "sha256": "3d2b09eec7b5fc3452dfc90d8c1977161a47243a1732fae82910f549732ffa1b"
+    },
+    "FO": {
+      "source": "https://flagcdn.com/fo.svg",
+      "aspectRatio": 1.375,
+      "sha256": "67db3a79f47eaf68b53a44913f68934d4a6ea8bd1d6ed009997a225ddd056607"
+    },
+    "FR": {
+      "source": "https://flagcdn.com/fr.svg",
+      "aspectRatio": 1.5,
+      "sha256": "da291f1abd1a95a06f8bc055c6b249df0a8ad58254ccda724adf090ddd89a7df"
+    },
+    "GA": {
+      "source": "https://flagcdn.com/ga.svg",
+      "aspectRatio": 1.3333333333333333,
+      "sha256": "35d762777da5e7c02090f323f951a9a578b79fb36427be081740372eb16a783d"
+    },
+    "GB": {
+      "source": "https://flagcdn.com/gb.svg",
+      "aspectRatio": 2,
+      "sha256": "3618068ce9e936d3a91e034099edcbc26e2a6175abd5956d4dc56107665d9dd6"
+    },
+    "GD": {
+      "source": "https://flagcdn.com/gd.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "5a188a19aac8da1fdddaf8502ba67d2a0e6d39363d34fdb28c1fe3977da60de7"
+    },
+    "GE": {
+      "source": "https://flagcdn.com/ge.svg",
+      "aspectRatio": 1.5,
+      "sha256": "8ca011627f9667ed13c5a4d96d4e7aef645918c40bcc12a5badacb87c070e154"
+    },
+    "GF": {
+      "source": "https://flagcdn.com/gf.svg",
+      "aspectRatio": 1.5,
+      "sha256": "f22be33c4f5ce1504b09dbd8ff01d8d1135a1cf0950d6ba6210615edee7277af"
+    },
+    "GG": {
+      "source": "https://flagcdn.com/gg.svg",
+      "aspectRatio": 1.5,
+      "sha256": "3a0e7e3512b3c0ef65071ce8ab80b0451fc322e51bdbd7460b36c9f62f7ee3e5"
+    },
+    "GH": {
+      "source": "https://flagcdn.com/gh.svg",
+      "aspectRatio": 1.5,
+      "sha256": "7362390d675274e8d96816b114e2b5bf4deabf88a7af50d7ed499efcd1eb14e3"
+    },
+    "GI": {
+      "source": "https://flagcdn.com/gi.svg",
+      "aspectRatio": 2,
+      "sha256": "c15683bf301089af039464cfb7ab576bd0e3346b001a030737a9ef67cde6510f"
+    },
+    "GL": {
+      "source": "https://flagcdn.com/gl.svg",
+      "aspectRatio": 1.5,
+      "sha256": "7e3853af8e9d75d27b2ee3378b62e7154906589ad584ff29f7e9b78f54a94e08"
+    },
+    "GM": {
+      "source": "https://flagcdn.com/gm.svg",
+      "aspectRatio": 1.5,
+      "sha256": "a521d8928c6408146cec0a24581eaba68a0f86930ce6b97b9e788975699124a3"
+    },
+    "GN": {
+      "source": "https://flagcdn.com/gn.svg",
+      "aspectRatio": 1.5,
+      "sha256": "9ac920ffd6736b49cfe2da75e506ede529ee10ef42f90233f8537e12d392bbba"
+    },
+    "GP": {
+      "source": "https://flagcdn.com/gp.svg",
+      "aspectRatio": 1.5,
+      "sha256": "5a37d02c8f13aff052f37e606999eee374632bf7f679f0233371d283adbd37fd"
+    },
+    "GQ": {
+      "source": "https://flagcdn.com/gq.svg",
+      "aspectRatio": 1.5,
+      "sha256": "b80255f7008f3cf3c187794eb352e5a836d505bb77ca15d1f4f376023372d570"
+    },
+    "GR": {
+      "source": "https://flagcdn.com/gr.svg",
+      "aspectRatio": 1.5,
+      "sha256": "f8012a273a20b2911c2b2c23748219545861887fc8aeee303573ecb12393deba"
+    },
+    "GS": {
+      "source": "https://flagcdn.com/gs.svg",
+      "aspectRatio": 2,
+      "sha256": "6bbff200710da398ad6ec3ed94be32938674e460d3a726aeb5ae790cc9928be7"
+    },
+    "GT": {
+      "source": "https://flagcdn.com/gt.svg",
+      "aspectRatio": 1.6,
+      "sha256": "757170eb0574edeebe79ab1e116263ff83abced4b31a5928a7bbc2c416381df8"
+    },
+    "GU": {
+      "source": "https://flagcdn.com/gu.svg",
+      "aspectRatio": 1.8636363636363635,
+      "sha256": "4c59b51695a3a25c5955b8010d33004772c50e19826acbb99c925d9708c6d499"
+    },
+    "GW": {
+      "source": "https://flagcdn.com/gw.svg",
+      "aspectRatio": 2,
+      "sha256": "34f1736a993da3e5cd1e40790d5157eef562c897a255d88cfc74895590f638f4"
+    },
+    "GY": {
+      "source": "https://flagcdn.com/gy.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "fb59734169709bb7e4b38edf7c3219107bc19ed5ff420c3401f92787358dcb5e"
+    },
+    "HK": {
+      "source": "https://flagcdn.com/hk.svg",
+      "aspectRatio": 1.5,
+      "sha256": "feac64f91dd42d67ebfc82659f7aa17dbfb364a433f771cbd70cf21c8cac77d7"
+    },
+    "HM": {
+      "source": "https://flagcdn.com/hm.svg",
+      "aspectRatio": 2,
+      "sha256": "0c9094d2fa8f2d124d0541ddeab130af75d3a42ffd87fc02631ebbc8babf5e65"
+    },
+    "HN": {
+      "source": "https://flagcdn.com/hn.svg",
+      "aspectRatio": 2,
+      "sha256": "8c4091017315a675e3c782980292789648841fc8d3521019c3db04ab68152223"
+    },
+    "HR": {
+      "source": "https://flagcdn.com/hr.svg",
+      "aspectRatio": 2,
+      "sha256": "7548a104ac28277bd32b03bed445bb78c6f44e9fb7a1376c8263933f4a18d762"
+    },
+    "HT": {
+      "source": "https://flagcdn.com/ht.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "e2548e344f6b73f3195b83226d486d05a44bb1bde785b922cd1898af88171667"
+    },
+    "HU": {
+      "source": "https://flagcdn.com/hu.svg",
+      "aspectRatio": 2,
+      "sha256": "2742b9985f9a6d3a78d32bbce4b13c8d3557ad074265ebcc72fc91d8fc11dcf3"
+    },
+    "ID": {
+      "source": "https://flagcdn.com/id.svg",
+      "aspectRatio": 1.5,
+      "sha256": "3c75e0d09934477892f37b650c916633e19a0798cc30200fbc4af71c14df2939"
+    },
+    "IE": {
+      "source": "https://flagcdn.com/ie.svg",
+      "aspectRatio": 2,
+      "sha256": "ab0fae69746d5205710b2fd96cafab952b390a66d37ee0d303009c972ee5a762"
+    },
+    "IL": {
+      "source": "https://flagcdn.com/il.svg",
+      "aspectRatio": 1.375,
+      "sha256": "415775f77b336c81294fafb8f69f89e3a0d3092cf7e54510b16dc9ddf3e04f04"
+    },
+    "IM": {
+      "source": "https://flagcdn.com/im.svg",
+      "aspectRatio": 2,
+      "sha256": "ff034711ca7e74b0566f21498272847f56dc819d3fb4de06464dda5db76c25f0"
+    },
+    "IN": {
+      "source": "https://flagcdn.com/in.svg",
+      "aspectRatio": 1.5,
+      "sha256": "7c5f5a8d0758533f763f2c9e3d8dcf577daa68d9b19bd74379474973f82e0d3d"
+    },
+    "IO": {
+      "source": "https://flagcdn.com/io.svg",
+      "aspectRatio": 2,
+      "sha256": "01e19dc2bc15fff7f9024fe189591109895237175e2e1e7f0cdd6f0a619fc993"
+    },
+    "IQ": {
+      "source": "https://flagcdn.com/iq.svg",
+      "aspectRatio": 1.5,
+      "sha256": "6d419c61f47bde17c79b4625442ed6ff2e7c065a90b311f6b22951ddfa5c6859"
+    },
+    "IR": {
+      "source": "https://flagcdn.com/ir.svg",
+      "aspectRatio": 1.75,
+      "sha256": "b05d16e46a1a8ca45bdd9253daee71d58ad1c32fa5d5f864cdf2c0775a3bbebd"
+    },
+    "IS": {
+      "source": "https://flagcdn.com/is.svg",
+      "aspectRatio": 1.3888888888888888,
+      "sha256": "4c8faed7de0960f568931689a4c2813f18230772d9f6399b08696673ac875e9d"
+    },
+    "IT": {
+      "source": "https://flagcdn.com/it.svg",
+      "aspectRatio": 1.5,
+      "sha256": "b1b957f7d7b19c7d953fc6d8fbd7b6409dce80601d67a3af09cc4660b78f171d"
+    },
+    "JE": {
+      "source": "https://flagcdn.com/je.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "b20cca3fe8a31e7416cbd640efea3a4ed34a917ff0edc8dc4c038c885c0ade4e"
+    },
+    "JM": {
+      "source": "https://flagcdn.com/jm.svg",
+      "aspectRatio": 2,
+      "sha256": "9cf1655db4bbeb256b09592cf0e8f870f268d43cf39a40262b9ce116c5e7c868"
+    },
+    "JO": {
+      "source": "https://flagcdn.com/jo.svg",
+      "aspectRatio": 2,
+      "sha256": "dbe43149b39a3361a2d2699c6e153fb17defc5f1b54793ec10385ca288f1c80d"
+    },
+    "JP": {
+      "source": "https://flagcdn.com/jp.svg",
+      "aspectRatio": 1.5,
+      "sha256": "2190a99a553c3a5a525f3b1d3519031c4bbb846858d9c4530278ff711d27d3c5"
+    },
+    "KE": {
+      "source": "https://flagcdn.com/ke.svg",
+      "aspectRatio": 1.5,
+      "sha256": "85e346747c3e766af0b73e14b09daa2b674d08ec2e014d1f43b1fdbe441fd862"
+    },
+    "KG": {
+      "source": "https://flagcdn.com/kg.svg",
+      "aspectRatio": 1.666668685149918,
+      "sha256": "467387d884719577b29b0ac36f374de59470abb7221b7e98d65f5c2def426e0a"
+    },
+    "KH": {
+      "source": "https://flagcdn.com/kh.svg",
+      "aspectRatio": 1.5625,
+      "sha256": "0c1c16bb236045ab30012389c2cb7f2c9f4c3496f8234a9f14194122688a4377"
+    },
+    "KI": {
+      "source": "https://flagcdn.com/ki.svg",
+      "aspectRatio": 2,
+      "sha256": "ceb1261c4cc1734dc0b2d1e925fe2e7fd69dd4c8e734bc1a27d1f099804841b0"
+    },
+    "KM": {
+      "source": "https://flagcdn.com/km.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "33182abafecde826db4c6a489bf2fbe827296fedea34b175098d19e1c7114ccb"
+    },
+    "KN": {
+      "source": "https://flagcdn.com/kn.svg",
+      "aspectRatio": 1.5,
+      "sha256": "2d76ba7bad951cb0c1e1e1c04aa9a68d3db220abc008645dbb6119a4c0852168"
+    },
+    "KP": {
+      "source": "https://flagcdn.com/kp.svg",
+      "aspectRatio": 2,
+      "sha256": "577f725e43ac8ef7883f227c741e61df5d2e5e23df189f5179f24c263f0c3b03"
+    },
+    "KR": {
+      "source": "https://flagcdn.com/kr.svg",
+      "aspectRatio": 1.5,
+      "sha256": "5856b775a836ef8560acd6d7fcc3f746e1ad573f82c5a33512f6fd29709c853a"
+    },
+    "KW": {
+      "source": "https://flagcdn.com/kw.svg",
+      "aspectRatio": 2,
+      "sha256": "803dd98c50c72322581355ee11d7b6dc2653e4cdef68c929772d6c079ed2ec1a"
+    },
+    "KY": {
+      "source": "https://flagcdn.com/ky.svg",
+      "aspectRatio": 2,
+      "sha256": "53b28ec7ab003a46d11d63b39a78f83280c1fbcfa55eeeaa47289785e7ce6274"
+    },
+    "KZ": {
+      "source": "https://flagcdn.com/kz.svg",
+      "aspectRatio": 2,
+      "sha256": "ae071daf14708f3f2847b4871c449d9ea8b3853a8afbe69b2bf78b0508177d59"
+    },
+    "LA": {
+      "source": "https://flagcdn.com/la.svg",
+      "aspectRatio": 1.5,
+      "sha256": "ad6e91f4affb4e3fc0bbe5e2e9909b6ac3a317073716c4ce4393d10b09ccc8da"
+    },
+    "LB": {
+      "source": "https://flagcdn.com/lb.svg",
+      "aspectRatio": 1.5,
+      "sha256": "f48cf46cad9aa2809cd4652b36e7719b36d1813745a64cbcb1c219d95cb0783a"
+    },
+    "LC": {
+      "source": "https://flagcdn.com/lc.svg",
+      "aspectRatio": 2,
+      "sha256": "5856c2b477907545488847680b613ed631368d23231507c79d9ea26bf7ef1f77"
+    },
+    "LI": {
+      "source": "https://flagcdn.com/li.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "2aa60bb9ece7551389f9fa3e4f6585650f7470213bc559962c049a4fdc8bfe27"
+    },
+    "LK": {
+      "source": "https://flagcdn.com/lk.svg",
+      "aspectRatio": 2,
+      "sha256": "651aadd85091b26ab666dcf4292c24ac7d70c6e87c30ed0ecf21faa7a01060f9"
+    },
+    "LR": {
+      "source": "https://flagcdn.com/lr.svg",
+      "aspectRatio": 1.9,
+      "sha256": "68059f2b623da31cde95408302b5201cf2d5ca4ec2ecfb616dc8bbd165e8e3d6"
+    },
+    "LS": {
+      "source": "https://flagcdn.com/ls.svg",
+      "aspectRatio": 1.5,
+      "sha256": "d28eeba8fb6685143a08d0c6c2a82c16c9d26c8cd83336a21e9c312cf3e5dd21"
+    },
+    "LT": {
+      "source": "https://flagcdn.com/lt.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "fd3cec192bcefc35fd644fb2e0662a1779f7b2c8ffcda2f137d1de6a1b2a745e"
+    },
+    "LU": {
+      "source": "https://flagcdn.com/lu.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "d82324c1434b93862958ee543a7054d7bdc00147a49a5f62f5dfa8ff04116570"
+    },
+    "LV": {
+      "source": "https://flagcdn.com/lv.svg",
+      "aspectRatio": 2,
+      "sha256": "c2714a668a07951bcdaa7d2fa853b97ffb683cba22ac1957696356387ad57b52"
+    },
+    "LY": {
+      "source": "https://flagcdn.com/ly.svg",
+      "aspectRatio": 2,
+      "sha256": "e2c8189fd45d0d0db304da3890e8829f1dc77b6ec27b34c8b70045cc7469c395"
+    },
+    "MA": {
+      "source": "https://flagcdn.com/ma.svg",
+      "aspectRatio": 1.5,
+      "sha256": "6da44b48580df82366add93a87fee13b974b1079a6625630e6051ec910cb68f4"
+    },
+    "MC": {
+      "source": "https://flagcdn.com/mc.svg",
+      "aspectRatio": 1.25,
+      "sha256": "3392999b4163320df7aad6e3c6ed84059a33aae5fa34797f8411c583ac38db9b"
+    },
+    "MD": {
+      "source": "https://flagcdn.com/md.svg",
+      "aspectRatio": 2,
+      "sha256": "64e53204cb7b49f72178a753b3ca89b59fc8b97f8afcaa1364b1440e198d1859"
+    },
+    "ME": {
+      "source": "https://flagcdn.com/me.svg",
+      "aspectRatio": 2,
+      "sha256": "cae17f82855ed52ec374326c154cb52a386614782a82223637e6738ebf02f29b"
+    },
+    "MF": {
+      "source": "https://flagcdn.com/mf.svg",
+      "aspectRatio": 1.5,
+      "sha256": "da291f1abd1a95a06f8bc055c6b249df0a8ad58254ccda724adf090ddd89a7df"
+    },
+    "MG": {
+      "source": "https://flagcdn.com/mg.svg",
+      "aspectRatio": 1.5,
+      "sha256": "38347d1d038f2e815bf89ce9c1bda467dc637f8b7bc2b9b1785f59715f7cd68c"
+    },
+    "MH": {
+      "source": "https://flagcdn.com/mh.svg",
+      "aspectRatio": 1.9,
+      "sha256": "c3ac5b8932beeadf0f220e55f829cec41ccc60319ded6551372de30254ef3976"
+    },
+    "MK": {
+      "source": "https://flagcdn.com/mk.svg",
+      "aspectRatio": 2,
+      "sha256": "c771ca969a251840baf9c493afef58b4ce6ff2942ec39f1f0744a0f1e1b9bdab"
+    },
+    "ML": {
+      "source": "https://flagcdn.com/ml.svg",
+      "aspectRatio": 1.5,
+      "sha256": "7098cdc3c33781424f26ce7c0892688852c0ff9ea0e09f082dc26f6dc3b6e507"
+    },
+    "MM": {
+      "source": "https://flagcdn.com/mm.svg",
+      "aspectRatio": 1.5,
+      "sha256": "eb38875ab638314f0b5307b66c5156ba21e7c9a6b952e0675533b90f39405bbf"
+    },
+    "MN": {
+      "source": "https://flagcdn.com/mn.svg",
+      "aspectRatio": 2,
+      "sha256": "2d5ccc996907b59d95149f6e521f564b58525e41a3c0f885e86f1f70daa9c254"
+    },
+    "MO": {
+      "source": "https://flagcdn.com/mo.svg",
+      "aspectRatio": 1.5,
+      "sha256": "0c1fc7f15261e05a323e2e8d82b5b932c2670aa548f0c9dbcacccd8e9edfd98f"
+    },
+    "MP": {
+      "source": "https://flagcdn.com/mp.svg",
+      "aspectRatio": 2,
+      "sha256": "71cff46ff15093c24d73e23b39ebdc7beb075bed478fb62e02cc3004c79dfb80"
+    },
+    "MQ": {
+      "source": "https://flagcdn.com/mq.svg",
+      "aspectRatio": 1.5,
+      "sha256": "bf61f106d91488bfb74f5fff60c37adecc65fceac9b537a236b4c261f977dbe5"
+    },
+    "MR": {
+      "source": "https://flagcdn.com/mr.svg",
+      "aspectRatio": 1.5,
+      "sha256": "ea5b776ef0e091ba6b6c52a5440ebb7cc6684d5dc0de8bdfaa143e61157389a3"
+    },
+    "MS": {
+      "source": "https://flagcdn.com/ms.svg",
+      "aspectRatio": 2,
+      "sha256": "345a4610c6ab19852428d0858c84d0308977471c3650e67d8141f0039c88e5b3"
+    },
+    "MT": {
+      "source": "https://flagcdn.com/mt.svg",
+      "aspectRatio": 1.5,
+      "sha256": "277474d50cbf684bef9157e7fdc72f6d731d7932d09087090c16b01b6a07e5b2"
+    },
+    "MU": {
+      "source": "https://flagcdn.com/mu.svg",
+      "aspectRatio": 1.5,
+      "sha256": "e2b1f20e92f12c6c7a25d57068742bce119bbe032f3e7bd4a9d2876e23c3ac57"
+    },
+    "MV": {
+      "source": "https://flagcdn.com/mv.svg",
+      "aspectRatio": 1.5,
+      "sha256": "1bb42150f6889745c9fb09579d397523e0c7fd8a00bc3d5ec114cfde25ba4ca8"
+    },
+    "MW": {
+      "source": "https://flagcdn.com/mw.svg",
+      "aspectRatio": 1.5,
+      "sha256": "d441747802faef53874ba94b0d34bef0ce46761ad6785873ac55e343acbedbce"
+    },
+    "MX": {
+      "source": "https://flagcdn.com/mx.svg",
+      "aspectRatio": 1.75,
+      "sha256": "369851abd3cbc671f2d08bd83677fee9ce30c854efb491773929eddff81c9178"
+    },
+    "MY": {
+      "source": "https://flagcdn.com/my.svg",
+      "aspectRatio": 2,
+      "sha256": "b285097700fc1f65b79d9bb72a67a61ef74870f92f06bbaf0ef5443ef24b9130"
+    },
+    "MZ": {
+      "source": "https://flagcdn.com/mz.svg",
+      "aspectRatio": 1.5,
+      "sha256": "e2ff60c57c306fc64a41f4cb47ea391f9691a4089cc09a973b8013a33896fd19"
+    },
+    "NA": {
+      "source": "https://flagcdn.com/na.svg",
+      "aspectRatio": 1.5,
+      "sha256": "5400deddfdce0453c0a176e7e929d93a0684e048acc859271b773c8d10e3ad21"
+    },
+    "NC": {
+      "source": "https://flagcdn.com/nc.svg",
+      "aspectRatio": 2,
+      "sha256": "a38ce7863ca1ee5fefa3bcf9ad50a9343614bd4897690744b93bea313598fe45"
+    },
+    "NE": {
+      "source": "https://flagcdn.com/ne.svg",
+      "aspectRatio": 1.1666666666666667,
+      "sha256": "a1677a9f626f864938e40811e8ecce287386288dc0208232da52be7ec911ea41"
+    },
+    "NF": {
+      "source": "https://flagcdn.com/nf.svg",
+      "aspectRatio": 2,
+      "sha256": "c77a8561519529c7557ce5c044947cc3d36fdc6e4ef452e8bb3a3de3622c9caf"
+    },
+    "NG": {
+      "source": "https://flagcdn.com/ng.svg",
+      "aspectRatio": 2,
+      "sha256": "e7b1f67c242112d7f77ad18cca2946d7bc1dd2473f2c19c93711ed32db5ac73a"
+    },
+    "NI": {
+      "source": "https://flagcdn.com/ni.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "86a32918eb4dc82be63247e0e716ccfddcfb0e90972f7b22e4a5bafab767f6fc"
+    },
+    "NL": {
+      "source": "https://flagcdn.com/nl.svg",
+      "aspectRatio": 1.5,
+      "sha256": "d2e606ff7edc933d49e94279b30f0cea5bd669934e62ebf810089d1d86c1a68c"
+    },
+    "NO": {
+      "source": "https://flagcdn.com/no.svg",
+      "aspectRatio": 1.375,
+      "sha256": "d58d985a85347bf7102401a8c8283972db83e896715005cdac96b600056c1087"
+    },
+    "NP": {
+      "source": "https://flagcdn.com/np.svg",
+      "aspectRatio": 0.8203356027783509,
+      "sha256": "e1cfa5c0753aec2b5824f3d97e3de20daebe85d9b3dcd6e908f3396b4f1075fb"
+    },
+    "NR": {
+      "source": "https://flagcdn.com/nr.svg",
+      "aspectRatio": 2,
+      "sha256": "57930f780ea253cb41f5bd44b2e4b4a4b2b65099b722b741591a7441a04c5cf0"
+    },
+    "NU": {
+      "source": "https://flagcdn.com/nu.svg",
+      "aspectRatio": 2,
+      "sha256": "d4ae54724b15954dccd58ff3eb8f05c46855472b309166b568af3dd05bb99082"
+    },
+    "NZ": {
+      "source": "https://flagcdn.com/nz.svg",
+      "aspectRatio": 2,
+      "sha256": "cca5aef721bd76022234d973542a3d51e68e8169b9cac4288dbf3edcf40e470d"
+    },
+    "OM": {
+      "source": "https://flagcdn.com/om.svg",
+      "aspectRatio": 1.75,
+      "sha256": "1ba634a245d141dc908d146adab36de6a9c44bf4efd5dbccd3065c759df43924"
+    },
+    "PA": {
+      "source": "https://flagcdn.com/pa.svg",
+      "aspectRatio": 1.5,
+      "sha256": "5c866b39339dbfb01617c1333b8ccdf2559b97b69529bfaa08fe5bd0379782b0"
+    },
+    "PE": {
+      "source": "https://flagcdn.com/pe.svg",
+      "aspectRatio": 1.5,
+      "sha256": "e3a96a9ed01f7ca4482a881ab2407027802a4c7ea24d47a33c6fbb8968235975"
+    },
+    "PF": {
+      "source": "https://flagcdn.com/pf.svg",
+      "aspectRatio": 1.5,
+      "sha256": "c1cf2626b29328de69ef50b3793ca8fad615f896ddc883a9023dced4874ed568"
+    },
+    "PG": {
+      "source": "https://flagcdn.com/pg.svg",
+      "aspectRatio": 1.3333333333333333,
+      "sha256": "ae9f6788b7033b60b861729384a896ddf97c011151ae7e7a6a8c4bfc9575155d"
+    },
+    "PH": {
+      "source": "https://flagcdn.com/ph.svg",
+      "aspectRatio": 2,
+      "sha256": "22dbc2d0355518b206661113d28d66734185ec20e3b3edf44fdb1d6ca9321693"
+    },
+    "PK": {
+      "source": "https://flagcdn.com/pk.svg",
+      "aspectRatio": 1.5,
+      "sha256": "eea1a3304e95e600b9cb22e7b927a88d84a4e3764ef132fa210d4e1992936a74"
+    },
+    "PL": {
+      "source": "https://flagcdn.com/pl.svg",
+      "aspectRatio": 1.6,
+      "sha256": "60c639722daad3060530fabdf2e880682f99c7d81f829fd12ae1d14062d9ecc6"
+    },
+    "PM": {
+      "source": "https://flagcdn.com/pm.svg",
+      "aspectRatio": 1.5,
+      "sha256": "b4ea97c14bd85606fb346a83059bbc53121841ebdfd59979076f3f11525c4f85"
+    },
+    "PN": {
+      "source": "https://flagcdn.com/pn.svg",
+      "aspectRatio": 2,
+      "sha256": "8fd7f4f089472eee5f72a187e02d061888b213af9de94a0c9963c0f0c31fa91f"
+    },
+    "PR": {
+      "source": "https://flagcdn.com/pr.svg",
+      "aspectRatio": 1.5,
+      "sha256": "0415c56d14feeee84c16005df952f2ce29e04ea4006d319489ecce76d36c2676"
+    },
+    "PS": {
+      "source": "https://flagcdn.com/ps.svg",
+      "aspectRatio": 2,
+      "sha256": "ec6796eb42c616c70c26a999e00f642d59448a0ab4914403f02963ade697098a"
+    },
+    "PT": {
+      "source": "https://flagcdn.com/pt.svg",
+      "aspectRatio": 1.5,
+      "sha256": "63e16526558277f4dbd970c33d5d8b90a0de945bf6fd09a239a1fade70f2ea5b"
+    },
+    "PW": {
+      "source": "https://flagcdn.com/pw.svg",
+      "aspectRatio": 1.6,
+      "sha256": "9f06b22c62f9100334fbfc786d3a5f97631b06ce089a7613b414d2bf971f3bd2"
+    },
+    "PY": {
+      "source": "https://flagcdn.com/py.svg",
+      "aspectRatio": 1.8181818181818181,
+      "sha256": "edba8f80242bd0e48f58bb5d65562a27d5fbc8e78ceea55529cb767775747104"
+    },
+    "QA": {
+      "source": "https://flagcdn.com/qa.svg",
+      "aspectRatio": 4.166666666666667,
+      "sha256": "652c6754ceb86e160a88c0e177bf0a2444d1fc7098fc7df63cc74b4531e046c4"
+    },
+    "RE": {
+      "source": "https://flagcdn.com/re.svg",
+      "aspectRatio": 1.5,
+      "sha256": "288312547bc3e1c7d3df746dedacd3a980f4e232c415644e377201a904911104"
+    },
+    "RO": {
+      "source": "https://flagcdn.com/ro.svg",
+      "aspectRatio": 1.5,
+      "sha256": "2e3158dfd3157513239b7fb3af5cab3a2c086d17c7a730244c459226cc6af25a"
+    },
+    "RS": {
+      "source": "https://flagcdn.com/rs.svg",
+      "aspectRatio": 1.5,
+      "sha256": "6684033286ec155cd440a55ea01bd1359c86ea25e2e38f6cfc9b516bbbd0a252"
+    },
+    "RU": {
+      "source": "https://flagcdn.com/ru.svg",
+      "aspectRatio": 1.5,
+      "sha256": "4e5c80294609b93168630b95073615c7ba6b853b6526ee4a68c29813d69204e8"
+    },
+    "RW": {
+      "source": "https://flagcdn.com/rw.svg",
+      "aspectRatio": 1.5,
+      "sha256": "cce6e55858efc94033529fc8ca65f3bb25aae2540a12db70a9cb105c15301dcc"
+    },
+    "SA": {
+      "source": "https://flagcdn.com/sa.svg",
+      "aspectRatio": 1.5,
+      "sha256": "8053dd0f48625c8f4530533361825b5d88f5b262a40cf8a5fa332c22100bcaa9"
+    },
+    "SB": {
+      "source": "https://flagcdn.com/sb.svg",
+      "aspectRatio": 2,
+      "sha256": "77bb901acb9766b0bd75ce53ec9f67cd3fac9edf55e05fb8e0ba40c3d878ce16"
+    },
+    "SC": {
+      "source": "https://flagcdn.com/sc.svg",
+      "aspectRatio": 2,
+      "sha256": "2eb49e5fe533331a931b0a60cd4d468ec11a99cbf31847ca49e33d6a995d6f7c"
+    },
+    "SD": {
+      "source": "https://flagcdn.com/sd.svg",
+      "aspectRatio": 2,
+      "sha256": "6bdb5dcb4ee13a1e981254fcb5da6c66fdd276a6af0c6923e5059edb5f95a606"
+    },
+    "SE": {
+      "source": "https://flagcdn.com/se.svg",
+      "aspectRatio": 1.6,
+      "sha256": "01f3d33c79f662f52cc2895ff8cb29457b13945fa8487e50e0d05b5eea0ac56e"
+    },
+    "SG": {
+      "source": "https://flagcdn.com/sg.svg",
+      "aspectRatio": 1.5,
+      "sha256": "f223bd0b6c5ac16973cc6b0a5c6512f78529a42875e368c7afdb9ba85c4d5d1c"
+    },
+    "SH": {
+      "source": "https://flagcdn.com/sh.svg",
+      "aspectRatio": 2,
+      "sha256": "5fa198551806b25e33251566e944620945207e275a9df4648f61302ca65df7ee"
+    },
+    "SI": {
+      "source": "https://flagcdn.com/si.svg",
+      "aspectRatio": 2,
+      "sha256": "8438e83ec8e03a4fd5e3b7e083acf0ee83456d52c94fc047d228ad017fa87b20"
+    },
+    "SJ": {
+      "source": "https://flagcdn.com/sj.svg",
+      "aspectRatio": 1.375,
+      "sha256": "d58d985a85347bf7102401a8c8283972db83e896715005cdac96b600056c1087"
+    },
+    "SK": {
+      "source": "https://flagcdn.com/sk.svg",
+      "aspectRatio": 1.5,
+      "sha256": "af6f1ab997ee554f43beef04a899a4aa5d1ced6823e7164ba4fd83b4ce13b043"
+    },
+    "SL": {
+      "source": "https://flagcdn.com/sl.svg",
+      "aspectRatio": 1.5,
+      "sha256": "8f5d8b9f4edb2a5924807bc1c68d37202f9424bbbcb27b16e7ce5ce19e428626"
+    },
+    "SM": {
+      "source": "https://flagcdn.com/sm.svg",
+      "aspectRatio": 1.3333333333333333,
+      "sha256": "c3fb265f1c6735ddc632d050f68ecd50a811ff2ba52a26be809671e8f9f9931b"
+    },
+    "SN": {
+      "source": "https://flagcdn.com/sn.svg",
+      "aspectRatio": 1.5,
+      "sha256": "e40277c546cbfa90aacb00d05873868f57d8aa4148927864d11845a73b605ce6"
+    },
+    "SO": {
+      "source": "https://flagcdn.com/so.svg",
+      "aspectRatio": 1.5,
+      "sha256": "3cd76758548d6e9eb06ca8f6e7485c50c92437203572d8e3bea552cf38942387"
+    },
+    "SR": {
+      "source": "https://flagcdn.com/sr.svg",
+      "aspectRatio": 1.5,
+      "sha256": "f5e248fea6900122a1f32cf85c0bfb0d084281ae95dd22274c597d016557eaac"
+    },
+    "SS": {
+      "source": "https://flagcdn.com/ss.svg",
+      "aspectRatio": 2,
+      "sha256": "dc19602e4a31ecfaf0cc045f57125180bccf49439e9ee826d163a76a09ff280b"
+    },
+    "ST": {
+      "source": "https://flagcdn.com/st.svg",
+      "aspectRatio": 2,
+      "sha256": "2cc1c56c615f6f2044b7c4f70a6ec6d73afd3be803fe8c740bf43016e4ac4ff1"
+    },
+    "SV": {
+      "source": "https://flagcdn.com/sv.svg",
+      "aspectRatio": 1.7724867724867726,
+      "sha256": "82ab1825c6a322fb60bf4f3658819d10f2e672155a66806cf89815b532a8b08e"
+    },
+    "SX": {
+      "source": "https://flagcdn.com/sx.svg",
+      "aspectRatio": 1.5,
+      "sha256": "12e010bb8d256a13451104016ecf5652009c25cff7c0aef15c46b3b11fd90027"
+    },
+    "SY": {
+      "source": "https://flagcdn.com/sy.svg",
+      "aspectRatio": 1.5,
+      "sha256": "f1628686cd312f463ac43682e359cfa017c3abf8c66ce1691bea75da57638d80"
+    },
+    "SZ": {
+      "source": "https://flagcdn.com/sz.svg",
+      "aspectRatio": 1.5,
+      "sha256": "f906cdc8425e9406a1e24c1d1ebdab20581b07ce70f8224e3d6c5eb659ee36e8"
+    },
+    "TC": {
+      "source": "https://flagcdn.com/tc.svg",
+      "aspectRatio": 2,
+      "sha256": "b37dd3713549147237c4332955a6c92db8923a9c7bae18b5b1ad01e60972d802"
+    },
+    "TD": {
+      "source": "https://flagcdn.com/td.svg",
+      "aspectRatio": 1.5,
+      "sha256": "135f9fcb87adfa543f58044b832465033f8924a30e64cc402cac2fac9077f9c6"
+    },
+    "TF": {
+      "source": "https://flagcdn.com/tf.svg",
+      "aspectRatio": 1.499998236113806,
+      "sha256": "03852bbe2192712c330a320f5ee3e069729af2a0ecae378b1e661dca39ff807e"
+    },
+    "TG": {
+      "source": "https://flagcdn.com/tg.svg",
+      "aspectRatio": 1.618032,
+      "sha256": "03efe757452f817945349d1603c5d032bb10f61d17425c3877562bd4f523d6bf"
+    },
+    "TH": {
+      "source": "https://flagcdn.com/th.svg",
+      "aspectRatio": 1.5,
+      "sha256": "c92852b9272e32e442a1c2b0de263e49dd4d9aa1036b348809747153cdd1367e"
+    },
+    "TJ": {
+      "source": "https://flagcdn.com/tj.svg",
+      "aspectRatio": 2,
+      "sha256": "a22e9cb16229460b9dd9b4a4e5a6861ff38e1e4444685068df50aad2a9d01d65"
+    },
+    "TK": {
+      "source": "https://flagcdn.com/tk.svg",
+      "aspectRatio": 2,
+      "sha256": "9cd36c7b3b5bded851ac26cfe5dff1ec522427e6698b9ad573773c95702bf8a8"
+    },
+    "TL": {
+      "source": "https://flagcdn.com/tl.svg",
+      "aspectRatio": 2,
+      "sha256": "00fe9f228738ed689e0c4d23af69f1d527d4192af49cc3e64da8dedfec8f2993"
+    },
+    "TM": {
+      "source": "https://flagcdn.com/tm.svg",
+      "aspectRatio": 1.5,
+      "sha256": "161f6e9bd672bc7c515f15a406030f3a9c4138b82012a16b4670b20fe4f2f847"
+    },
+    "TN": {
+      "source": "https://flagcdn.com/tn.svg",
+      "aspectRatio": 1.5,
+      "sha256": "0765d9752e9996588f96595b6f27c919d818a343fc0ae2ce49d77d98ee4b485d"
+    },
+    "TO": {
+      "source": "https://flagcdn.com/to.svg",
+      "aspectRatio": 2,
+      "sha256": "8eb9e9a292332df73025cab7239f1c1c165ace3cfb9bf4d2f05577763d6433cc"
+    },
+    "TR": {
+      "source": "https://flagcdn.com/tr.svg",
+      "aspectRatio": 1.5,
+      "sha256": "a7c1e3342e9865a5ecb986453caa1d62d981dada9c7e6f71c82c5326a25499ed"
+    },
+    "TT": {
+      "source": "https://flagcdn.com/tt.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "0dd4ef6e363a83bd7ce75f87c6196683106cedee6da42123094a26ecafd118a6"
+    },
+    "TV": {
+      "source": "https://flagcdn.com/tv.svg",
+      "aspectRatio": 2,
+      "sha256": "41fa21aac91d7dc0e8f75b52c4bba787d8a9db8a21e2f2a3b62e18c6a25963b6"
+    },
+    "TW": {
+      "source": "https://flagcdn.com/tw.svg",
+      "aspectRatio": 1.5,
+      "sha256": "a1d6ab29f7add76683895a531ee90c566140ac91d57f57e7d95a871706327972"
+    },
+    "TZ": {
+      "source": "https://flagcdn.com/tz.svg",
+      "aspectRatio": 1.5,
+      "sha256": "10ed7e33a36d3e8f58b5d1d2e6f77fcac9e662452b88a061a2e790b915477c8b"
+    },
+    "UA": {
+      "source": "https://flagcdn.com/ua.svg",
+      "aspectRatio": 1.5,
+      "sha256": "7e377a9e7e4b4b6c8196d7e71cbdac8b6b04b7a384dbed254d7762070ed51578"
+    },
+    "UG": {
+      "source": "https://flagcdn.com/ug.svg",
+      "aspectRatio": 1.5,
+      "sha256": "b811a88718baaa9588fcde3230ba3acd70f6ad531586450c732b3d5de68e0f00"
+    },
+    "UM": {
+      "source": "https://flagcdn.com/um.svg",
+      "aspectRatio": 1.9,
+      "sha256": "9eb35a314f03cf2e8a8eee3906f7d44f8b744f5e7a4776cc381524496564b18e"
+    },
+    "US": {
+      "source": "https://flagcdn.com/us.svg",
+      "aspectRatio": 1.9,
+      "sha256": "9eb35a314f03cf2e8a8eee3906f7d44f8b744f5e7a4776cc381524496564b18e"
+    },
+    "UY": {
+      "source": "https://flagcdn.com/uy.svg",
+      "aspectRatio": 1.5,
+      "sha256": "20e5c8c10896e3ea007e0f801cbe951e3a06cc1d35a9399bc8f47b2c2e53f5f5"
+    },
+    "UZ": {
+      "source": "https://flagcdn.com/uz.svg",
+      "aspectRatio": 2,
+      "sha256": "602b4a3543e5d089efa00a0647c96cc6e1c0a3eb280178a553bf10e965f529cd"
+    },
+    "VA": {
+      "source": "https://flagcdn.com/va.svg",
+      "aspectRatio": 1,
+      "sha256": "3ef1d3b0dff0a20c080991651f6df0dddde20776a1dcb9aef51314e293405204"
+    },
+    "VC": {
+      "source": "https://flagcdn.com/vc.svg",
+      "aspectRatio": 1.5,
+      "sha256": "612604898c4eb7ef7102f2c87325fe5e49d3e05d53c91b975bcafdd6c60b4a8f"
+    },
+    "VE": {
+      "source": "https://flagcdn.com/ve.svg",
+      "aspectRatio": 1.5,
+      "sha256": "7e5d1c0a7f934f16da2c3656eb34974c6921cc0b4cb33ab1d03d88f440fd72d5"
+    },
+    "VG": {
+      "source": "https://flagcdn.com/vg.svg",
+      "aspectRatio": 2,
+      "sha256": "6863656d613beb238eb117bbcaf36cb13e014f378878bb93179e0c3a5a8106ad"
+    },
+    "VI": {
+      "source": "https://flagcdn.com/vi.svg",
+      "aspectRatio": 1.5,
+      "sha256": "93d9d5d46be6763f25c879992341752000b880204259b041ac398ecdd4425d1c"
+    },
+    "VN": {
+      "source": "https://flagcdn.com/vn.svg",
+      "aspectRatio": 1.5,
+      "sha256": "5fc5085df3b0c7c9a1a1f317bff81d55d1755361c4a1b3490993cf6dc60d380b"
+    },
+    "VU": {
+      "source": "https://flagcdn.com/vu.svg",
+      "aspectRatio": 1.6666666666666667,
+      "sha256": "8865b02baa6389bfe1e4c3353319297fb2108b8cdf1fb7b464dbdfea5063795b"
+    },
+    "WF": {
+      "source": "https://flagcdn.com/wf.svg",
+      "aspectRatio": 1.5,
+      "sha256": "bb137fa0fceff728c0776d2e69a50d3b811750e61be8e129fd51e8bd73bf6e60"
+    },
+    "WS": {
+      "source": "https://flagcdn.com/ws.svg",
+      "aspectRatio": 2,
+      "sha256": "8c8718e92778d1c717322db7e92433fbe8f4df32547e4c326c7dcf65675fa653"
+    },
+    "XK": {
+      "source": "https://flagcdn.com/xk.svg",
+      "aspectRatio": 1.4,
+      "sha256": "3bf0c1c904f59f06caf737ac564f8a2ac28204230b0f4dc7ec21791f2d280045"
+    },
+    "YE": {
+      "source": "https://flagcdn.com/ye.svg",
+      "aspectRatio": 1.5,
+      "sha256": "6d691a8ce3a248ece9f7cf8d0bef743381b72a0c266c640610133abcf23c95d9"
+    },
+    "YT": {
+      "source": "https://flagcdn.com/yt.svg",
+      "aspectRatio": 1.5,
+      "sha256": "c3398a135eff1b885197d3a783917ca94a1bd3bcf5c62898c0c379c9088bf300"
+    },
+    "ZA": {
+      "source": "https://flagcdn.com/za.svg",
+      "aspectRatio": 1.5,
+      "sha256": "e11ea4148b12045b08457b26ce0b215941b71d19b10eb33bae50478e150c0ef9"
+    },
+    "ZM": {
+      "source": "https://flagcdn.com/zm.svg",
+      "aspectRatio": 1.5,
+      "sha256": "67fad5d2244f7e6afbadb7629b6962bbc5a9124f2f785087f6b5623af1e7916b"
+    },
+    "ZW": {
+      "source": "https://flagcdn.com/zw.svg",
+      "aspectRatio": 2,
+      "sha256": "e6bfa9556394107d892dc62902fdfe58cb9ff1082f2d54e3be8a51749cf570e2"
+    }
+  },
+  "rendering": "Explicit 960px intrinsic width, proportional height, unchanged viewBox"
+}

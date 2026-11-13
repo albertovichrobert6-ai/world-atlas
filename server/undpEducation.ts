@@ -51,7 +51,7 @@ export function parseUndpEducationCsv(text: string, iso3To2: Map<string,string>,
   const columns=header.flatMap((name,index)=>{
     const match=name.match(/^(mys|eys)_(\d{4})$/)
     const year=Number(match?.[2])
-    return match&&year<=currentYear&&year>=currentYear-8 ? [{index,year,key:match[1]==='mys'?'meanSchooling':'expectedSchooling'}] : []
+    return match&&year<=currentYear&&year>=1900 ? [{index,year,key:match[1]==='mys'?'meanSchooling':'expectedSchooling'}] : []
   })
   if (!['meanSchooling','expectedSchooling'].every(key=>columns.some(column=>column.key===key))) throw new Error('UNDP: no recent both-sex education columns')
   const result=new Map<string,IndicatorSeries>(['meanSchooling','expectedSchooling'].map(key=>[key,{values:new Map<string,Observation>(),history:new Map<string,Observation[]>(),loadedAt,sourceUpdatedAt}]))

@@ -1,0 +1,2 @@
+.flag-image{display:block;object-fit:cover;object-position:center;background:#25323a;border-radius:2px;flex-shrink:0}
+.flag-asset-fallback{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:16px;font-size:10px;color:var(--subtle);background:#25323a;border-radius:2px}

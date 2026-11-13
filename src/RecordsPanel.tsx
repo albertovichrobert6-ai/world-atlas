@@ -1,3 +1,4 @@
+import { FlagImage } from './FlagImage'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, MapPin, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import { hasPlaceNote, noteExcerpt, type NotePlace } from './countryNotes'
@@ -29,7 +30,7 @@ export default function RecordsPanel(props:Props) {
     saveTimer.current=window.setTimeout(()=>{setSaving(false);saveTimer.current=null},450)
   }
   const change=(value:string,html='')=>{if(selected){onChange(selected.id,value,html);saved()}}
-  const flag=(place:NotePlace)=><img src={`/flags/${getFlagCode(place).toLowerCase()}.png`} width="24" height="17" alt=""/>
+  const flag=(place:NotePlace)=><FlagImage code={getFlagCode(place)} width="24" height="17" alt=""/>
   const pick=(id:string)=>{onSelect(id);setPickerOpen(false);setPickerQuery('');setQuery('')}
   const remove=(place:NotePlace)=>{if(window.confirm(text(`Удалить запись о стране «${getLabel(place)}»? Страна останется в атласе.`,`Delete the note about ${getLabel(place)}? The country will remain in the atlas.`))){props.onDelete(place.id);saved()}}
   return <section className="records-panel" aria-label={text('Записи о странах','Country notes')}>

@@ -4,7 +4,7 @@ import { registerNoteSpeech } from './noteSpeech.ts'
 import { registerWorkspaces, workspaceSchema } from './workspaces.ts'
 import { Pool } from 'pg'
 import { inflateRawSync } from 'node:zlib'
-import { comparisonMeta, comparisonScores } from './comparisonData.ts'
+import { comparisonMeta, comparisonScores, comparisonSnapshot } from './comparisonData.ts'
 import { countryProfile } from './countryProfile.ts'
 import { normalizeCountryCode } from '../src/countryCatalog.ts'
 import { MAX_COMPARISON_COUNTRIES } from '../src/comparisonLimits.ts'
@@ -62,7 +62,8 @@ let conflictRefresh: Promise<{ updatedAt: string; features: ConflictFeature[] }>
 app.get('/api/compare', async (req, res) => {
   const codes=[...new Set(String(req.query.countries||'').split(',').map(code=>code.trim().toUpperCase()).filter(code=>/^[A-Z]{2}$/.test(code)))].slice(0,MAX_COMPARISON_COUNTRIES)
   res.setHeader('Cache-Control','no-store')
-  try { res.json(await comparisonScores(codes)) }
+  if(req.query.format==='snapshot'&&(!codes.length||codes.some(code=>!normalizeCountryCode(code))))return res.status(400).json({error:'Supported country codes are required'})
+  try { res.json(req.query.format === 'snapshot' ? await comparisonSnapshot(codes) : await comparisonScores(codes)) }
   catch (error) { res.status(503).json({ error:'Country comparison data is temporarily unavailable', detail:String(error) }) }
 })
 app.get('/api/meta', (_req, res) => {
