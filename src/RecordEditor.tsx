@@ -1,3 +1,4 @@
+import { FlagImage } from './FlagImage'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
@@ -12,31 +13,37 @@ import Image from '@tiptap/extension-image'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import { Placeholder } from '@tiptap/extensions'
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Code2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Maximize, Minimize, Minus, PencilRuler, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Code2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Maximize, Minimize, Minus, PencilRuler, Pin, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
 import { cleanNoteHtml, initialNoteHtml, safeNoteImage, safeNoteLink } from './noteFormatting'
 import './record-editor.css'
-import { Square } from 'lucide-react'
 import { NoteAudio } from './NoteAudio'
-import { useNoteVoice, timeLabel } from './useNoteVoice'
-import NoteVoiceControls, { MicrophoneMeter } from './NoteVoiceControls'
 import { NoteDrawing } from './NoteDrawing'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-type Props={id:string;note:string;noteHtml?:string;language:'ru'|'en';lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void;onChange:(note:string,html:string)=>void}
+type Props={id:string;note:string;noteHtml?:string;language:'ru'|'en';lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
 
 export default function RecordEditor(props:Props) {
-  const {id,note,noteHtml,language,lightMode,isFullscreen,onToggleFullscreen,onChange}=props
+  const {id,note,noteHtml,language,lightMode,isFullscreen,onToggleFullscreen,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
   const text=(ru:string,en:string)=>language==='ru'?ru:en
-  const [preview,setPreview]=useState(false),[focusMode,setFocusMode]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
+  const [preview,setPreview]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
   const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number}}|null>(null)
   const [url,setUrl]=useState(''),[label,setLabel]=useState(''),[rows,setRows]=useState(3),[columns,setColumns]=useState(3)
   const [popupStyle,setPopupStyle]=useState<CSSProperties>({}),[customColor,setCustomColor]=useState('#3976c6')
   const root=useRef<HTMLDivElement>(null),popup=useRef<HTMLElement>(null),anchor=useRef<HTMLButtonElement|null>(null),selection=useRef({from:1,to:1})
   const changeRef=useRef(onChange),lastEmitted=useRef({note:note||'',html:noteHtml||''}),editorRef=useRef<Editor|null>(null)
+  const countryTabsRef=useRef<HTMLDivElement>(null)
+  const [countryMenu,setCountryMenu]=useState<{id:string;x:number;y:number}|null>(null)
+  useEffect(()=>{
+    if(!countryMenu)return
+    const close=(event:PointerEvent)=>{if(!(event.target as HTMLElement).closest('.record-country-menu'))setCountryMenu(null)}
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setCountryMenu(null)}}
+    document.addEventListener('pointerdown',close);document.addEventListener('keydown',escape,true)
+    return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape,true)}
+  },[countryMenu])
   const boardBookmark=useRef<SelectionBookmark|null>(null),drawingEdit=useRef<(scene:DrawingScene,position?:number,tool?:'pen'|'select'|'text',point?:{x:number;y:number})=>void>(()=>{}),imageAction=useRef<(image:HTMLImageElement,event?:MouseEvent)=>boolean>(()=>false),imageMode=useRef(false)
   changeRef.current=onChange;imageMode.current=imageTextMode
   const editor=useEditor({
@@ -60,27 +67,23 @@ export default function RecordEditor(props:Props) {
     },
   },[id])
   editorRef.current=editor
-  const voice=useNoteVoice(editor,language,preview,(recordingId,duration)=>{
-    const instance=editorRef.current
-    if(instance&&!instance.isDestroyed){instance.chain().insertContentAt(instance.state.selection.to,[{type:'noteAudio',attrs:{recordingId,duration}},{type:'paragraph'}]).run();return}
-    // A country/tab change finishes recording for the original note, never the newly opened one.
-    const current=lastEmitted.current,html=cleanNoteHtml(initialNoteHtml(current.note,current.html)+`<audio data-recording-id="${recordingId}" data-duration="${duration}" controls></audio>`)
-    const plain=[current.note,text('[Голосовая запись]','[Voice recording]')].filter(Boolean).join('\n\n')
-    lastEmitted.current={note:plain,html};changeRef.current(plain,html)
-  },value=>{
-    const instance=editorRef.current
-    if(instance&&!instance.isDestroyed){
-      instance.commands.createParagraphNear()
-      const {from,to}=instance.state.selection,before=instance.state.doc.textBetween(Math.max(0,from-1),from,' '),after=instance.state.doc.textBetween(to,Math.min(instance.state.doc.content.size,to+1),' ')
-      instance.chain().insertContent({type:'text',text:(before&&!/\s/.test(before)?' ':'')+value+(after&&!/[\s.,!?;:)}\]]/.test(after)?' ':'')}).run();return
+  useEffect(()=>{
+    const tabs=countryTabsRef.current
+    if(!tabs||!focusMode)return
+    const wheel=(event:WheelEvent)=>{
+      if(event.ctrlKey||event.metaKey||tabs.scrollWidth<=tabs.clientWidth||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
+      event.preventDefault()
+      tabs.scrollLeft+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?tabs.clientWidth:1)
     }
-    const current=lastEmitted.current,paragraph=document.createElement('p');paragraph.textContent=value
-    const html=cleanNoteHtml(initialNoteHtml(current.note,current.html)+paragraph.outerHTML),plain=[current.note,value].filter(Boolean).join('\n\n')
-    lastEmitted.current={note:plain,html};changeRef.current(plain,html)
-  })
+    tabs.addEventListener('wheel',wheel,{passive:false})
+    return()=>tabs.removeEventListener('wheel',wheel)
+  },[focusMode,editor])
+  useEffect(()=>{
+    const container=countryTabsRef.current, active=container?.querySelector<HTMLElement>('[aria-current="true"]')
+    if(container && active)container.scrollLeft=Math.max(0,container.scrollLeft+active.getBoundingClientRect().left-container.getBoundingClientRect().left-(container.clientWidth-active.offsetWidth)/2)
+  },[id,focusMode,editor])
   drawingEdit.current=(scene,position,tool='pen',point)=>{
     const instance=editorRef.current;if(!instance||instance.isDestroyed||!instance.isEditable)return
-    if(voice.busy)voice.stop()
     const target=position===undefined?null:instance.state.doc.nodeAt(position)
     boardBookmark.current=target&&position!==undefined?NodeSelection.create(instance.state.doc,position).getBookmark():instance.state.selection.getBookmark()
     setBoard({scene,tool,point});setImageTextMode(false);setMenu(null)
@@ -175,7 +178,7 @@ export default function RecordEditor(props:Props) {
   const listType=editor.isActive('taskItem')?'taskItem':'listItem'
   return <div className="records-rich-editor" ref={root} data-focus={focusMode} data-preview={preview} data-image-text={imageTextMode}>
     <div className="record-format-bar" role="toolbar" aria-label={text('Форматирование записи','Note formatting')} onMouseDown={event=>{if((event.target as HTMLElement).closest('button'))event.preventDefault()}}>
-      <div className="record-editor-modes"><button type="button" data-record-view="edit" aria-label={text('Редактировать текст','Edit text')} title={text('Текст','Edit')} aria-pressed={!preview} onClick={()=>setPreview(false)}><Type size={15}/></button><button type="button" data-record-view="preview" aria-label={text('Просмотр записи','Preview note')} title={text('Просмотр','Preview')} aria-pressed={preview} onClick={()=>setPreview(true)}><BookOpen size={15}/></button></div>
+      <div className="record-editor-modes"><button type="button" data-record-tool="country-search" aria-label={text('Найти страну для записи','Find a country for a note')} title={text('Найти страну','Find country')} onClick={onFindCountry}><Search size={15}/></button><button type="button" data-record-view="edit" aria-label={text('Редактировать текст','Edit text')} title={text('Текст','Edit')} aria-pressed={!preview} onClick={()=>setPreview(false)}><Type size={15}/></button><button type="button" data-record-view="preview" aria-label={text('Просмотр записи','Preview note')} title={text('Просмотр','Preview')} aria-pressed={preview} onClick={()=>setPreview(true)}><BookOpen size={15}/></button></div>
       <div className="record-format-scroll">
 
         <div className="record-tool-group">
@@ -218,19 +221,13 @@ export default function RecordEditor(props:Props) {
           <span className="record-align-select">{alignment==='center'?<AlignCenter/>:alignment==='right'?<AlignRight/>:alignment==='justify'?<AlignJustify/>:<AlignLeft/>}<select aria-label={text('Выравнивание текста','Text alignment')} title={text('Выравнивание текста','Text alignment')} disabled={readonly} value={alignment} onChange={event=>run(e=>e.chain().focus().setTextAlign(event.target.value).run())}><option value="left">{text('По левому краю','Align left')}</option><option value="center">{text('По центру','Center')}</option><option value="right">{text('По правому краю','Align right')}</option><option value="justify">{text('По ширине','Justify')}</option></select></span>
         </div>
       </div>
-      <NoteVoiceControls voice={voice} readonly={readonly} language={language} lightMode={lightMode}/>
-      <div className="record-editor-layout"><button type="button" data-record-tool="focus" title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')} aria-label={text('Скрыть или показать список стран','Toggle country list')} aria-pressed={focusMode} onClick={()=>setFocusMode(value=>!value)}>{focusMode?<PanelLeftOpen/>:<PanelLeftClose/>}</button><button type="button" data-record-tool="fullscreen" title={text(isFullscreen?'Вернуть размер панели':'Панель на весь экран',isFullscreen?'Restore panel size':'Expand panel')} aria-label={text('Развернуть или восстановить панель','Expand or restore panel')} aria-pressed={isFullscreen} onClick={onToggleFullscreen}>{isFullscreen?<Minimize/>:<Maximize/>}</button></div>
+      {focusMode ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
+        {countryTabs.map(country=><button type="button" className="record-country-tab" key={country.id} aria-current={country.id===id} aria-label={country.name} title={country.name} onContextMenu={event=>{event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width="20" height="14" alt=""/><span>{country.name}</span>{country.pinned&&<Pin className="record-country-pin" size={12} aria-label={text('Закреплено','Pinned')}/>}</button>)}
+      </div> : null}
+      <div className="record-editor-layout"><button type="button" data-record-tool="focus" title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')} aria-label={text('Скрыть или показать список стран','Toggle country list')} aria-pressed={focusMode} onClick={()=>setFocusMode(!focusMode)}>{focusMode?<PanelLeftOpen/>:<PanelLeftClose/>}</button><button type="button" data-record-tool="fullscreen" title={text(isFullscreen?'Вернуть размер панели':'Панель на весь экран',isFullscreen?'Restore panel size':'Expand panel')} aria-label={text('Развернуть или восстановить панель','Expand or restore panel')} aria-pressed={isFullscreen} onClick={onToggleFullscreen}>{isFullscreen?<Minimize/>:<Maximize/>}</button></div>
     </div>
-    {(voice.busy||voice.message)&&<div className="record-voice-status" data-mode={voice.mode} role="status">
-      {(voice.mode==='recording'||voice.mode==='dictating'||voice.mode==='testing')?<>
-        <MicrophoneMeter level={voice.level} silent={voice.silent}/>
-        {voice.mode==='recording'&&<b>{timeLabel(voice.seconds)}</b>}
-        <span title={voice.microphoneLabel}>{voice.silent?text('Микрофон молчит — выберите другой вход справа','No microphone sound — choose another input on the right'):voice.mode==='recording'?text('Записываю голос','Recording audio'):voice.mode==='testing'?text('Говорите: индикатор должен двигаться','Speak: the level meter should move'):voice.interim||text('Говорите — текст появится после паузы…','Speak — text will appear after a pause…')}</span>
-        <button type="button" onClick={voice.stop}><Square size={11}/>{text(voice.mode==='recording'?'Сохранить':'Остановить',voice.mode==='recording'?'Save':'Stop')}</button>
-        {voice.mode==='recording'&&<button type="button" onClick={voice.cancel}>{text('Отменить','Cancel')}</button>}
-      </>:voice.mode==='requesting'?<><span>{text('Подключаю микрофон…','Connecting microphone…')}</span><button type="button" onClick={voice.stop}>{text('Отменить','Cancel')}</button></>:voice.mode==='saving'||voice.mode==='transcribing'?<span>{text(voice.mode==='saving'?'Сохраняю аудио…':'Распознаю последнюю фразу…',voice.mode==='saving'?'Saving audio…':'Recognizing the last phrase…')}</span>:<><span>{voice.message}</span><button type="button" aria-label={text('Скрыть сообщение','Dismiss message')} onClick={voice.dismiss}><X size={12}/></button></>}
-    </div>}
     {imageTextMode&&<div className="record-painter-hint">{text('Нажмите на изображение в том месте, где нужна надпись. Для обычной надписи откройте рисование и выберите «Текст».','Click the image where you want to add text. For a plain label, open Drawing and choose Text.')}<button type="button" onClick={()=>setImageTextMode(false)} aria-label={text('Отменить выбор изображения','Cancel image selection')}><X size={12}/></button></div>}
+    {countryMenu&&createPortal(<div className="record-country-menu" role="menu" style={{left:countryMenu.x,top:countryMenu.y}}><button type="button" role="menuitem" onClick={()=>{onTogglePin(countryMenu.id);setCountryMenu(null)}}>{countryTabs.find(country=>country.id===countryMenu.id)?.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')}</button></div>,document.body)}
     <div className="record-editor-content">
       <EditorContent editor={editor} className="record-editor-prose" onClick={event=>{if(!preview&&!event.ctrlKey)return;const link=(event.target as HTMLElement).closest('a');if(link&&safeNoteLink(link.getAttribute('href')||'')){event.preventDefault();window.open(link.href,'_blank','noopener,noreferrer')}}}/>
     </div>

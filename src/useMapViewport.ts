@@ -2,7 +2,7 @@ import { useLayoutEffect, type RefObject } from 'react'
 import type { Map as AtlasMap, PaddingOptions } from 'maplibre-gl'
 
 // Observe actual animated geometry rather than the dock's target height.
-export function useMapViewport(map: AtlasMap | null, mapNode: RefObject<HTMLDivElement | null>, dock: RefObject<HTMLDivElement | null>, sheet: RefObject<HTMLElement | null>, sheetOpen: boolean, dockTargetHeight: number) {
+export function useMapViewport(map: AtlasMap | null, mapNode: RefObject<HTMLDivElement | null>, dock: RefObject<HTMLDivElement | null>, sheet: RefObject<HTMLElement | null>, sheetOpen: boolean) {
   useLayoutEffect(() => {
     const node = mapNode.current, dockNode = dock.current
     if (!node || !dockNode) return
@@ -27,11 +27,11 @@ export function useMapViewport(map: AtlasMap | null, mapNode: RefObject<HTMLDivE
       if (key !== lastPadding) { lastPadding = key; map.setPadding(padding) }
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
-    const observer = new ResizeObserver(update)
+    const observer = new ResizeObserver(schedule)
     observer.observe(node); observer.observe(dockNode)
     if (sheet.current) observer.observe(sheet.current)
     window.addEventListener('resize', schedule)
-    update()
+    schedule()
     return () => { observer.disconnect(); window.removeEventListener('resize', schedule); cancelAnimationFrame(frame) }
-  }, [map, mapNode, dock, sheet, sheetOpen, dockTargetHeight])
+  }, [map, mapNode, dock, sheet, sheetOpen])
 }

@@ -244,3 +244,12 @@
 .app.light .graph-settings select,.app.light .graph-settings-reset{background:#f0f4f3;border-color:rgba(37,54,59,.16);color:#213039}
 
 .graph-settings .graph-opening-setting input{width:14px;height:14px;margin:0;flex:none}
+
+.table-column-restore{display:flex;flex-wrap:wrap;gap:6px}.table-column-restore:empty{display:none}
+
+.app-settings{position:absolute;right:0;top:62px;width:300px;max-height:min(70vh,600px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0006;padding:16px;color:var(--text);backdrop-filter:blur(18px)}
+.app-settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.app-settings-head button{background:none;border:0;color:var(--muted);padding:4px}.app-settings-body{display:grid;gap:8px}.app-settings-body label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--subtle);font-size:13px}.app-settings-body select,.app-settings-body>button,.app-settings-back{border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);padding:9px 10px}.app-settings-body>button{text-align:left;display:flex;align-items:center;gap:8px}.app-settings-body>button:hover,.app-settings-back:hover{color:var(--green);border-color:var(--green)}.app-settings-help{font-size:13px;line-height:1.5;color:var(--subtle)}.app-settings-help strong{color:var(--text)}.app-settings-back{margin-top:4px}
+
+.map-topbar .app-settings{pointer-events:auto;z-index:10}.app-settings-layers summary{cursor:pointer;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}.app-settings-layers .theme-menu{margin-top:10px}.app-settings-layers .check-row{font-size:13px}.app-settings-layers input{cursor:pointer}
+
+.map-topbar .header-actions>.app-settings-trigger{width:40px;height:40px;border-radius:50%}.app-settings-wrap{min-height:40px}.app-settings-wrap input{accent-color:var(--green);width:16px;height:16px;cursor:pointer}

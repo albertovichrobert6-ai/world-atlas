@@ -16,7 +16,7 @@ export default function WorkspaceApp(){
     // Retry removals that were made while the local API was unavailable.
     for(const id of registry.deletedIds)void deleteWorkspacePlaces(id).catch(()=>{})
   },[])
-  const persist=(next:WorkspaceRegistry)=>{localStorage.setItem(WORKSPACES_KEY,JSON.stringify(next));registryRef.current=next;setRegistry(next);setError('')}
+  const persist=(next:WorkspaceRegistry)=>{window.dispatchEvent(new Event('world-atlas:flush'));localStorage.setItem(WORKSPACES_KEY,JSON.stringify(next));registryRef.current=next;setRegistry(next);setError('')}
   const attempt=(work:()=>void)=>{try{work()}catch{setError('Не удалось сохранить рабочее пространство. Проверьте свободное место в браузере.')}}
   return <WorkspaceContext.Provider value={{current,items:registry.items,storage,error,graphLayout:layouts.current.get(current.id)!,
     activate:id=>attempt(()=>{const latest=registryRef.current;if(latest.items.some(item=>item.id===id))persist({...latest,activeId:id})}),

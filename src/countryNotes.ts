@@ -19,6 +19,5 @@ export function noteExcerpt(note:string,max=100) {
   return note.replace(/^\s{0,3}(?:#{1,6}\s+|>\s*|[-*+]\s+)/gm,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_`]/g,'').replace(/\s+/g,' ').trim().slice(0,max)
 }
 export function notesDockOrder(saved:string[],available:string[]) {
-  const regular=[...new Set([...saved,...available])].filter(key=>available.includes(key)&&key!=='Избранное'&&key!=='Записи'&&key!=='Рабочие пространства')
-  return [...regular,'Избранное','Записи',...(available.includes('Рабочие пространства')?['Рабочие пространства']:[])]
+  return [...new Set([...saved, ...available])].filter(key => available.includes(key))
 }

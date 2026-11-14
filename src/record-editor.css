@@ -23,7 +23,7 @@
 .record-editor-prose{min-width:0;flex:1;display:flex;flex-direction:column}
 .records-document .record-edit-surface{display:block;flex:1;min-height:70px;width:100%;height:auto;resize:none;padding:20px 28px 22px;color:var(--text);background:transparent;outline:none;border:0;font-family:inherit;font-size:15px!important;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;cursor:text}
 .record-edit-surface>*:first-child{margin-top:0!important}
-.record-edit-surface p{margin:0 0 .6em;line-height:1.8}
+.record-edit-surface p{margin:0;min-height:1.8em;line-height:1.8}
 .records-document .record-edit-surface :is(h1,h2,h3,h4,h5,h6){margin:1em 0 .45em;padding:0;color:var(--text);font-weight:650;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip;font-size:1em}
 .records-document .record-edit-surface h1{font-size:2em}.records-document .record-edit-surface h2{font-size:1.65em}.records-document .record-edit-surface h3{font-size:1.4em}.records-document .record-edit-surface h4{font-size:1.2em}.records-document .record-edit-surface h5{font-size:1.1em}
 .record-edit-surface :is(ul,ol){padding-left:1.7em;margin:.4em 0 .8em;white-space:normal}
@@ -57,7 +57,7 @@
 .records-rich-editor[data-preview=true] .record-edit-surface{cursor:default}
 .records-panel:has(.records-rich-editor[data-focus=true]){grid-template-columns:minmax(0,1fr)}
 .records-panel:has(.records-rich-editor[data-focus=true])>.records-sidebar{display:none}
-.records-rich-editor[data-focus=true] .record-editor-content{padding-inline:max(0px,calc((100% - 1000px)/2))}
+.records-rich-editor[data-focus=true] .record-editor-content{padding-inline:0}
 .record-editor-popover{--rp-bg:#192129;--rp-surface:#243039;--rp-text:#edf1f3;--rp-muted:#9badb8;--rp-line:#dce8ed26;position:fixed;z-index:1200;display:flex;flex-direction:column;gap:12px;padding:13px;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--rp-line);border-radius:10px;background:var(--rp-bg);color:var(--rp-text);box-shadow:0 15px 40px #0005;font-family:inherit;font-size:12px;line-height:1.5;color-scheme:dark}
 .record-editor-popover.is-light{--rp-bg:#f9fbfb;--rp-surface:#edf3f4;--rp-text:#24333b;--rp-muted:#657985;--rp-line:#24333b25;color-scheme:light}
 .record-editor-popover>header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
@@ -110,3 +110,9 @@
 .record-audio-playback-error{margin:8px 0 0;color:var(--muted);font-size:11px}
 @keyframes record-mic-pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.record-voice-status>i{animation:none}}
 @media(max-width:1150px){.records-document .record-edit-surface{padding:16px 20px}.record-format-bar{padding-inline:5px;gap:3px}.records-panel .record-format-bar button{width:26px;min-width:26px}}
+
+.record-current-country{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;flex:none}.record-editor-content,.record-editor-prose{width:100%;max-width:100%}.record-edit-surface :is(img,svg,video,audio,canvas){max-width:100%}.record-edit-surface .tableWrapper{width:100%;overflow-x:auto}
+
+.record-current-country{display:flex;align-items:center;gap:6px}.record-country-tabs{position:relative;display:flex;align-items:center;gap:3px;flex:0 1 330px;min-width:100px;max-width:330px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;overscroll-behavior-x:contain}.records-panel .record-format-bar .record-country-tab{display:flex;align-items:center;gap:5px;flex:0 0 auto;width:auto;max-width:120px;min-width:0;padding:0 7px;color:var(--muted)}.record-country-tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.record-country-tab img,.record-current-country img{flex:none;border-radius:2px;object-fit:cover}.records-panel .record-format-bar .record-country-tab[aria-current=true]{color:var(--text);background:color-mix(in srgb,var(--record-note) 16%,transparent);border-color:color-mix(in srgb,var(--record-note) 35%,transparent)}
+
+.record-format-bar button>.record-country-pin{width:9px;height:9px;color:var(--record-note);flex:none;transform:rotate(45deg)}.record-country-menu{position:fixed;z-index:1300;padding:4px;border:1px solid #dce8ed30;border-radius:8px;background:#192129;box-shadow:0 12px 30px #0006}.record-country-menu button{min-width:160px;padding:9px 12px;border:0;border-radius:5px;background:transparent;color:#edf1f3;text-align:left;font:13px system-ui;cursor:pointer}.record-country-menu button:hover,.record-country-menu button:focus-visible{background:#32444a;color:#8ce0b7}

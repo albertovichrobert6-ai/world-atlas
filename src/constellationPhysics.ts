@@ -1,3 +1,4 @@
+import { visitNearbyPairs } from './constellationSpatial'
 import type { Force, SimulationLinkDatum, SimulationNodeDatum } from 'd3'
 
 export type ConstellationBody = SimulationNodeDatum & { id:string; radius:number; place:{category:string}; kind?:'note'; parentId?:string; entranceOrigin?:{x:number;y:number} }
@@ -134,33 +135,40 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
       for(const node of b.peers)push(node,dx/d*magnitude,dy/d*magnitude,k)
     }
     // Finite-range repulsion: distant categories do not react to a grabbed node.
-    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
-      const a=nodes[i],b=nodes[j],same=a.place.category===b.place.category
+    visitNearbyPairs(nodes, node => {
+      const extent=node.radius*k+(Math.max(4,tuning.gap*.35)+Math.max(22+tuning.rep*.045,28+tuning.cross*.015))*spread/2+1
+      const x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y
+      return {left:x-extent,right:x+extent,top:y-extent,bottom:y+extent}
+    }, (a,b,i,j)=>{
+      const same=a.place.category===b.place.category
       let dx=((b.x??0)-(a.x??0))*k,dy=((b.y??0)-(a.y??0))*k,d=Math.hypot(dx,dy)
       if(d<.001){const p=(phases.get(a.id)??0)+j;dx=Math.cos(p)*.01;dy=Math.sin(p)*.01;d=.01}
       const touching=a.radius*k+b.radius*k+Math.max(4,tuning.gap*.35)*spread,reach=touching+(same?22+tuning.rep*.045:28+tuning.cross*.015)*spread
-      if(d>=reach)continue
+      if(d>=reach)return
       const magnitude=Math.min(2.5,(reach-d)/reach*(same?.18+tuning.rep*.0005:.22+tuning.cross*.00012)+(d<touching?(touching-d)*.22:0))
       const aw=a.fx==null?(b.fx==null?.5:1):0,bw=b.fx==null?(a.fx==null?.5:1):0
       push(a,-dx/d*magnitude*aw,-dy/d*magnitude*aw,k);push(b,dx/d*magnitude*bw,dy/d*magnitude*bw,k)
-    }
+    })
     // Resolve contacts in the *next* frame, then feed the correction into
     // velocity. Never teleport the current position to separate neighbours.
     // .68 is the velocity retained by the simulation's .32 decay.
     const retained=.68
     const projected=new Map(nodes.map(node=>[node,{x:(node.fx??((node.x??0)+(node.vx??0)*retained))*k+v.x,y:(node.fy??((node.y??0)+(node.vy??0)*retained))*k+v.y}]))
-    for(let iteration=0;iteration<8;iteration++){
+    const contactBounds=(node:N)=>{const p=projected.get(node)!,f=footprints.get(node)!;return {left:p.x+f.left-2,right:p.x+f.right+2,top:p.y+f.top-2,bottom:p.y+f.bottom+2}}
+    // Crowded atlases distribute contact resolution over successive ticks.
+    const contactPasses=nodes.length>64?3:8
+    for(let iteration=0;iteration<contactPasses;iteration++){
       for(const node of nodes){
         const p=projected.get(node)!,f=footprints.get(node)!
         if(node.fx==null)p.x=clamp(p.x,4-f.left,Math.max(4-f.left,v.width-86-f.right))
         if(node.fy==null)p.y=clamp(p.y,4-f.top,Math.max(4-f.top,v.height-4-f.bottom))
       }
-      for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
-        const a=nodes[i],b=nodes[j],fa=footprints.get(a)!,fb=footprints.get(b)!
+      visitNearbyPairs(nodes, contactBounds, (a,b,i,j)=>{
+        const fa=footprints.get(a)!,fb=footprints.get(b)!
         const pa=projected.get(a)!,pb=projected.get(b)!,ax=pa.x,ay=pa.y,bx=pb.x,by=pb.y
         const overlapX=Math.min(ax+fa.right,bx+fb.right)-Math.max(ax+fa.left,bx+fb.left)+3
         const overlapY=Math.min(ay+fa.bottom,by+fb.bottom)-Math.max(ay+fa.top,by+fb.top)+3
-        if(overlapX<=0||overlapY<=0)continue
+        if(overlapX<=0||overlapY<=0)return
         const bounds=(f:ConstellationFootprint)=>({left:4-f.left,right:v.width-82-4-f.right,top:4-f.top,bottom:v.height-4-f.bottom})
         const ba=bounds(fa),bb=bounds(fb)
         const sx=ax+(fa.left+fa.right)/2<bx+(fb.left+fb.right)/2?-1:1
@@ -179,22 +187,26 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
         moveA=Math.min(roomA,amount-moveB);moveB=Math.min(roomB,amount-moveA)
         if(useX){pa.x+=sign*moveA;pb.x-=sign*moveB}
         else {pa.y+=sign*moveA;pb.y-=sign*moveB}
-      }
+        return moveA+moveB>0
+      }, true)
     }
     // A stack can fill the available height even though there is space beside
     // it. After sustained pressure, let that contact slide along the other
     // axis; hold the choice long enough to escape instead of alternating.
-    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
-      const a=nodes[i],b=nodes[j],pa=projected.get(a)!,pb=projected.get(b)!,fa=footprints.get(a)!,fb=footprints.get(b)!,key=`${i}:${j}`
+    const activeContacts=new Set<string>()
+    visitNearbyPairs(nodes, contactBounds, (a,b,i,j)=>{
+      const pa=projected.get(a)!,pb=projected.get(b)!,fa=footprints.get(a)!,fb=footprints.get(b)!,key=`${i}:${j}`
       const ox=Math.min(pa.x+fa.right,pb.x+fb.right)-Math.max(pa.x+fa.left,pb.x+fb.left)
       const oy=Math.min(pa.y+fa.bottom,pb.y+fb.bottom)-Math.max(pa.y+fa.top,pb.y+fb.top)
       const pressure=ox>2&&oy>2?(blockedContacts.get(key)??0)+1:0
+      if(pressure)activeContacts.add(key)
       blockedContacts.set(key,pressure)
       if(pressure>24&&(escapeAxes.get(key)?.until??0)<=tick){
         escapeAxes.set(key,{horizontal:!contactAxes.get(key),until:tick+90})
         blockedContacts.set(key,0)
       }
-    }
+    })
+    for(const key of blockedContacts.keys())if(!activeContacts.has(key)){blockedContacts.delete(key);contactAxes.delete(key);escapeAxes.delete(key)}
     for(const node of nodes){
       const f=footprints.get(node)!,p=projected.get(node)!,x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y
       const left=4-f.left,right=Math.max(left,v.width-82-4-f.right),top=4-f.top,bottom=Math.max(top,v.height-4-f.bottom)
@@ -220,7 +232,7 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
       const peers=group.filter(node=>node.kind!=='note')
       if(peers.length<4)continue
       let repaired=false,hasCrossing=false
-      for(let pass=0;pass<peers.length*peers.length;pass++){
+      for(let pass=0;pass<2;pass++){
         let pair:{first:number;last:number}|undefined
         for(let first=0;first<peers.length-2&&!pair;first++){
           for(let last=first+2;last<peers.length;last++){

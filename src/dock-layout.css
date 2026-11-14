@@ -2,3 +2,7 @@
 .app.dock-maximized>.dock{top:0;z-index:20;border-top:0;box-shadow:none;transition:none}
 .app.dock-maximized>:not(.dock):not(.toast):not(.modal-backdrop){visibility:hidden}
 .dock-maximized .dock-grip{display:none}
+
+/* Keep map controls behind the panel when it reaches the top bar. */
+.app.dock-overlap > .dock { z-index: 20; }
+.app.dock-overlap > .map-topbar { visibility: hidden; }

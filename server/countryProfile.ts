@@ -230,7 +230,7 @@ export async function countryProfile(rawCode: string, language: 'ru' | 'en', ref
   const lifetime = entry?.value.partial ? 60_000 : 24 * 60 * 60_000
   if (!refresh && entry && Date.now() - entry.at < lifetime) return entry.value
   const running = requests.get(key)
-  if (running) return running
+  if (running) return !refresh && entry ? entry.value : running
   const request = fetchCountryProfile(code, language).then(value => {
     // Refresh failures never replace facts that have already been verified.
     const previous = entry?.value
@@ -247,5 +247,6 @@ export async function countryProfile(rawCode: string, language: 'ru' | 'en', ref
     return merged
   }).finally(() => requests.delete(key))
   requests.set(key, request)
+  if (!refresh && entry) { void request.catch(() => {}); return entry.value }
   return request
 }

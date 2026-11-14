@@ -1,14 +1,14 @@
 import { flagCircleCrop, loadFlagImage } from './flagAssets'
-import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { cloneElement, isValidElement, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { forceLink, forceSimulation, select, zoom, zoomIdentity, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum, type ZoomTransform } from 'd3'
 import marineLabels from './data/marine-labels.json'
 import countryFlagAliases from './data/country-flag-aliases.json'
-import ComparisonPanel from './ComparisonPanel'
-import ChartsPanel from './ChartsPanel'
-import RecordsPanel from './RecordsPanel'
+const ComparisonPanel = lazy(() => import('./ComparisonPanel'))
+const ChartsPanel = lazy(() => import('./ChartsPanel'))
+const RecordsPanel = lazy(() => import('./RecordsPanel'))
 import { NoteIcon, drawNoteIcon } from './NoteIcon'
 import { ChartsIcon } from './ChartsIcon'
 import { AtlasIcon } from './AtlasIcon'
@@ -32,6 +32,8 @@ import { exportNoteAudio, importNoteAudio } from './noteAudioStorage'
 import { getCountryNames } from './countryCatalog'
 import CountrySheet, { type CountryMark } from './CountrySheet'
 import MapSearch from './MapSearch'
+import MapDrawing from './MapDrawing'
+import { parseMapDrawings } from './mapDrawingModel'
 import ProjectionToggle from './ProjectionToggle'
 import './dock-layout.css'
 import { constellationCenters, constellationEdges, constellationForce, resizeConstellation, constellationRingPosition } from './constellationPhysics'
@@ -48,9 +50,9 @@ import {
 
 type Place = { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; noteHtml?:string; noteTitle?:string; score: number; favorite?: boolean; customFields?: Record<string,string> }
 type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
-type AtlasData = { places: Place[]; selected: string | null; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: string; projection: string; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
+type AtlasData = { places: Place[]; selected: string | null; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: string; projection: string; worldWrap?: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
 const keys = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
-const dockActions = ['locate', 'select', 'measure', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
+const dockActions = ['locate', 'select', 'measure', 'draw', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
 const defaults: AtlasData = { places: [], selected: null, category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
 const categories = ['Хочу переехать', 'Рассматриваю', 'Отпало', 'Был', 'Свои']
 function normalizeCategoryName(value: unknown): string {
@@ -69,7 +71,6 @@ function normalizeCategoryName(value: unknown): string {
   return aliases[normalizeSearchText(name)] || name
 }
 const defaultTableColumns: TableColumn[] = [
-  { key: 'name', title: 'Место', visible: true },
   { key: 'country', title: 'Страна', visible: true },
   { key: 'category', title: 'Категория', visible: true },
   { key: 'score', title: 'Оценка', visible: true },
@@ -164,7 +165,7 @@ function load(storage:WorkspaceStorage): AtlasData {
     const activeCategories = [...new Set([...lockedCategories, ...savedCategories, ...observedCategories])]
     const savedCategory = normalizeCategory(saved.category ?? defaults.category)
     const savedDockHeight=saved.dockHeight===226?defaults.dockHeight:Number(saved.dockHeight??defaults.dockHeight)
-    const dockHeight=Math.max(220,Math.min(Math.round(window.innerHeight*.6),savedDockHeight))
+    const dockHeight=Math.max(57,Math.min(window.innerHeight,savedDockHeight))
     return { ...defaults, ...saved, dockHeight, category: activeCategories.includes(savedCategory) ? savedCategory : activeCategories[0] || defaults.category, places, categoryColors, dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, categories: activeCategories, lockedCategories, deletedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
@@ -337,6 +338,10 @@ export default function App() {
   languageRef.current = data.language
   const [apiReady, setApiReady] = useState(false)
   const [map, setMap] = useState<MapLibreMap | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsHelp, setSettingsHelp] = useState(false)
+  const previousMapSelection = useRef<string[]>([])
+  const persistenceRef = useRef<()=>void>(()=>{})
   const dataRef = useRef(data)
   dataRef.current = data
   const [countrySelection, setCountrySelection] = useState<{code:string;lon:number;lat:number} | null>(null)
@@ -347,6 +352,9 @@ export default function App() {
   const [compareRequest, setCompareRequest] = useState<string | null>(null)
   const activeMapRef = useRef<MapLibreMap | null>(null)
   const [mapReady, setMapReady] = useState(false)
+  const [drawingActive, setDrawingActive] = useState(false)
+  const [drawingVersion, setDrawingVersion] = useState(0)
+  const settingsImportNode = useRef<HTMLInputElement>(null)
   const [measureActive, setMeasureActive] = useState(false)
   const [measurePoints, setMeasurePoints] = useState<MeasurePoint[]>([])
   const [mapSelectionMode, setMapSelectionMode] = useState(false)
@@ -358,11 +366,11 @@ export default function App() {
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(false)
   const [activeResult, setActiveResult] = useState(-1)
-  const [coords, setCoords] = useState({ lon: 33.6, lat: -0.9 })
+  const coords = useRef({ lon: 33.6, lat: -0.9 })
+  const coordsLabel = useRef<HTMLSpanElement>(null)
   const [openPlaceCardIds, setOpenPlaceCardIds] = useState<string[]>([])
   const placeCardsRailRef = useRef<HTMLDivElement>(null)
   const overviewLayoutRef = useRef(workspace.graphLayout)
-  const [showLayers, setShowLayers] = useState(false)
   const [showMapCredits, setShowMapCredits] = useState(false)
   const [notice, setNotice] = useState('')
   const [layers, setLayers] = useState(() => {
@@ -373,7 +381,7 @@ export default function App() {
   const [conflictsBusy, setConflictsBusy] = useState(false)
   const [selectedConflict, setSelectedConflict] = useState<any>(null)
   const mapNode = useRef<HTMLDivElement>(null)
-  useMapViewport(map, mapNode, dockRef, countrySheetRef, Boolean(countrySelection), dockMaximized ? -1 : data.dockOpen ? data.dockHeight : 57)
+  useMapViewport(map, mapNode, dockRef, countrySheetRef, Boolean(countrySelection))
   const importNode = useRef<HTMLInputElement>(null)
   const debounce = useRef<number | undefined>(undefined)
   const searchAbort = useRef<AbortController | null>(null)
@@ -399,7 +407,7 @@ export default function App() {
   }
   const comparisonCandidates=[...comparisonCountryMap.values()]
   const categoryPlaceCounts = Object.fromEntries(availableCategories.map(category => [category,data.places.filter(place => place.category === category).length])) as Record<string,number>
-  const configuredTableColumns = data.tableColumns?.length ? data.tableColumns : defaultTableColumns
+  const configuredTableColumns = Array.isArray(data.tableColumns) ? data.tableColumns.filter(column => column.key !== 'name' || column.custom) : defaultTableColumns
   const visibleTableColumns = configuredTableColumns.filter(column => column.visible)
   const measuredDistanceKm = measurePoints.slice(1).reduce((sum, point, index) => sum + distanceKm(measurePoints[index], point), 0)
   const formatMeasuredDistance = (km: number) => km < 1 ? `${Math.round(km * 1000).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US')} ${t('м','m')}` : `${km.toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: km < 100 ? 2 : 1 })} km`
@@ -467,14 +475,30 @@ export default function App() {
 
   const save = useCallback((patch: Partial<AtlasData>) => setData(old => {
     const next = { ...old, ...patch }
-    storage.setItem('world-atlas-v1', JSON.stringify(next))
     return next
   }), [])
   useEffect(()=>{
-    const resize=()=>{const ceiling=Math.max(220,Math.floor(window.innerHeight*.6));if(dataRef.current.dockHeight>ceiling)save({dockHeight:ceiling})}
+    const resize=()=>{const ceiling=Math.max(57,Math.floor(window.innerHeight));if(dataRef.current.dockHeight>ceiling)save({dockHeight:ceiling})}
     window.addEventListener('resize',resize)
     return()=>window.removeEventListener('resize',resize)
   },[save])
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const flush = () => {
+      clearTimeout(timer)
+      if(!apiReadyRef.current && storage.getItem('world-atlas-v1')===null && !dataRef.current.places.length)return
+      try { storage.setItem('world-atlas-v1', JSON.stringify(dataRef.current)) } catch {}
+    }
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(flush, 250) }
+    persistenceRef.current = schedule
+    schedule()
+    window.addEventListener('pagehide', flush)
+    window.addEventListener('world-atlas:flush', flush)
+    const hide = () => { if (document.hidden) flush() }
+    document.addEventListener('visibilitychange', hide)
+    return () => { flush(); window.removeEventListener('world-atlas:flush', flush); window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', hide) }
+  }, [storage])
+  useEffect(() => { persistenceRef.current() }, [data,apiReady])
   const selectRecord=useCallback((id:string)=>{setRecordPlaceId(id);try{storage.setItem('world-atlas-record-selection',id)}catch{}},[])
   const openCountryRecord=useCallback((place:Place)=>{selectRecord(place.id);save({dockTab:'Записи',dockOpen:true})},[save,selectRecord])
   const toggleFavorite = useCallback((placeId:string) => {
@@ -482,8 +506,7 @@ export default function App() {
     if(place&&!place.favorite){const code=countryFlagCode(place.country||place.name);if(code)window.dispatchEvent(new CustomEvent('world-atlas:compare-country',{detail:{code}}))}
     setData(old => {
       const next = { ...old, places:old.places.map(item => item.id === placeId ? { ...item, favorite:!item.favorite } : item) }
-      storage.setItem('world-atlas-v1', JSON.stringify(next))
-      return next
+        return next
     })
   }, [data.places])
   const highlightComparisonCountry=useCallback((code:string|null)=>{
@@ -538,8 +561,9 @@ export default function App() {
     }
   }
   const activateDockAction = (action: string) => {
-    if (dockMaximized && ['locate','measure','layers'].includes(action)) toggleDockMaximized()
-    if (action === 'import') importNode.current?.click()
+    if (dockMaximized && ['locate','measure','layers','draw'].includes(action)) toggleDockMaximized()
+    if (action === 'draw') { setDrawingActive(active=>!active); measureActiveRef.current=false; setMeasureActive(false); setMeasurePoints([]); mapSelectionModeRef.current=false; setMapSelectionMode(false); setMapSelectionBox(null) }
+    else if (action === 'import') importNode.current?.click()
     else if (action === 'export') exportAtlas()
     else if (action === 'pin') save({ pinned: !data.pinned })
     else if (action === 'expand') { setDockMaximized(false); dockRestore.current = null; save({ dockOpen:true, dockHeight: data.dockHeight > 340 ? 236 : Math.round(Math.min(window.innerHeight * .6, 450)) }) }
@@ -547,6 +571,7 @@ export default function App() {
     else if (action === 'favorites') save({ dockTab: 'Избранное', dockOpen: true })
     else if (action === 'compare') save({ dockTab: 'Сравнение', dockOpen: true })
     else if (action === 'measure') {
+      setDrawingActive(false)
       const next = !measureActiveRef.current
       measureActiveRef.current = next
       setMeasureActive(next)
@@ -554,13 +579,14 @@ export default function App() {
       if (next) { setMeasurePoints([]); setSelectedConflict(null); save({ selected: null }) }
     }
     else if (action === 'select') {
+      setDrawingActive(false)
       const next = !mapSelectionModeRef.current
       mapSelectionModeRef.current = next
       setMapSelectionMode(next)
       setMapSelectionBox(null)
       if (next) { measureActiveRef.current = false; setMeasureActive(false); setMeasurePoints([]) }
     }
-    else if (action === 'layers') setShowLayers(value => !value)
+    else if (action === 'layers') { setSettingsHelp(false); setSettingsOpen(true) }
     else if (action === 'locate') map?.fitBounds([[-168,-54],[180,76]],{padding:60,duration:1200})
     else if (action === 'fullscreen') toggleDockMaximized()
   }
@@ -611,7 +637,7 @@ export default function App() {
         ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
         : 'https://tiles.openfreemap.org/styles/liberty',
       center: mapView.current?.center || [33.6, -0.9], zoom: mapView.current?.zoom ?? 2.2, bearing: mapView.current?.bearing || 0, pitch: mapView.current?.pitch || 0,
-      attributionControl: false, renderWorldCopies: true, maxPitch: 70,
+      attributionControl: false, renderWorldCopies: data.worldWrap !== false, maxPitch: 70,
       minZoom: 0, clickTolerance: 5,
       fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheZoomLevels: 4,
     })
@@ -685,10 +711,10 @@ export default function App() {
           const selected = countrySelectionRef.current
           if (selected) instance.setFeatureState({source:'atlas-country-hover', id:selected.code}, {selected:true})
         }).catch(() => {})
-        instance.addSource('atlas-pins', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-        instance.addLayer({ id: 'atlas-pin-dots', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false], layout: { 'icon-image': ['get', 'markIcon'], 'icon-size': ['case', ['boolean', ['get', 'selected'], false], 1.1, 1], 'icon-anchor': 'bottom', 'icon-offset': [0,4], 'icon-allow-overlap': true, 'icon-ignore-placement': true } })
-        instance.addLayer({ id: 'atlas-pin-favorites', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], true], layout: { 'text-field': '★', 'text-size': ['case', ['boolean', ['get', 'selected'], false], 21, 18], 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': ['get', 'color'], 'text-halo-color': ['case', ['boolean', ['get', 'selected'], false], '#e9fff5', '#10151b'], 'text-halo-width': ['case', ['boolean', ['get', 'selected'], false], 2.5, 1.5] } })
-        instance.addLayer({ id: 'atlas-pin-labels', type: 'symbol', source: 'atlas-pins', layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-offset': [0, 1.55], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#f7f6ef', 'text-halo-color': '#10151b', 'text-halo-width': 1.5 } })
+        instance.addSource('atlas-pins', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: [] } })
+        instance.addLayer({ id: 'atlas-pin-dots', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false], layout: { 'icon-image': ['get', 'markIcon'], 'icon-size': 0.8, 'icon-anchor': 'bottom', 'icon-offset': [0,4], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] } })
+        instance.addLayer({ id: 'atlas-pin-selected', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false], layout: { 'icon-image': ['get', 'selectedMarkIcon'], 'icon-size': 0.88, 'icon-anchor': 'bottom', 'icon-offset': [0,4], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0] } })
+        instance.addLayer({ id: 'atlas-pin-favorites', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], true], layout: { 'text-field': '★', 'text-size': 18, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': ['get', 'color'], 'text-halo-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#e9fff5', '#10151b'], 'text-halo-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1.5] } })
         instance.addSource('atlas-measurement', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-measurement-line', type: 'line', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#67e3b5', 'line-width': 2.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 } })
         createMeasureFlagIcon(instance)
@@ -734,9 +760,14 @@ export default function App() {
         instance.addLayer({ id: 'atlas-current-lines', type: 'line', source: 'atlas-currents', paint: { 'line-color': ['match', ['get','kind'], 'warm', '#ec8b93', '#62b8ed'], 'line-width': 2, 'line-opacity': 0.8, 'line-dasharray': [2,1.5] }, layout: { visibility: layers.currents ? 'visible' : 'none', 'line-cap': 'round' } })
         instance.addLayer({ id: 'atlas-current-labels', type: 'symbol', source: 'atlas-currents', layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'name_ru'], 'text-size': 10, 'text-font': ['Noto Sans Regular'], visibility: layers.currents ? 'visible' : 'none' }, paint: { 'text-color': '#e4e8e7', 'text-halo-color': '#101820', 'text-halo-width': 1.5 } })
       } catch { /* style can be temporarily unavailable offline */ }
-      syncPins(instance, data.places, data.categoryColors, mapSelectionIds, data.language)
+      syncPins(instance, data.places, data.categoryColors)
     })
-    instance.on('mousemove', e => {
+    let hoverFrame=0
+    let latestHover: maplibregl.MapMouseEvent | null=null
+    const updateHover=()=>{
+      hoverFrame=0
+      const e=latestHover
+      if(!e)return
       const lon = normalizeLongitude(e.lngLat.lng), lat = e.lngLat.lat
       const hoverFeature = instance.getLayer('atlas-country-hit') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-country-hit'] })[0] : undefined
       const nextCountryCode = String(hoverFeature?.properties?.iso_a2 || '') || null
@@ -748,12 +779,18 @@ export default function App() {
       instance.getCanvas().style.cursor = mapDragActive.current ? 'grabbing' : mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : nextCountryCode ? 'pointer' : 'grab'
       if (performance.now() - lastCoordsUpdate.current > 200) {
         lastCoordsUpdate.current = performance.now()
-        setCoords({ lon, lat })
+        coords.current = { lon, lat }
+        if(coordsLabel.current)coordsLabel.current.textContent=`${lat.toFixed(4)}°, ${lon.toFixed(4)}°`
       }
+    }
+    instance.on('mousemove', e => {
+      latestHover=e
+      if(!hoverFrame)hoverFrame=requestAnimationFrame(updateHover)
     })
     instance.on('dragstart', () => { cancelClick(); mapDragActive.current = true; instance.getCanvas().style.cursor = 'grabbing' })
     instance.on('dragend', () => { mapDragActive.current = false; instance.getCanvas().style.cursor = mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : hoveredCountryCode.current ? 'pointer' : 'grab' })
     instance.on('mouseout', () => {
+      cancelAnimationFrame(hoverFrame);hoverFrame=0;latestHover=null
       if (hoveredCountryCode.current) instance.setFeatureState({ source: 'atlas-country-hover', id: hoveredCountryCode.current }, { hover: false })
       hoveredCountryCode.current = null
       if (!mapDragActive.current) instance.getCanvas().style.cursor = mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : 'grab'
@@ -779,7 +816,7 @@ export default function App() {
       }
       const conflict = instance.getLayer('atlas-conflict-points') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-points'] })[0] : undefined
       if (conflict?.properties) { setSelectedConflict(conflict.properties); return }
-      const found = instance.queryRenderedFeatures(e.point, { layers: ['atlas-pin-dots','atlas-pin-favorites'] })[0]
+      const found = instance.queryRenderedFeatures(e.point, { layers: ['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] })[0]
       if (found?.properties?.id) {
         const place = dataRef.current.places.find(item => item.id === String(found.properties.id))
         const code = place && !placeNameLabel(place) ? countryCodeFromName(place.country) : ''
@@ -804,7 +841,7 @@ export default function App() {
     })
     setMap(instance)
     setMapReady(false)
-    return () => { cancelClick(); if (instance.loaded()) rememberCamera(); if (activeMapRef.current === instance) activeMapRef.current = null; instance.remove(); setMap(null); setMapReady(false) }
+    return () => { cancelClick(); cancelAnimationFrame(hoverFrame); if (instance.loaded()) rememberCamera(); if (activeMapRef.current === instance) activeMapRef.current = null; instance.remove(); setMap(null); setMapReady(false) }
     // map is recreated only when base style changes
   }, [data.theme])
 
@@ -817,8 +854,32 @@ export default function App() {
   }, [map, mapReady, data.language])
   useEffect(() => { if (map && mapReady && map.getLayer('atlas-current-labels')) map.setLayoutProperty('atlas-current-labels', 'text-field', ['get', 'name_' + data.language]) }, [map, mapReady, data.language])
 
-  useEffect(() => { if (map && mapReady) { try { map.setProjection({ type: data.projection as any }); map.resize() } catch {} } }, [map, mapReady, data.projection])
-  useEffect(() => { if (map && mapReady && map.getSource('atlas-pins')) syncPins(map, data.places, data.categoryColors, mapSelectionIds, data.language) }, [map, mapReady, data.places, data.categoryColors, mapSelectionIds, data.language])
+  useEffect(() => {
+    if (!map || !mapReady) return
+    try {
+      map.setProjection({ type: data.projection as any })
+      map.resize()
+    } catch (error) { console.error('[World Atlas projection]', error) }
+  }, [map, mapReady, data.projection])
+  useEffect(() => {
+    if (!map || !mapReady) return
+    // MapLibre constrains Mercator to one world when copies are disabled.
+    // Explicit ±180° bounds collapse to zero width in its wrapped coordinates.
+    const repeatWorld = data.projection !== 'mercator' || data.worldWrap !== false
+    map.setRenderWorldCopies(repeatWorld)
+    if (!repeatWorld) {
+      const center = map.getCenter()
+      map.jumpTo({ center: [normalizeLongitude(center.lng), center.lat] })
+    }
+  }, [map, mapReady, data.projection, data.worldWrap])
+
+  useEffect(() => { if (map && mapReady && map.getSource('atlas-pins')) syncPins(map, data.places, data.categoryColors) }, [map, mapReady, data.places, data.categoryColors])
+  useEffect(() => {
+    if(!map || !mapReady || !map.getSource('atlas-pins'))return
+    for(const id of previousMapSelection.current)map.removeFeatureState({source:'atlas-pins',id}, 'selected')
+    for(const id of mapSelectionIds)map.setFeatureState({source:'atlas-pins',id},{selected:true})
+    previousMapSelection.current=mapSelectionIds
+  }, [map,mapReady,mapSelectionIds,data.places])
   useEffect(() => {
     if (!map || !mapReady || !map.getSource('atlas-measurement')) return
     const features: any[] = measurePoints.length > 1 ? [{
@@ -866,7 +927,7 @@ export default function App() {
   }, [measureActive])
   useEffect(() => {
     if (!map || !mapReady) return
-    for (const id of ['atlas-pin-dots','atlas-pin-favorites','atlas-pin-labels']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.markers ? 'visible' : 'none')
+    for (const id of ['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.markers ? 'visible' : 'none')
     if (map.getLayer('atlas-graticule-lines')) map.setLayoutProperty('atlas-graticule-lines', 'visibility', layers.grid ? 'visible' : 'none')
   }, [map, mapReady, layers.markers, layers.grid])
   useEffect(() => {
@@ -889,7 +950,6 @@ export default function App() {
       }
     }
   }, [map, mapReady, layers, data.theme])
-  useEffect(() => { map?.resize() }, [map, data.dockHeight, data.dockOpen])
   useEffect(() => {
     const sequence = ++searchSequence.current
     window.clearTimeout(debounce.current)
@@ -903,7 +963,7 @@ export default function App() {
     void findLocalCountrySuggestions(text, data.language).then(found => { if (sequence === searchSequence.current && !controller.signal.aborted) setResults(found) }).catch(() => {})
     debounce.current = window.setTimeout(async () => {
       try {
-        const found = await findPlaceSuggestions(text, data.language, coords, controller.signal, partial => { if (sequence === searchSequence.current && partial.length) setResults(partial) })
+        const found = await findPlaceSuggestions(text, data.language, coords.current, controller.signal, partial => { if (sequence === searchSequence.current && partial.length) setResults(partial) })
         if (sequence === searchSequence.current) { setResults(found); setActiveResult(-1); setSearchError(false) }
       } catch { if (sequence === searchSequence.current && !controller.signal.aborted) setSearchError(true) }
       finally { if (sequence === searchSequence.current) setSearching(false) }
@@ -915,7 +975,7 @@ export default function App() {
       if (e.key === 'Escape' && dockMaximized && !e.defaultPrevented && !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable="true"],[role="dialog"]') && !document.querySelector('[role="dialog"],.modal-backdrop')) {
         e.preventDefault(); toggleDockMaximized(); return
       }
-      if (e.key === 'Escape') { setResults([]); setShowLayers(false); if (!['INPUT','TEXTAREA','SELECT'].includes((e.target as HTMLElement).tagName)) setCountrySelection(null) }
+      if (e.key === 'Escape') { setResults([]); setSettingsOpen(false); setSettingsHelp(false); if (!['INPUT','TEXTAREA','SELECT'].includes((e.target as HTMLElement).tagName)) setCountrySelection(null) }
       if (e.key.toLowerCase() === 'b' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable="true"]')) { setDockMaximized(false); dockRestore.current = null; save({ dockOpen: !dockExpanded }) }
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
@@ -1071,12 +1131,12 @@ export default function App() {
     const x = event.clientX - bounds.left, y = event.clientY - bounds.top
     const left = Math.min(start.x,x), right = Math.max(start.x,x), top = Math.min(start.y,y), bottom = Math.max(start.y,y)
     if (right-left > 5 || bottom-top > 5) {
-      const features = map.getLayer('atlas-pin-dots') ? map.queryRenderedFeatures([[left,top],[right,bottom]], { layers:['atlas-pin-dots','atlas-pin-favorites'] }) : []
+      const features = map.getLayer('atlas-pin-dots') ? map.queryRenderedFeatures([[left,top],[right,bottom]], { layers:['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] }) : []
       const found = [...new Set(features.map(feature => String(feature.properties?.id || '')).filter(Boolean))]
       setMapSelectionIds(ids => [...new Set([...(start.shift ? ids : []), ...found])])
       if (found.length) save({ selected:null })
     } else {
-      const point = map.getLayer('atlas-pin-dots') ? map.queryRenderedFeatures([x,y], { layers:['atlas-pin-dots','atlas-pin-favorites'] })[0] : undefined
+      const point = map.getLayer('atlas-pin-dots') ? map.queryRenderedFeatures([x,y], { layers:['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] })[0] : undefined
       const id = String(point?.properties?.id || '')
       setMapSelectionIds(ids => id ? start.shift ? [...new Set([...ids,id])] : [id] : start.shift ? ids : [])
       if (!id && !start.shift) save({ selected:null })
@@ -1105,10 +1165,12 @@ export default function App() {
     if (!visible && visibleTableColumns.length <= 1) { setNotice(t('Оставьте видимым хотя бы один столбец','Keep at least one column visible')); return }
     save({ tableColumns: configuredTableColumns.map(column => column.key === key ? { ...column, visible } : column) })
   }
-  function deleteCustomTableColumn(key: string) {
+  function deleteTableColumn(key: string) {
     const column = configuredTableColumns.find(item => item.key === key)
-    if (!column?.custom) return
-    save({ tableColumns: configuredTableColumns.filter(item => item.key !== key), places: data.places.map(place => { const customFields = { ...place.customFields }; delete customFields[key]; return { ...place, customFields } }) })
+    if (!column) return
+    const tableColumns = configuredTableColumns.filter(item => item.key !== key)
+    if (!column.custom) { save({ tableColumns }); return }
+    save({ tableColumns, places: data.places.map(place => { const customFields = { ...place.customFields }; delete customFields[key]; return { ...place, customFields } }) })
   }
   function reorderTableColumn(targetKey: string) {
     if (!draggedTableColumn || draggedTableColumn === targetKey) return
@@ -1151,12 +1213,10 @@ export default function App() {
   }
   async function exportAtlas() {
     try {
-    const content = data.dockTab === 'Таблица'
-      ? ['Название,Страна,Категория,Оценка,Широта,Долгота,Заметка', ...data.places.map(p => [p.name,p.country,p.category,p.score,p.lat,p.lon,p.note].map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(','))].join('\r\n')
-      : JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), places: data.places, recordings:await exportNoteAudio(data.places) }, null, 2)
-    const file = new Blob([content], { type: data.dockTab === 'Таблица' ? 'text/csv;charset=utf-8' : 'application/json' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = data.dockTab === 'Таблица' ? 'world-atlas.csv' : 'world-atlas.json'; a.click(); URL.revokeObjectURL(a.href)
-    setNotice(data.dockTab === 'Таблица' ? 'Таблица экспортирована в CSV' : 'Резервная копия атласа скачана')
+    const content = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), places: data.places, recordings:await exportNoteAudio(data.places), drawings:readWorkspaceJson(storage,'world-atlas-map-drawings',[]), notePins:readWorkspaceJson(storage,'world-atlas-note-pins',[]) }, null, 2)
+    const file = new Blob([content], { type: 'application/json' })
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'world-atlas-countries.json'; a.click(); URL.revokeObjectURL(a.href)
+    setNotice(t('Копия данных стран скачана','Country data backup downloaded'))
     } catch { setNotice(t('Не удалось сохранить полную копию: проверьте доступность голосовых записей.','Could not save a complete backup: check that voice recordings are available.')) }
   }
   async function importAtlas(file?: File) {
@@ -1165,10 +1225,41 @@ export default function App() {
       const parsed = JSON.parse(await file.text())
       const places = Array.isArray(parsed) ? parsed : parsed.places
       if (!Array.isArray(places) || places.some(p => (!p.name && !p.country) || !Number.isFinite(Number(p.lon)) || !Number.isFinite(Number(p.lat)))) throw new Error('invalid')
+      if (parsed.drawings!==undefined&&!parseMapDrawings(parsed.drawings)) throw new Error('invalid drawings')
+      if (parsed.notePins!==undefined&&(!Array.isArray(parsed.notePins)||parsed.notePins.some((id:unknown)=>typeof id!=='string'))) throw new Error('invalid pins')
+      if (!window.confirm(t('Заменить текущие данные стран данными из файла?','Replace the current country data with the contents of this file?'))) return
       const normalizedPlaces = places.map((place: Place) => inlineLegacyNoteTitle({ ...place, category: normalizeCategoryName(place.category) }))
       await importNoteAudio(parsed.recordings,normalizedPlaces)
+      if(parsed.drawings!==undefined)storage.setItem('world-atlas-map-drawings',JSON.stringify(parsed.drawings))
+      if(parsed.notePins!==undefined)storage.setItem('world-atlas-note-pins',JSON.stringify(parsed.notePins))
+      if(parsed.drawings!==undefined||parsed.notePins!==undefined)setDrawingVersion(version=>version+1)
       save({ places: normalizedPlaces, selected: null }); setNotice(`Импортировано мест: ${places.length}`)
     } catch { setNotice('Не удалось прочитать JSON атласа') }
+  }
+  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
+  const extraSettingKeys = ['world-atlas-map-layers','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-dock-maximized']
+  function exportSettings() {
+    const settings=Object.fromEntries(settingFields.filter(key=>data[key]!==undefined).map(key=>[key,data[key]]))
+    const extras=Object.fromEntries(extraSettingKeys.map(key=>[key,storage.getItem(key)]).filter(([,value])=>value!==null))
+    const url=URL.createObjectURL(new Blob([JSON.stringify({type:'world-atlas-settings',version:1,settings,extras},null,2)],{type:'application/json'}))
+    const a=document.createElement('a');a.href=url;a.download='world-atlas-settings.json';a.click();URL.revokeObjectURL(url)
+    setNotice(t('Копия настроек скачана','Settings backup downloaded'))
+  }
+  async function importSettings(file?:File) {
+    if(!file)return
+    try {
+      const parsed=JSON.parse(await file.text())
+      if(parsed?.type!=='world-atlas-settings'||parsed.version!==1||!parsed.settings||typeof parsed.settings!=='object'||Array.isArray(parsed.settings)||!parsed.extras||typeof parsed.extras!=='object'||Array.isArray(parsed.extras))throw Error('invalid')
+      const patch:Record<string,unknown>={}
+      for(const key of settingFields)if(key in parsed.settings){const value=parsed.settings[key],defaultValue=dataRef.current[key];if(value===null||typeof value!==typeof defaultValue&&defaultValue!==undefined)throw Error('invalid');if(['categories','lockedCategories','deletedCategories','tableColumns','dockOrder','dockActionOrder'].includes(key)&&!Array.isArray(value))throw Error('invalid');patch[key]=value}
+      if(patch.language!==undefined&&!['ru','en'].includes(String(patch.language)))throw Error('invalid')
+      for(const [key,value] of Object.entries(parsed.extras))if(extraSettingKeys.includes(key)&&typeof value!=='string')throw Error('invalid')
+      if(!window.confirm(t('Применить настройки из файла? Данные стран сохранятся.','Apply the settings from this file? Country data will be preserved.')))return
+      const next={...dataRef.current,...patch} as AtlasData
+      dataRef.current=next;storage.setItem('world-atlas-v1',JSON.stringify(next))
+      for(const [key,value] of Object.entries(parsed.extras))if(extraSettingKeys.includes(key))storage.setItem(key,value as string)
+      window.location.reload()
+    } catch {setNotice(t('Не удалось прочитать файл настроек','Could not read the settings file'))}
   }
   const filteredPlaces = useMemo(() => data.places.filter(p => p.category === data.category), [data.places, data.category])
   const renderPlaceCard = (place: Place) => <aside className="place-card" key={place.id} style={{maxHeight:`calc(100vh - ${data.dockOpen?data.dockHeight:57}px - 36px)`}}>
@@ -1185,24 +1276,42 @@ export default function App() {
   </aside>
 
   const fullscreenLabel = dockMaximized ? t('Вернуть прежний размер панели','Restore previous panel size') : t('Развернуть панель на весь экран','Expand panel to full screen')
-  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${dockMaximized ? ' dock-maximized' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} style={{'--dock-height':dockMaximized?'100dvh':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
+  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${dockMaximized ? ' dock-maximized' : ''}${!dockMaximized && data.dockOpen && data.dockHeight >= window.innerHeight - 75 ? ' dock-overlap' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} style={{'--dock-height':dockMaximized?'100dvh':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
     <div className={`map${mapSelectionMode ? ' map-select-mode' : ''}`} ref={mapNode} onPointerDown={beginMapSelection} onPointerMove={moveMapSelection} onPointerUp={endMapSelection} onPointerCancel={endMapSelection} />
+    <MapDrawing key={drawingVersion} map={map} storage={storage} language={data.language} active={drawingActive} onClose={()=>setDrawingActive(false)} bottom={data.dockOpen?data.dockHeight+20:75}/>
     {mapSelectionBox && <div className="map-selection-box" style={{ left:mapSelectionBox.left, top:mapSelectionBox.top, width:mapSelectionBox.width, height:mapSelectionBox.height }}/>}
     <div className="map-vignette" />
     {mapError && <div className="map-problem"><b>Не загрузилась подложка карты</b><span>{mapError}</span></div>}
     <header className="topbar map-topbar">
       <MapSearch query={query} onQueryChange={setQuery} results={results} searching={searching} failed={searchError} activeResult={activeResult} onActiveResult={setActiveResult} onChoose={chooseResult} language={data.language}/>
-      <div className="header-actions"><ProjectionToggle projection={data.projection} onChange={projection=>save({projection})} language={data.language}/><button className="lang-toggle" onClick={() => save({ language: data.language === 'ru' ? 'en' : 'ru' })} title="Русский / English">{data.language === 'ru' ? 'RU' : 'EN'}</button><button className="icon-btn" title={t('Помощь','Help')}><CircleHelp size={18}/></button></div>
+      <div className="header-actions"><ProjectionToggle projection={data.projection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(open=>!open)}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19M12 12l-3.4-5.9M12 12l6.8.1M12 12l-3.4 5.9"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></button></div>
+      {settingsOpen && <section className="app-settings" aria-label={t('Настройки','Settings')}>
+        <div className="app-settings-head"><b>{settingsHelp?t('Справка','Help'):t('Настройки','Settings')}</b><button type="button" aria-label={t('Закрыть','Close')} onClick={()=>{setSettingsOpen(false);setSettingsHelp(false)}}><X size={17}/></button></div>
+        {settingsHelp ? <div className="app-settings-help">
+          <p>{t('Ваш атлас помогает сохранять страны, оценивать их и сравнивать данные с личным опытом.','Your atlas helps you save countries, rate them, and compare data with your experience.')}</p>
+          {[[t('Обзор','Overview'),t('Связи между сохранёнными странами по категориям.','Connections between saved countries by category.')],[t('Сравнение','Compare'),t('Показатели стран и ваши оценки.','Country indicators and your ratings.')],[t('Отметки','Tags'),t('Управление категориями и отметками стран.','Manage categories and country marks.')],[t('Таблица','Table'),t('Список стран с фильтрами и настраиваемыми столбцами.','A country list with filters and configurable columns.')],[t('Графики','Charts'),t('Визуализация оценок сохранённых стран.','Visualize ratings of saved countries.')],[t('Избранное','Favorites'),t('Страны, добавленные в избранное.','Countries marked as favorites.')],[t('Записи','Notes'),t('Ваши заметки о странах.','Your country notes.')],[t('Рабочие пространства','Workspaces'),t('Отдельные наборы стран и настроек.','Separate collections of countries and settings.')]].map(([title,description])=><p key={title}><strong>{title}</strong><br/>{description}</p>)}
+          <button type="button" className="app-settings-back" onClick={()=>setSettingsHelp(false)}>{t('Назад к настройкам','Back to settings')}</button>
+        </div> : <div className="app-settings-body">
+          <label><span>{t('Язык','Language')}</span><select value={data.language} onChange={event=>save({language:event.target.value as 'ru'|'en'})}><option value="ru">Русский</option><option value="en">English</option></select></label>
+          <label><span>{t('Оформление','Appearance')}</span><select value={data.dark?'dark':'light'} onChange={event=>save({dark:event.target.value==='dark'})}><option value="dark">{t('Тёмное','Dark')}</option><option value="light">{t('Светлое','Light')}</option></select></label>
+          <label className="app-settings-wrap"><span>{t('Повторять карту за 180°','Repeat map beyond 180°')}</span><input type="checkbox" checked={data.worldWrap !== false} onChange={event=>save({worldWrap:event.target.checked})}/></label>
+          <details className="app-settings-layers"><summary>{t('Тема карты и слои','Map style and layers')}</summary><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{[['Политическая','Political'],['Физическая','Physical'],['Регионы','Regions'],['Категории','Categories'],['Тёмная','Dark']].map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}</details>
+          <details className="app-settings-transfer"><summary>{t('Настройки: резервная копия','Settings backup')}</summary><div><button type="button" onClick={exportSettings}>{t('Скачать','Download')}</button><button type="button" onClick={()=>settingsImportNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
+          <details className="app-settings-transfer"><summary>{t('Данные стран: резервная копия','Country data backup')}</summary><div><button type="button" onClick={()=>void exportAtlas()}>{t('Скачать','Download')}</button><button type="button" onClick={()=>importNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
+          <input ref={settingsImportNode} type="file" accept="application/json,.json" hidden onChange={e=>{void importSettings(e.target.files?.[0]);e.currentTarget.value=''}}/>
+          <button type="button" onClick={()=>setSettingsHelp(true)}><CircleHelp size={16}/>{t('О приложении и разделах','About and sections')}</button>
+        </div>}
+      </section>}
     </header>
 
     {showMapCredits && <section className="map-credits-panel"><button className="map-credits-close" aria-label="Close" onClick={() => setShowMapCredits(false)}><X size={15}/></button><b>Map credits</b><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">&copy; OpenMapTiles</a><a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></section>}
 
 
 
-    {showLayers && <div className="layers-pop" style={{ right:22, bottom:data.dockOpen ? data.dockHeight+14 : 58, top:"auto", left:"auto" }}><div className="pop-title"><b>{t('Карта и слои','Map and layers')}</b><button onClick={() => setShowLayers(false)}><X size={15}/></button></div><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{[['Политическая','Political'],['Физическая','Physical'],['Регионы','Regions'],['Категории','Categories'],['Тёмная','Dark']].map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setShowLayers(false); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}<div className="layer-note">{t('Настройки карты сохраняются автоматически','Map settings are saved automatically')}</div></div>}
 
 
-    <div className="map-footer"><span><Crosshair size={13}/> {coords.lat.toFixed(4)}°, {coords.lon.toFixed(4)}°</span></div>
+
+    <div className="map-footer"><span><Crosshair size={13}/> <span ref={coordsLabel}>{coords.current.lat.toFixed(4)}°, {coords.current.lon.toFixed(4)}°</span></span></div>
     {(measureActive || measurePoints.length > 0) && <section className="measure-panel" style={{ bottom:data.dockOpen ? data.dockHeight + 48 : 62 }}><div className="measure-panel-title"><span><Ruler size={14}/><b>{t('Измерение расстояния','Distance measurement')}</b></span><button type="button" aria-label={t('Закрыть измерение','Close measurement')} onClick={()=>{measureActiveRef.current=false;setMeasureActive(false);setMeasurePoints([])}}><X size={14}/></button></div><strong>{measurePoints.length > 1 ? formatMeasuredDistance(measuredDistanceKm) : t('Поставьте первую точку на карте','Click the map to place a point')}</strong><small>{measurePoints.length < 2 ? t('Затем добавьте следующую точку','Add another point to measure') : `${measurePoints.length} ${t('точек · расстояние по поверхности Земли','points · distance along Earth’s surface')}`}</small><div className="measure-panel-actions"><button type="button" onClick={()=>setMeasurePoints([])} disabled={!measurePoints.length}>{t('Очистить','Clear')}</button>{measureActive ? <button type="button" onClick={()=>{measureActiveRef.current=false;setMeasureActive(false)}}>{t('Готово','Done')}</button> : <button type="button" onClick={()=>{measureActiveRef.current=true;setMeasureActive(true)}}>{t('Продолжить','Continue')}</button>}</div></section>}
     {(mapSelectionMode || mapSelectionIds.length > 0) && <section className="map-selection-hud" style={{ bottom:data.dockOpen ? data.dockHeight + 48 : 62 }}><div><LassoSelect size={14}/><b>{mapSelectionIds.length ? `${mapSelectionIds.length} ${t('мест выбрано','places selected')}` : t('Выделение мест','Place selection')}</b></div><small>{mapSelectionMode ? t('Обведите метки на карте или шары в обзоре · Delete удаляет выбранные','Drag around map markers or Overview nodes · Delete removes selected') : t('Выбранные места на карте и в обзоре','Selected places on the map and in Overview')}</small><div className="map-selection-actions">{mapSelectionIds.length > 0 && <><button type="button" onClick={()=>setMapSelectionIds([])}>{t('Снять выделение','Clear selection')}</button><button type="button" className="map-selection-delete" onClick={deleteMapSelection}>{t('Удалить','Delete')} · {mapSelectionIds.length}</button></>}{mapSelectionMode && <button type="button" onClick={()=>{mapSelectionModeRef.current=false;setMapSelectionMode(false);setMapSelectionBox(null)}}>{t('Готово','Done')}</button>}</div></section>}
 
@@ -1211,7 +1320,37 @@ export default function App() {
     {!countrySelection&&openPlaceCardIds.length>0&&<div className="place-cards-rail" ref={placeCardsRailRef} role="region" aria-label={t('Открытые заметки о местах','Open place notes')} style={{bottom:data.dockOpen?data.dockHeight+10:70,maxHeight:`calc(100vh - ${data.dockOpen?data.dockHeight:57}px - 26px)`}}>{openPlaceCardIds.map(id=>{const place=data.places.find(item=>item.id===id);return place?renderPlaceCard(place):null})}</div>}
 
     <div className="dock" id="atlas-dock" ref={dockRef} style={{ height: dockMaximized ? 'auto' : data.dockOpen ? data.dockHeight : 57 }}>
-      <div className="dock-grip" onPointerDown={e => { if (!data.dockOpen || dockMaximized) return; e.currentTarget.setPointerCapture(e.pointerId); const y = e.clientY; const h = data.dockHeight; const move = (ev: PointerEvent) => save({ dockHeight: Math.max(220, Math.min(window.innerHeight * .6, h + y - ev.clientY)) }); const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up) }}><span/></div>
+      <div className="dock-grip" role="separator" aria-label={t('Изменить высоту панели','Resize panel')} aria-orientation="horizontal" onPointerDown={e => {
+        if (e.button !== 0) return
+        e.preventDefault()
+        const pointerId = e.pointerId, startY = e.clientY
+        const startHeight = dockMaximized ? window.innerHeight : data.dockOpen ? data.dockHeight : 57
+        let moved = false, frame = 0, latestHeight = startHeight
+        const grip = e.currentTarget
+        const dock = grip.parentElement
+        if (dock) dock.style.transition = 'none'
+        grip.setPointerCapture(pointerId)
+        const move = (ev: PointerEvent) => {
+          if (ev.pointerId !== pointerId) return
+          const height = startHeight + startY - ev.clientY
+          if (Math.abs(ev.clientY - startY) < 3 && !moved) return
+          moved = true
+          latestHeight = Math.max(57, Math.min(window.innerHeight, Math.round(height)))
+          if (!frame) frame = requestAnimationFrame(() => {
+            frame = 0
+            setDockMaximized(false); dockRestore.current = null
+            setData(old => ({...old, dockOpen:true, dockHeight:latestHeight}))
+          })
+        }
+        const finish = (ev: PointerEvent) => {
+          if (ev.pointerId !== pointerId) return
+          if (frame) cancelAnimationFrame(frame)
+          if (moved) { setDockMaximized(false); dockRestore.current = null; save({dockOpen:true,dockHeight:latestHeight}) }
+          if (dock) dock.style.transition = ''
+          window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', finish); window.removeEventListener('pointercancel', finish)
+        }
+        window.addEventListener('pointermove', move); window.addEventListener('pointerup', finish); window.addEventListener('pointercancel', finish)
+      }}><span/></div>
       <input ref={importNode} type="file" accept="application/json,.json" hidden onChange={e => { void importAtlas(e.target.files?.[0]); e.currentTarget.value = '' }}/>
       <div className="dock-head">
         <div className="dock-heading"><span className="dock-icon"><AtlasIcon size={40}/></span><div><b>Ваш атлас</b><small>{visitedCount ? t(`${visitedCount} мест сохранено`,`${visitedCount} places saved`) : t('Ваши места и идеи','Your places and ideas')}</small></div></div>
@@ -1219,14 +1358,14 @@ export default function App() {
           {data.dockOrder.map(key=><button key={key} type="button" draggable onDragStart={event=>{setDraggedDockTab(key);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',key)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockTab(event.dataTransfer.getData('text/plain')||draggedDockTab||'',key);setDraggedDockTab(null)}} onDragEnd={()=>setDraggedDockTab(null)} onClick={()=>save({dockTab:key,dockOpen:true})} className={data.dockTab===key?'active':''} data-dragging={draggedDockTab===key||undefined} title={tabLabel(key)}>{key==='Обзор'?<OverviewIcon size={16}/>:key==='Избранное'?<FavoriteIcon size={16}/>:key==='Записи'?<NoteIcon size={14}/>:key==='Легенда'?<MarkIcon size={16}/>:key==='Таблица'?<TableIcon size={16}/>:key==='Сравнение'?<CompareIcon size={16}/>:key==='\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430'?<WorkspaceIcon size={18}/>:<ChartsIcon size={14}/>}<span>{tabLabel(key)}</span></button>)}
         </nav>
         <div className="dock-actions" aria-label={t('Инструменты атласа','Atlas tools')}>
-          {orderedDockActions.filter(action=>!['pin','favorites','compare'].includes(action)).map(action=><button key={action} type="button" draggable onDragStart={event=>{setDraggedDockAction(action);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',action)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockAction(event.dataTransfer.getData('text/plain')||draggedDockAction||'',action);setDraggedDockAction(null);skipDockActionClick.current=true;window.setTimeout(()=>{skipDockActionClick.current=false},250)}} onDragEnd={()=>setDraggedDockAction(null)} onClick={event=>{if(skipDockActionClick.current){event.preventDefault();skipDockActionClick.current=false;return}activateDockAction(action)}} title={action==='select'?t('Выделение мест','Select places'):action==='measure'?t('Измерить расстояние','Measure distance'):action==='import'?t('Импортировать данные','Import data'):action==='export'?(data.dockTab==='Таблица'?t('Экспортировать таблицу в CSV','Export table to CSV'):t('Скачать резервную копию','Download backup')):action==='pin'?(data.pinned?t('Открепить панель','Unpin panel'):t('Закрепить панель','Pin panel')):action==='expand'?t('Изменить размер панели','Resize panel'):action==='collapse'?(dockExpanded?t('Свернуть панель','Collapse panel'):t('Развернуть панель','Expand panel')):action==='favorites'?t('Открыть избранное','Open favorites'):action==='compare'?t('Открыть сравнение','Open comparison'):action==='layers'?t('Настройки слоёв','Layer settings'):action==='locate'?t('Показать весь мир','Show the whole world'):fullscreenLabel} className={[action==='select'&&mapSelectionMode?'selected':'',action==='measure'&&measureActive?'selected':'',action==='fullscreen'&&dockMaximized?'selected':'',action==='pin'&&data.pinned?'selected':'',action==='favorites'&&data.dockTab==='Избранное'?'selected':'',action==='compare'&&data.dockTab==='Сравнение'?'selected':''].filter(Boolean).join(' ')} data-dock-action={action} aria-controls={action==='fullscreen'?'atlas-dock':undefined} aria-pressed={action==='fullscreen'?dockMaximized:undefined} aria-label={action==='fullscreen'?fullscreenLabel:undefined} data-dragging={draggedDockAction===action||undefined}>
-            {action==='import'?<Upload size={15}/>:action==='export'?<Download size={15}/>:action==='pin'?<Pin size={15}/>:action==='expand'?<Maximize2 size={15}/>:action==='collapse'?(dockExpanded?<ChevronDown size={17}/>:<ChevronUp size={17}/>):action==='favorites'?<Star size={15}/>:action==='compare'?<ArrowDownUp size={15}/>:action==='select'?<LassoSelect size={15}/>:action==='measure'?<Ruler size={15}/>:action==='layers'?<Layers2 size={15}/>:action==='locate'?<LocateFixed size={15}/>:dockMaximized?<Shrink size={15}/>:<Expand size={15}/>}
+          {orderedDockActions.filter(action=>!['pin','favorites','compare','layers','import','export'].includes(action)).map(action=><button key={action} type="button" draggable onDragStart={event=>{setDraggedDockAction(action);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',action)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockAction(event.dataTransfer.getData('text/plain')||draggedDockAction||'',action);setDraggedDockAction(null);skipDockActionClick.current=true;window.setTimeout(()=>{skipDockActionClick.current=false},250)}} onDragEnd={()=>setDraggedDockAction(null)} onClick={event=>{if(skipDockActionClick.current){event.preventDefault();skipDockActionClick.current=false;return}activateDockAction(action)}} title={action==='draw'?t('Рисовать на карте','Draw on map'):action==='select'?t('Выделение мест','Select places'):action==='measure'?t('Измерить расстояние','Measure distance'):action==='import'?t('Импортировать данные','Import data'):action==='export'?(data.dockTab==='Таблица'?t('Экспортировать таблицу в CSV','Export table to CSV'):t('Скачать резервную копию','Download backup')):action==='pin'?(data.pinned?t('Открепить панель','Unpin panel'):t('Закрепить панель','Pin panel')):action==='expand'?t('Изменить размер панели','Resize panel'):action==='collapse'?(dockExpanded?t('Свернуть панель','Collapse panel'):t('Развернуть панель','Expand panel')):action==='favorites'?t('Открыть избранное','Open favorites'):action==='compare'?t('Открыть сравнение','Open comparison'):action==='layers'?t('Настройки слоёв','Layer settings'):action==='locate'?t('Показать весь мир','Show the whole world'):fullscreenLabel} className={[action==='draw'&&drawingActive?'selected':'',action==='select'&&mapSelectionMode?'selected':'',action==='measure'&&measureActive?'selected':'',action==='fullscreen'&&dockMaximized?'selected':'',action==='pin'&&data.pinned?'selected':'',action==='favorites'&&data.dockTab==='Избранное'?'selected':'',action==='compare'&&data.dockTab==='Сравнение'?'selected':''].filter(Boolean).join(' ')} data-dock-action={action} aria-controls={action==='fullscreen'?'atlas-dock':undefined} aria-pressed={action==='fullscreen'?dockMaximized:undefined} aria-label={action==='fullscreen'?fullscreenLabel:undefined} data-dragging={draggedDockAction===action||undefined}>
+            {action==='draw'?<Pencil size={15}/>:action==='import'?<Upload size={15}/>:action==='export'?<Download size={15}/>:action==='pin'?<Pin size={15}/>:action==='expand'?<Maximize2 size={15}/>:action==='collapse'?(dockExpanded?<ChevronDown size={17}/>:<ChevronUp size={17}/>):action==='favorites'?<Star size={15}/>:action==='compare'?<ArrowDownUp size={15}/>:action==='select'?<LassoSelect size={15}/>:action==='measure'?<Ruler size={15}/>:action==='layers'?<Layers2 size={15}/>:action==='locate'?<LocateFixed size={15}/>:dockMaximized?<Shrink size={15}/>:<Expand size={15}/>}
           </button>)}
         </div>
       </div>
       <div className="dock-body" aria-hidden={!dockExpanded} style={dockExpanded ? undefined : { height:0, minHeight:0, overflow:'hidden', pointerEvents:'none' }}>{data.dockTab === 'Обзор' ? <>
-        <CountryConstellation places={overviewPlaces} categories={availableCategories} categoryCounts={categoryPlaceCounts} categoryColors={data.categoryColors} layoutPositions={overviewLayoutRef.current} language={data.language} visitedCount={overviewCount} favoriteCount={selectedCount} avgScore={avgScore} selectionMode={mapSelectionMode} selectedIds={mapSelectionIds} onSelectionChange={setMapSelectionIds} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}} onToggleFavorite={toggleFavorite} onOpenNote={openCountryRecord}/>
-      </> : data.dockTab === 'Записи' ? <RecordsPanel places={overviewPlaces} selectedId={recordPlaceId} language={data.language} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={selectRecord} lightMode={!data.dark} isFullscreen={dockMaximized} onToggleFullscreen={toggleDockMaximized} onChange={(id,note,noteHtml)=>updatePlace(id,{note,noteHtml})} onDelete={id=>updatePlace(id,{note:'',noteHtml:'',noteTitle:''})} onLocate={id=>{const place=data.places.find(item=>item.id===id);if(place){save({selected:id});fly(place.lon,place.lat,5)}}}/> : data.dockTab === 'Избранное' ? <section className="favorites-panel">{favoritePlaces.length ? <div className="favorites-category-table-wrap"><table className="favorites-category-table" style={{minWidth:`${favoriteCategoryGroups.length*175}px`}}><thead><tr>{favoriteCategoryGroups.map(group=><th key={group.category} style={{'--favorite-color':group.color} as CSSProperties}><span className="favorite-category-heading"><i/><span><b>{categoryLabel(group.category)}</b><small>{group.places.length} {t('\u043c\u0435\u0441\u0442','places')}</small></span></span></th>)}</tr></thead><tbody><tr>{favoriteCategoryGroups.map(group=><td key={group.category} style={{'--favorite-color':group.color} as CSSProperties}><div className="favorite-category-items">{group.places.length?group.places.map(place=><button type="button" className="favorite-category-place" key={place.id} onClick={()=>{save({selected:place.id});fly(place.lon,place.lat,5)}} title={placeDisplayName(place,data.language)}><span><b>{placeDisplayName(place,data.language)}</b><small>{place.note?.trim()||`${place.lat.toFixed(2)}${String.fromCharCode(0x00b0)}, ${place.lon.toFixed(2)}${String.fromCharCode(0x00b0)}`}</small></span><strong><Star size={11} fill="currentColor"/>{formatRating(place.score,data.language)}</strong></button>):<span className="favorite-category-empty">{String.fromCharCode(0x2014)}</span>}</div></td>)}</tr></tbody></table></div> : <div className="favorites-empty"><Star size={20}/><b>{t('\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u044b\u0445 \u043c\u0435\u0441\u0442','No favorites yet')}</b><small>{t('\u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u043c\u0435\u0441\u0442\u0430 \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0437\u0432\u0451\u0437\u0434\u043e\u0447\u043a\u0443.','Open a place card on the map and tap the star icon.')}</small></div>}</section> : data.dockTab === 'Легенда' ? <section className="legend-manager">
+        <CountryConstellation places={overviewPlaces} categories={availableCategories} categoryCounts={categoryPlaceCounts} categoryColors={data.categoryColors} layoutPositions={overviewLayoutRef.current} language={data.language} visitedCount={overviewCount} favoriteCount={selectedCount} avgScore={avgScore} selectionMode={mapSelectionMode} selectedIds={mapSelectionIds} onSelectionChange={setMapSelectionIds} onSelect={place=>{const code=countryCodeFromName(place.country);if(code){if(dockMaximized)toggleDockMaximized();openCountry(code,place.lon,place.lat,true)}else{save({selected:place.id});fly(place.lon,place.lat,5)}}} onToggleFavorite={toggleFavorite} onOpenNote={openCountryRecord}/>
+      </> : data.dockTab === 'Записи' ? <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><RecordsPanel key={drawingVersion} places={overviewPlaces} selectedId={recordPlaceId} language={data.language} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={selectRecord} lightMode={!data.dark} isFullscreen={dockMaximized} onToggleFullscreen={toggleDockMaximized} onChange={(id,note,noteHtml)=>updatePlace(id,{note,noteHtml})} onDelete={id=>updatePlace(id,{note:'',noteHtml:'',noteTitle:''})} onLocate={id=>{const place=data.places.find(item=>item.id===id);if(place){save({selected:id});fly(place.lon,place.lat,5)}}}/></Suspense> : data.dockTab === 'Избранное' ? <section className="favorites-panel">{favoritePlaces.length ? <div className="favorites-category-table-wrap"><table className="favorites-category-table" style={{minWidth:`${favoriteCategoryGroups.length*175}px`}}><thead><tr>{favoriteCategoryGroups.map(group=><th key={group.category} style={{'--favorite-color':group.color} as CSSProperties}><span className="favorite-category-heading"><i/><span><b>{categoryLabel(group.category)}</b><small>{group.places.length} {t('\u043c\u0435\u0441\u0442','places')}</small></span></span></th>)}</tr></thead><tbody><tr>{favoriteCategoryGroups.map(group=><td key={group.category} style={{'--favorite-color':group.color} as CSSProperties}><div className="favorite-category-items">{group.places.length?group.places.map(place=><button type="button" className="favorite-category-place" key={place.id} onClick={()=>{save({selected:place.id});fly(place.lon,place.lat,5)}} title={placeDisplayName(place,data.language)}><span><b>{placeDisplayName(place,data.language)}</b><small>{place.note?.trim()||`${place.lat.toFixed(2)}${String.fromCharCode(0x00b0)}, ${place.lon.toFixed(2)}${String.fromCharCode(0x00b0)}`}</small></span><strong><Star size={11} fill="currentColor"/>{formatRating(place.score,data.language)}</strong></button>):<span className="favorite-category-empty">{String.fromCharCode(0x2014)}</span>}</div></td>)}</tr></tbody></table></div> : <div className="favorites-empty"><Star size={20}/><b>{t('\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u044b\u0445 \u043c\u0435\u0441\u0442','No favorites yet')}</b><small>{t('\u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u043c\u0435\u0441\u0442\u0430 \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0437\u0432\u0451\u0437\u0434\u043e\u0447\u043a\u0443.','Open a place card on the map and tap the star icon.')}</small></div>}</section> : data.dockTab === 'Легенда' ? <section className="legend-manager">
   <div className="legend-manager-head"><div><b>{t('Метки атласа','Atlas categories')}</b><small>{t('Количество сохранённых мест по каждой метке','Saved places by category')}</small></div>{categoryEditor ? <form className="legend-category-form" onSubmit={e=>{e.preventDefault();saveCategory()}}><input autoFocus value={categoryDraft} onChange={e=>setCategoryDraft(e.target.value)} placeholder={categoryEditor==='add'?t('Название метки','Category name'):t('Новое название','New name')}/><button type="submit" className="table-tool-button">{t('Сохранить','Save')}</button><button type="button" className="table-tool-button" onClick={()=>{setCategoryEditor(null);setCategoryEditTarget('');setCategoryDraft('')}}>{t('Отмена','Cancel')}</button></form> : <button className="table-tool-button" onClick={()=>{setCategoryEditor('add');setCategoryEditTarget('');setCategoryDraft('')}}><Plus size={13}/>{t('Добавить метку','Add category')}</button>}</div>
   <div className="legend-category-grid">{availableCategories.map(category=>{const count=data.places.filter(place=>place.category===category).length;const isCustom=!(data.lockedCategories||categories).includes(category);return <article className={`legend-category-card ${isCustom?'is-custom':'is-locked'}`} key={category}><input className="legend-color-picker" type="color" aria-label={t('Цвет метки','Category color')} value={colorForCategory(category,data.categoryColors)} onChange={event=>setCategoryColor(category,event.target.value)}/><div className="legend-category-name">{categoryInlineEditing===category?<input className="legend-category-title-input" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(category,categoryDraft.trim()||category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(category);setCategoryInlineEditing(null)}}}/>:<button type="button" className="legend-category-title" onClick={()=>{setCategoryDraft(category);setCategoryInlineEditing(category)}}><b>{categoryLabel(category)}</b></button>}<small>{count} {t('мест','places')}</small></div><button type="button" className="legend-color-reset" title={t('Сбросить цвет','Reset color')} aria-label={t('Сбросить цвет категории','Reset category color')} onClick={()=>resetCategoryColor(category)}>↺</button><button aria-label={t(`Изменить ${category}`,`Rename ${category}`)} title={t('Переименовать','Rename')} onClick={()=>{setCategoryEditor('rename');setCategoryEditTarget(category);setCategoryDraft(category)}}><Pencil size={13}/></button><button aria-label={t('Удалить категорию','Delete category')} title={t('Удалить метку','Delete category')} onClick={()=>deleteCategory(category)}><Trash2 size={13}/></button></article>})}</div>
   <small className="legend-manager-note">{t('Метки задают цвет и статус мест. Удаление метки также удаляет все места, сохранённые с ней.','Categories set each place status and map color. Deleting a category also deletes every place saved with it.')}</small>
@@ -1242,13 +1381,14 @@ export default function App() {
   </div>
   {tableColumnsOpen && <section className="table-column-manager">
     <form className="table-column-add" onSubmit={event=>{event.preventDefault();addCustomTableColumn()}}><input value={customColumnDraft} onChange={event=>setCustomColumnDraft(event.target.value)} placeholder={t('Название нового столбца','New column name')}/><button className="table-tool-button" type="submit"><Plus size={12}/>{t('Добавить столбец','Add column')}</button></form>
-    <div className="table-column-list">{configuredTableColumns.map(column=><div className="table-column-row" key={column.key}><label className="table-column-visible"><input type="checkbox" checked={column.visible} onChange={event=>setTableColumnVisibility(column.key,event.target.checked)}/><span>{t('Видимый','Visible')}</span></label><input aria-label={t('Название столбца','Column name')} value={column.title} onChange={event=>renameTableColumn(column.key,event.target.value)} onBlur={event=>{if(!event.target.value.trim())renameTableColumn(column.key,tableColumnLabel(column))}}/><button className="table-column-delete" type="button" disabled={!column.custom} title={column.custom?t('Удалить столбец','Delete column'):t('Стандартные столбцы можно только скрыть','Built-in columns can only be hidden')} onClick={()=>deleteCustomTableColumn(column.key)}><Trash2 size={13}/></button></div>)}</div>
-    <small>{t('Перетащите заголовок таблицы, чтобы изменить порядок. Стандартные столбцы можно скрыть, пользовательские — также удалить.','Drag table headers to reorder. Built-in columns can be hidden; custom columns can also be deleted.')}</small>
+    <div className="table-column-list">{configuredTableColumns.map(column=><div className="table-column-row" key={column.key}><label className="table-column-visible"><input type="checkbox" checked={column.visible} onChange={event=>setTableColumnVisibility(column.key,event.target.checked)}/><span>{t('Видимый','Visible')}</span></label><input aria-label={t('Название столбца','Column name')} value={column.title} onChange={event=>renameTableColumn(column.key,event.target.value)} onBlur={event=>{if(!event.target.value.trim())renameTableColumn(column.key,tableColumnLabel(column))}}/><button className="table-column-delete" type="button" aria-label={t('Удалить столбец','Delete column') + ': ' + tableColumnLabel(column)} title={t('Удалить столбец','Delete column')} onClick={()=>deleteTableColumn(column.key)}><Trash2 size={13}/></button></div>)}</div>
+    <div className="table-column-restore">{defaultTableColumns.filter(column=>!configuredTableColumns.some(item=>item.key===column.key)).map(column=><button key={column.key} type="button" className="table-tool-button" onClick={()=>save({tableColumns:[...configuredTableColumns,{...column}]})}>+ {tableColumnLabel(column)}</button>)}</div>
+    <small>{t('Перетащите заголовок таблицы, чтобы изменить порядок. Удалённые стандартные столбцы можно вернуть.','Drag table headers to reorder. Removed built-in columns can be restored.')}</small>
   </section>}
   <div className="table-scroll" onPointerDown={beginTableRange} onPointerMove={extendTableRange} onPointerUp={endTableRange} onPointerCancel={endTableRange}>
     <table><thead><tr>{visibleTableColumns.map(column=><th key={column.key} draggable onDragStart={()=>setDraggedTableColumn(column.key)} onDragOver={event=>event.preventDefault()} onDrop={()=>reorderTableColumn(column.key)} onDragEnd={()=>setDraggedTableColumn(null)} title={t('Перетащите, чтобы изменить порядок','Drag to reorder')}>{tableColumnLabel(column)}</th>)}</tr></thead><tbody>{tableRows.map(place=><tr key={place.id} data-place-id={place.id} className={tableSelectedIds.includes(place.id)?'table-row-selected':''} onClick={event=>{if((event.target as HTMLElement).closest('input,button,select,textarea'))return;if(skipTableClick.current){skipTableClick.current=false;return}save({selected:place.id});fly(place.lon,place.lat,5)}}>{visibleTableColumns.map(column=><td key={column.key}>{column.key==='name'?(placeNameLabel(place)||'—'):column.key==='country'?(localizedCountryName(place.country,data.language)||'—'):column.key==='category'?categoryInlineEditing===place.category&&categoryEditPlaceId===place.id?<input className="table-category-edit" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(place.category,categoryDraft.trim()||place.category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(place.category);setCategoryInlineEditing(null);setCategoryEditPlaceId(null)}}}/>:<button type="button" className="table-tag table-category-button" style={{color:colorForCategory(place.category,data.categoryColors)}} onClick={event=>{event.stopPropagation();setCategoryDraft(place.category);setCategoryInlineEditing(place.category);setCategoryEditPlaceId(place.id)}}>{categoryLabel(place.category)}</button>:column.key==='score'?<>{formatRating(place.score,data.language)}/10</>:column.key==='coordinates'?<>{place.lat.toFixed(4)}°, {place.lon.toFixed(4)}°</>:<input className="table-cell-input" aria-label={tableColumnLabel(column) + ': ' + placeDisplayName(place,data.language)} value={place.customFields?.[column.key]||''} onChange={event=>updateCustomTableValue(place,column.key,event.target.value)}/>}</td>)}</tr>)}</tbody></table>{!tableRows.length && <div className="table-empty">{data.places.length?t('По этим фильтрам ничего не найдено','No places match these filters'):t('Добавьте место на карте, чтобы увидеть его здесь','Add a place on the map to see it here')}</div>}
   </div>
-  </div> : data.dockTab === '\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430' ? <WorkspacesPanel language={data.language} dark={data.dark}/> : data.dockTab === 'Сравнение' ? <ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} requestedCountry={compareRequest} onRequestHandled={()=>setCompareRequest(null)}/> : <ChartsPanel places={data.places} language={data.language} lightMode={!data.dark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}}/>}
+  </div> : data.dockTab === '\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430' ? <WorkspacesPanel language={data.language} dark={data.dark}/> : data.dockTab === 'Сравнение' ? <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} requestedCountry={compareRequest} onRequestHandled={()=>setCompareRequest(null)}/></Suspense> : <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ChartsPanel places={data.places} language={data.language} lightMode={!data.dark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}}/></Suspense>}
     </div>
     </div>
 
@@ -1362,10 +1502,13 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
     const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const density=()=>Math.max(.72,Math.min(1,Math.sqrt(Math.max(1,(width-82)*height)/Math.max(1,nodes.length*5500))))
+    const flagCodes = new Map(nodes.map(node => [node.id, countryFlagCode(node.place.country || node.place.name)]))
     const labels=new Map<string,{key:string;lines:string[];width:number;font:number;lineHeight:number}>()
     const labelInfo=(node:AtlasGraphNode)=>{
-      const font=11*density(),label=placeDisplayName(node.place,languageRef.current)
-      const key=`${label}:${font}`,cached=labels.get(node.id)
+      const font=11*density(),cachedLabel=labels.get(node.id)
+      if(cachedLabel?.key===`${languageRef.current}:${font}`)return cachedLabel
+      const label=placeDisplayName(node.place,languageRef.current)
+      const key=`${languageRef.current}:${font}`,cached=labels.get(node.id)
       if(cached?.key===key)return cached
       context.font=`${font}px system-ui, sans-serif`
       const max=118*density(),lines:string[]=[]
@@ -1407,16 +1550,47 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
     graphNodesRef.current=nodes
     if(draggedNodeRef.current&&arrivals.has(draggedNodeRef.current.id))draggedNodeRef.current=null
     const physics=constellationForce<AtlasGraphNode,AtlasGraphLink>(nodes,graphSettings,layoutView,()=>draggedNodeRef.current,footprint,reducedMotion)
-    let favoriteAnimationFrame:number|null=null
-    const animateFavoriteChange=()=>{
-      if(favoriteAnimationFrame!==null)return
-      const frame=()=>{
-        favoriteAnimationFrame=null
-        drawRef.current()
-        if(nodes.some(node=>(node.pulse??0)>0||(node.out??0)>0))favoriteAnimationFrame=window.requestAnimationFrame(frame)
-      }
-      favoriteAnimationFrame=window.requestAnimationFrame(frame)
+    let graphFrame: number | null = null
+    let stageVisible = false
+    let previousFrameAt = 0
+    let accumulated = 0
+    let renderMix = 1
+    let simpleUntil = 0
+    let warmupTicks = previous.size ? 0 : 150
+    const previousPositions = new Map<string, {x: number; y: number}>()
+    const scheduleFrame = () => {
+      if (graphFrame === null && stageVisible && !document.hidden) graphFrame = requestAnimationFrame(frame)
     }
+    const frame = (now: number) => {
+      graphFrame = null
+      if (!stageVisible || document.hidden) { previousFrameAt = 0; return }
+      const elapsed = previousFrameAt ? Math.min(66, now - previousFrameAt) : 1000 / 30
+      previousFrameAt = now
+      advanceCamera()
+      if (warmupTicks) {
+        const deadline = performance.now() + 4
+        do { simulation.tick(); warmupTicks-- } while (warmupTicks && performance.now() < deadline)
+        if (!warmupTicks) { physics.settled(); startPendingEntrance() }
+      } else {
+        accumulated += elapsed
+        if (accumulated >= 1000 / 30) {
+          previousPositions.clear()
+          for (const node of nodes) previousPositions.set(node.id, {x: node.x ?? 0, y: node.y ?? 0})
+          simulation.tick()
+          if (physics.untangle(links)) linkForce.links(links)
+          accumulated %= 1000 / 30
+        }
+        renderMix = accumulated / (1000 / 30)
+      }
+      const interacting = draggedNodeRef.current || Math.abs(targetCamera.k - transformRef.current.k) > .0001
+      if (interacting) simpleUntil = now + 300
+      const started = performance.now()
+      draw()
+      if (performance.now() - started > 12) simpleUntil = now + 300
+      scheduleFrame()
+    }
+    const requestDraw = () => scheduleFrame()
+    const animateFavoriteChange = requestDraw
     const changeFavorite=(node:AtlasGraphNode,favorite:boolean)=>{
       if(Boolean(node.place.favorite)===favorite||favoritePendingRef.current.has(node.id))return
       favoritePendingRef.current.add(node.id)
@@ -1450,7 +1624,6 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
       if(Math.abs(current.k-camera.k)>.00001)linkForce.distance(linkForce.distance())
     }
     const simulation=forceSimulation<AtlasGraphNode>(nodes)
-      .force('camera',advanceCamera)
       .force('link',linkForce)
       .force('layout',physics.force)
       .velocityDecay(.32)
@@ -1459,8 +1632,8 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
       .alphaDecay(.035)
       .stop()
     // Settle the first frame offscreen; opening the panel never exposes a tangled seed layout.
-    if(!previous.size)simulation.tick(150)
-    physics.settled()
+    // RAF batches startup settling so a large atlas never blocks opening.
+    simulation.restart = () => { scheduleFrame(); return simulation }
     simulationRef.current=simulation
     const startPendingEntrance=()=>{
       if(!nodes.length)return
@@ -1480,7 +1653,12 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
       // Startup reveal is an explicit atlas preference; the OS setting still
       // controls continuous idle movement, but must not silently skip this reveal.
       const entrance=constellationEntrance(now,node.bornAt??-Infinity,!graphSettings.opening)
-      const target={x:node.x??0,y:node.y??0}
+      const previous = previousPositions.get(node.id)
+      const mix = node.fx != null || !previous ? 1 : renderMix
+      const target = {
+        x: previous ? previous.x + ((node.x ?? 0) - previous.x) * mix : node.x ?? 0,
+        y: previous ? previous.y + ((node.y ?? 0) - previous.y) * mix : node.y ?? 0,
+      }
       if(entrance.progress===1){
         // Start the local fade on its first visible frame.
         if(node.arrivalAt===Infinity&&stage.clientWidth>=100&&stage.clientHeight>=44)node.arrivalAt=now
@@ -1510,6 +1688,32 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
       return nearest
     }
     const nodeAt=(screenX:number,screenY:number)=>hitAt(screenX,screenY)?.node??null
+    const sprites = new Map<string, HTMLCanvasElement>()
+    const flagSprite = (code: string, decorated: boolean) => {
+      const image = flagImagesRef.current[code]
+      const loaded = !!image?.complete && image.naturalWidth > 0
+      const key = `${code}:${decorated}:${loaded ? image.src : ''}`
+      const cached = sprites.get(key)
+      if (cached) return cached
+      const sprite = document.createElement('canvas')
+      sprite.width = sprite.height = 128
+      const paint = sprite.getContext('2d')!
+      paint.beginPath(); paint.arc(64,64,64,0,Math.PI*2); paint.clip()
+      paint.fillStyle = '#25323a'; paint.fillRect(0,0,128,128)
+      if (loaded) {
+        const crop = flagCircleCrop(code,image.naturalWidth,image.naturalHeight)
+        paint.drawImage(image,crop.x,crop.y,crop.width,crop.height,0,0,128,128)
+      } else {
+        paint.fillStyle='#edf1f3';paint.font='48px system-ui';paint.textAlign='center';paint.textBaseline='middle';paint.fillText(code,64,64)
+      }
+      if (decorated) {
+        const shine=paint.createRadialGradient(42,38,0,64,64,93)
+        shine.addColorStop(0,'rgba(255,255,255,.28)');shine.addColorStop(.65,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(0,0,0,.38)')
+        paint.fillStyle=shine;paint.fillRect(0,0,128,128)
+      }
+      sprites.set(key,sprite)
+      return sprite
+    }
     const draw=()=>{
       if(!context)return
       context.setTransform(dpr,0,0,dpr,0,0)
@@ -1536,18 +1740,8 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
         const {x,y,r,opacity}=rendered.get(node)!
         if((node.pulse??0)>0){context.globalAlpha=node.pulse??0;context.strokeStyle=colorForCategory(node.place.category,categoryColors);context.lineWidth=2/transform.k;context.beginPath();context.arc(x,y,r+(1-(node.pulse??0))*14,0,Math.PI*2);context.stroke();node.pulse=Math.max(0,(node.pulse??0)-.03);context.globalAlpha=1}
         if((node.out??0)>0){context.globalAlpha=node.out??0;context.strokeStyle='#ff6b6b';context.lineWidth=2/transform.k;context.beginPath();context.arc(x,y,r+(node.out??0)*14,0,Math.PI*2);context.stroke();context.font=`${11/transform.k}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillStyle=colorForCategory(node.place.category,categoryColors);context.fillText('★',x+r*.85+(1-(node.out??0))*12,y-r*.85-(1-(node.out??0))*16);node.out=Math.max(0,(node.out??0)-.03);context.globalAlpha=1}
-        const image=flagImagesRef.current[countryFlagCode(node.place.country||node.place.name)]
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .24 : 1)*opacity
-        context.save();context.beginPath();context.arc(x,y,r,0,Math.PI*2);context.clip()
-        if(image?.complete&&image.naturalWidth){
-          const crop=flagCircleCrop(countryFlagCode(node.place.country||node.place.name),image.naturalWidth,image.naturalHeight)
-          context.fillStyle='#25323a';context.fillRect(x-r,y-r,r*2,r*2)
-          context.drawImage(image,crop.x,crop.y,crop.width,crop.height,x-r,y-r,r*2,r*2)
-        }
-        else{context.fillStyle='#25323a';context.fillRect(x-r,y-r,r*2,r*2);context.fillStyle='#edf1f3';context.font=`${Math.max(3,r*.8)}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillText(countryFlagCode(node.place.country||node.place.name),x,y)}
-        const shine=context.createRadialGradient(x-r*.35,y-r*.4,0,x,y,r*1.45)
-        shine.addColorStop(0,'rgba(255,255,255,.28)');shine.addColorStop(.65,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(0,0,0,.38)')
-        context.fillStyle=shine;context.fillRect(x-r,y-r,r*2,r*2);context.restore()
+        context.drawImage(flagSprite(flagCodes.get(node.id)!,now>=simpleUntil),x-r,y-r,r*2,r*2)
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .24 : 1)*opacity
         const isSelected=selectedIdsRef.current.includes(node.id)
         context.strokeStyle=isSelected?'#ffffff':node===activeNode||node.place.favorite?colorForCategory(node.place.category,categoryColors):'rgba(229,238,242,.72)'
@@ -1577,16 +1771,11 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
       const selectionBox=graphSelectionRef.current
       if(selectionBox?.moved){const left=Math.min(selectionBox.startX,selectionBox.x),top=Math.min(selectionBox.startY,selectionBox.y),boxWidth=Math.abs(selectionBox.x-selectionBox.startX),boxHeight=Math.abs(selectionBox.y-selectionBox.startY);context.fillStyle='rgba(101,217,172,.14)';context.strokeStyle='#65d9ac';context.lineWidth=1;context.fillRect(left,top,boxWidth,boxHeight);context.strokeRect(left,top,boxWidth,boxHeight)}
     }
-    drawRef.current=draw
-    simulation.on('tick',()=>{
-      if(physics.untangle(links))linkForce.links(links)
-      draw()
-    })
-    let stageVisible=false
+    drawRef.current=requestDraw
     const resize=()=>{
       const nextWidth=stage.clientWidth,nextHeight=stage.clientHeight,nextDpr=window.devicePixelRatio||1
       if(nextWidth<100||nextHeight<44||document.hidden){
-        stageVisible=false;simulation.stop()
+        stageVisible=false;simulation.stop();previousFrameAt=0;accumulated=0;previousPositions.clear()
         nodes.forEach(node=>{node.fx=null;node.fy=null})
         draggedNodeRef.current=null
         const pointer=pointerDragRef.current
@@ -1596,7 +1785,7 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
       }
       const becameVisible=!stageVisible,resized=nextWidth!==width||nextHeight!==height
       stageVisible=true
-      startPendingEntrance()
+      if (!warmupTicks) startPendingEntrance()
       const camera=constrainConstellationCamera(transformRef.current,nextWidth,nextHeight,DEFAULT_ATLAS_GRAPH_SCALE)
       if(resized)resizeConstellation(nodes,layoutView(),{width:nextWidth,height:nextHeight,...camera,layoutScale:DEFAULT_ATLAS_GRAPH_SCALE})
       width=nextWidth;height=nextHeight;dpr=nextDpr
@@ -1604,6 +1793,7 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
       const backingWidth=Math.round(width*dpr),backingHeight=Math.round(height*dpr)
       if(canvas.width!==backingWidth||canvas.height!==backingHeight){canvas.width=backingWidth;canvas.height=backingHeight}
       canvas.style.width=`${width}px`;canvas.style.height=`${height}px`
+      previousPositions.clear()
       updateNodeRadii()
       categoryCenters=constellationCenters(activeCategories,width,height)
       if(resized||becameVisible){
@@ -1618,7 +1808,7 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
         const wakeAlpha=resized||!previous.size ? .3 : .14
         simulation.alpha(Math.max(simulation.alpha(),wakeAlpha)).alphaTarget(.14).restart()
       }
-      draw()
+      requestDraw()
     }
     const observer=new ResizeObserver(resize);observer.observe(stage);resize()
     document.addEventListener('visibilitychange',resize)
@@ -1665,7 +1855,7 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
         const [screenX,screenY]=pointerPosition(event)
         graphSelectionRef.current={pointerId:event.pointerId,startX:screenX,startY:screenY,x:screenX,y:screenY,shift:event.shiftKey,moved:false}
         if(canvas.setPointerCapture)canvas.setPointerCapture(event.pointerId)
-        draw();return
+        requestDraw();return
       }
       const [screenX,screenY]=pointerPosition(event),node=nodeAt(screenX,screenY)
       if(!node)return
@@ -1682,7 +1872,7 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
         event.preventDefault()
         const [screenX,screenY]=pointerPosition(event)
         selecting.x=screenX;selecting.y=screenY;selecting.moved=selecting.moved||Math.hypot(screenX-selecting.startX,screenY-selecting.startY)>3
-        draw();return
+        requestDraw();return
       }
       if(activePointerId!==event.pointerId||!activeNode)return
       event.preventDefault()
@@ -1708,20 +1898,20 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
           return p.progress>.8&&x>=left&&x<=right&&y>=top&&y<=bottom
         }).map(node=>node.id):(()=>{const node=nodeAt(screenX,screenY);return node?[node.id]:[]})()
         callbacksRef.current.onSelectionChange([...new Set([...(selecting.shift?selectedIdsRef.current:[]),...found])])
-        graphSelectionRef.current=null;draw();return
+        graphSelectionRef.current=null;requestDraw();return
       }
       finishPointerDrag(event)
     }
-    const onPointerCancel=(event:PointerEvent)=>{if(graphSelectionRef.current?.pointerId===event.pointerId){graphSelectionRef.current=null;draw();return}finishPointerDrag(event)}
+    const onPointerCancel=(event:PointerEvent)=>{if(graphSelectionRef.current?.pointerId===event.pointerId){graphSelectionRef.current=null;requestDraw();return}finishPointerDrag(event)}
     canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',onPointerCancel);canvas.addEventListener('lostpointercapture',onPointerCancel)
-    selection.on('mousemove.atlas',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(node!==hoveredRef.current){hoveredRef.current=node;canvas.title=node?placeDisplayName(node.place,languageRef.current)+(hasPlaceNote(node.place)?' \u00b7 '+(languageRef.current==='ru'?'\u0417\u0430\u043f\u0438\u0441\u044c: ':'Note: ')+noteExcerpt(node.place.note,80):''):'';canvas.style.cursor=selectionModeRef.current?'crosshair':node?'pointer':'grab';draw()}}).on('mouseleave.atlas',()=>{hoveredRef.current=null;canvas.title='';canvas.style.cursor=selectionModeRef.current?'crosshair':'grab';draw()}).on('click.atlas',event=>{if(selectionModeRef.current)return;const hit=hitAt(event.offsetX,event.offsetY),node=hit?.node;if(!node)return;if(skipPointerClick){skipPointerClick=false;return}if(clickTimerRef.current!==null)window.clearTimeout(clickTimerRef.current);const isNote=Boolean(hit?.isNote);clickTimerRef.current=window.setTimeout(()=>{if(isNote)callbacksRef.current.onOpenNote(node.place);else callbacksRef.current.onSelect(node.place)},220)}).on('dblclick.favorite',event=>{if(selectionModeRef.current)return;const hit=hitAt(event.offsetX,event.offsetY),node=hit?.node;if(!node)return;if(skipPointerClick){skipPointerClick=false;return}if(clickTimerRef.current!==null){window.clearTimeout(clickTimerRef.current);clickTimerRef.current=null}if(hit?.isNote)callbacksRef.current.onOpenNote(node.place);else toggleFavoriteManually(node)})
+    selection.on('mousemove.atlas',event=>{const node=nodeAt(event.offsetX,event.offsetY);if(node!==hoveredRef.current){hoveredRef.current=node;canvas.title=node?placeDisplayName(node.place,languageRef.current)+(hasPlaceNote(node.place)?' \u00b7 '+(languageRef.current==='ru'?'\u0417\u0430\u043f\u0438\u0441\u044c: ':'Note: ')+noteExcerpt(node.place.note,80):''):'';canvas.style.cursor=selectionModeRef.current?'crosshair':node?'pointer':'grab';requestDraw()}}).on('mouseleave.atlas',()=>{hoveredRef.current=null;canvas.title='';canvas.style.cursor=selectionModeRef.current?'crosshair':'grab';requestDraw()}).on('click.atlas',event=>{if(selectionModeRef.current)return;const hit=hitAt(event.offsetX,event.offsetY),node=hit?.node;if(!node)return;if(skipPointerClick){skipPointerClick=false;return}if(clickTimerRef.current!==null)window.clearTimeout(clickTimerRef.current);const isNote=Boolean(hit?.isNote);clickTimerRef.current=window.setTimeout(()=>{if(isNote)callbacksRef.current.onOpenNote(node.place);else callbacksRef.current.onSelect(node.place)},220)}).on('dblclick.favorite',event=>{if(selectionModeRef.current)return;const hit=hitAt(event.offsetX,event.offsetY),node=hit?.node;if(!node)return;if(skipPointerClick){skipPointerClick=false;return}if(clickTimerRef.current!==null){window.clearTimeout(clickTimerRef.current);clickTimerRef.current=null}if(hit?.isNote)callbacksRef.current.onOpenNote(node.place);else toggleFavoriteManually(node)})
     canvas.style.cursor=selectionModeRef.current?'crosshair':'grab'
     for(const place of places){
       const code=countryFlagCode(place.country||place.name)
       if(code&&!flagImagesRef.current[code])flagImagesRef.current[code]=loadFlagImage(code,()=>drawRef.current())
     }
-    draw()
-    return()=>{ringOrdersRef.current=physics.orders();observer.disconnect();document.removeEventListener('visibilitychange',resize);if(favoriteAnimationFrame!==null)window.cancelAnimationFrame(favoriteAnimationFrame);layoutPositions.clear();nodes.forEach(node=>layoutPositions.set(node.id,{x:transformRef.current.applyX(node.x??0)/Math.max(width,1),y:transformRef.current.applyY(node.y??0)/Math.max(height,1)}));try{const {k,x,y}=targetCamera;storage.setItem('world-atlas-graph-camera',JSON.stringify({k,x,y}))}catch{};simulation.stop();canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointermove',onPointerMove);canvas.removeEventListener('pointerup',onPointerUp);canvas.removeEventListener('pointercancel',onPointerCancel);canvas.removeEventListener('lostpointercapture',onPointerCancel);selection.on('.zoom',null).on('.atlas',null).on('.favorite',null);if(clickTimerRef.current!==null)window.clearTimeout(clickTimerRef.current);simulationRef.current=null}
+    requestDraw()
+    return()=>{stageVisible=false;drawRef.current=()=>{};ringOrdersRef.current=physics.orders();observer.disconnect();document.removeEventListener('visibilitychange',resize);if(graphFrame!==null)cancelAnimationFrame(graphFrame);layoutPositions.clear();nodes.forEach(node=>layoutPositions.set(node.id,{x:transformRef.current.applyX(node.x??0)/Math.max(width,1),y:transformRef.current.applyY(node.y??0)/Math.max(height,1)}));try{const {k,x,y}=targetCamera;storage.setItem('world-atlas-graph-camera',JSON.stringify({k,x,y}))}catch{};simulation.stop();canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointermove',onPointerMove);canvas.removeEventListener('pointerup',onPointerUp);canvas.removeEventListener('pointercancel',onPointerCancel);canvas.removeEventListener('lostpointercapture',onPointerCancel);selection.on('.zoom',null).on('.atlas',null).on('.favorite',null);if(clickTimerRef.current!==null)window.clearTimeout(clickTimerRef.current);simulationRef.current=null}
   },[graphStructureKey,graphSettings,categoryColors,layoutPositions])
 
   return <section className="atlas-constellation" aria-label={language==='ru'?'Сохранённые места на карте связей':'Saved places constellation'}>
@@ -1749,6 +1939,14 @@ function CountryConstellation({ places, categories, categoryCounts, categoryColo
   </section>
 }
 
+let countryLookup: Map<string, ReturnType<typeof getCountryNames>[number]> | undefined
+function lookupCountry(value: string) {
+  if (!countryLookup) {
+    countryLookup = new Map()
+    for (const country of getCountryNames()) for (const name of [country.code, country.ru, country.en]) countryLookup.set(normalizeSearchText(name), country)
+  }
+  return countryLookup.get(normalizeSearchText(value))
+}
 function countryFlagCode(country:string){
   const normalized=normalizeSearchText(country)
   const aliases:Record<string,string>={'usa':'US','united states of america':'US','uk':'GB','united kingdom':'GB','south korea':'KR','north korea':'KP','czechia':'CZ','czech republic':'CZ','turkiye':'TR','uae':'AE','united arab emirates':'AE'}
@@ -1756,7 +1954,7 @@ function countryFlagCode(country:string){
   const localCode=countryFlagAliases[normalized as keyof typeof countryFlagAliases]
   if(localCode)return localCode
   if(/^[a-z]{2}$/i.test(country.trim()))return country.trim().toUpperCase()
-  return getCountryNames().find(item=>normalizeSearchText(item.ru)===normalized||normalizeSearchText(item.en)===normalized)?.code||''
+  return lookupCountry(country)?.code||''
 }
 
 type GeoSuggestion = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, any> }
@@ -1768,7 +1966,7 @@ function countryCodeFromName(value: string) {
   if(aliases[normalized])return aliases[normalized]
   const alias=countryFlagAliases[normalized as keyof typeof countryFlagAliases]
   if(alias)return alias
-  return getCountryNames().find(country=>normalizeSearchText(country.ru)===normalized||normalizeSearchText(country.en)===normalized)?.code||''
+  return lookupCountry(value)?.code||''
 }
 function localizedCountryName(value: string, language: 'ru' | 'en') {
   const code=countryCodeFromName(value)
@@ -1788,7 +1986,7 @@ function placeDisplayName(place: Pick<Place, 'name' | 'country'>, language?: 'ru
 }
 function localizedCountryFromCode(code: unknown, language: 'ru' | 'en') {
   const normalizedCode = String(code || '').toUpperCase().replace(/^[-_]/,'')
-  return getCountryNames().find(country => country.code === normalizedCode)?.[language] || ''
+  return lookupCountry(normalizedCode)?.[language] || ''
 }
 function countryFromMapProperties(properties: Record<string, any> | undefined, language: 'ru' | 'en', selectedName: string) {
   if (!properties) return ''
@@ -1953,12 +2151,19 @@ function createGraticule() {
   return { type: 'FeatureCollection' as const, features }
 }
 
-function syncPins(map: MapLibreMap, places: Place[], categoryColors: Record<string,string> = {}, selectedIds: string[] = [], language: 'ru' | 'en' = 'ru') {
+const pinSignatures = new WeakMap<maplibregl.GeoJSONSource, string>()
+function syncPins(map: MapLibreMap, places: Place[], categoryColors: Record<string,string> = {}) {
   const source = map.getSource('atlas-pins') as maplibregl.GeoJSONSource | undefined
   if (!source) return
-  const selected = new Set(selectedIds)
+  const signature = JSON.stringify(places.map(p => [p.id,p.lon,p.lat,p.category,Boolean(p.favorite),colorForCategory(p.category,categoryColors)]))
+  if(pinSignatures.get(source) === signature)return
+  pinSignatures.set(source, signature)
   source.setData({ type: 'FeatureCollection', features: places.map(p => {
-    const color=colorForCategory(p.category,categoryColors),isSelected=selected.has(p.id)
-    return { type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: { id: p.id, name: placeDisplayName(p,language), country: localizedCountryName(p.country,language), color, selected:isSelected, favorite:Boolean(p.favorite),markIcon:p.favorite?'':mapMarkImage(map,color,isSelected) } }
+    const color=colorForCategory(p.category,categoryColors)
+    return { type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: {
+      id:p.id, color, favorite:Boolean(p.favorite),
+      markIcon:p.favorite?'':mapMarkImage(map,color,false),
+      selectedMarkIcon:p.favorite?'':mapMarkImage(map,color,true),
+    } }
   }) })
 }

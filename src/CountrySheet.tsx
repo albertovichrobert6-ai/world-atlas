@@ -1,3 +1,4 @@
+import { cachedCountryProfile, restoreCountryProfile, refreshCountryProfile } from './countryProfileCache'
 import { FlagImage } from './FlagImage'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Check, ChevronDown, CircleCheck, CirclePlus, ExternalLink, Star, X } from 'lucide-react'
@@ -105,22 +106,18 @@ export default function CountrySheet({
   }, [sheetRef])
 
   useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    setProfile(null)
-    fetch('/api/country/' + code + '?lang=' + language + (retry ? '&refresh=1' : ''), { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error('Profile unavailable')
-        return response.json()
-      })
-      .then(value => {
-        if (!controller.signal.aborted && value.code === code) setProfile(value)
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
+    let active = true, received = false
+    const cached = cachedCountryProfile(code, language)
+    setProfile(cached)
+    setLoading(!cached)
+    void restoreCountryProfile(code, language).then(value => {
+      if (active && !received && value) { setProfile(value); setLoading(false) }
+    }).catch(() => {})
+    void refreshCountryProfile(code, language, Boolean(retry)).then(value => {
+      received = true
+      if (active) setProfile(value)
+    }).catch(() => {}).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [code, language, retry])
 
   useEffect(() => {
@@ -277,7 +274,7 @@ export default function CountrySheet({
       <div className="country-personal-rating">
         {renderRating(mark.score, score => update({ score }))}
       </div>
-      <button
+      {saved && <button
         type="button"
         className="country-category-chip"
         data-country-category-trigger
@@ -286,7 +283,7 @@ export default function CountrySheet({
         aria-haspopup="listbox"
         aria-expanded={categoryOpen}
         onClick={() => setCategoryOpen(open => !open)}
-      ><i/><span>{categoryLabel(mark.category)}</span></button>
+      ><i/><span>{categoryLabel(mark.category)}</span></button>}
     </div>
 
     {categoryOpen && <div
@@ -311,9 +308,9 @@ export default function CountrySheet({
         type="button"
         key={category}
         role="option"
-        aria-selected={category === mark.category}
+        aria-selected={Boolean(saved && category === mark.category)}
         onClick={() => chooseCategory(category)}
-      ><i style={{ background: getCategoryColor(category) }}/><span>{categoryLabel(category)}</span>{category === mark.category && <Check size={13}/>}</button>)}
+      ><i style={{ background: getCategoryColor(category) }}/><span>{categoryLabel(category)}</span>{saved && category === mark.category && <Check size={13}/>}</button>)}
     </div>}
 
     {mode !== 'mini' && <div className="country-sheet-scroll">
