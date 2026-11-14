@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { ChevronDown, ChevronRight, Medal, MessageSquarePlus, Plus, Settings2, Star, X } from 'lucide-react'
 import { buildCountryCandidates, normalizeCountryCode, type CountryCandidate } from './countryCatalog'
 import ComparisonManager from './ComparisonManager'
+
 import InlineName from './InlineName'
 import { moveById, replaceComparisonCountries, transferCriterion } from './comparisonEditing'
 import { MAX_COMPARISON_COUNTRIES } from './comparisonLimits'
@@ -21,7 +22,7 @@ import {
 } from './comparisonModel'
 
 type SavedComparison = { countries: CompareCountry[]; users: Record<string,Record<string,UserScore|number|null>>; trust: number; openGroups: Record<string,boolean>; groups: CriterionGroup[]; catalogVersion:number }
-type GroupEditor = { kind:'group'|'criterion'; groupId?:string; criterionId?:string; ru:string; en:string }
+type GroupEditor = { kind:'group'|'criterion'; groupId?:string; criterionId?:string; name:string }
 const STORAGE_KEY = 'world-atlas-comparison-v1'
 const DEFAULT_OPEN_GROUPS = { institutions:true,economy:true,health:false,education_access:false,digital:false,basic_services:false,environment_food:false }
 
@@ -100,8 +101,8 @@ function experienceLabel(value:Experience,language:'ru'|'en') {
   return value==='lived'?'Жил здесь':value==='visited'?'Был':'Не был'
 }
 
-function CompareCell({ country, criterionId, criterionLabel, criterionSource, data, dataYear, dataSources, methodology, inIndex, comparable, observation, user, language, onSave, onHoverCountry }: {
-  country:CompareCountry; criterionId:string; criterionLabel:string; criterionSource:string; data:number|null; dataYear?:number; dataSources:DataSource[]; methodology?:string; inIndex:boolean; comparable?:boolean; observation?:InternetScore; user:UserScore|number|null; language:'ru'|'en'; onSave:(value:number|null,note:string)=>void; onHoverCountry?:(code:string|null)=>void
+function CompareCell({ country, criterionId, criterionLabel, criterionSource, data, dataYear, dataSources, methodology, inIndex, comparable, observation, user, language, onSave, onHoverCountry, personalOnly }: {
+  personalOnly?:boolean; country:CompareCountry; criterionId:string; criterionLabel:string; criterionSource:string; data:number|null; dataYear?:number; dataSources:DataSource[]; methodology?:string; inIndex:boolean; comparable?:boolean; observation?:InternetScore; user:UserScore|number|null; language:'ru'|'en'; onSave:(value:number|null,note:string)=>void; onHoverCountry?:(code:string|null)=>void
 }) {
   const userValue = typeof user === 'number' ? user : user?.value ?? null
   const userNote = typeof user === 'object' && user ? user.note || '' : ''
@@ -114,14 +115,14 @@ function CompareCell({ country, criterionId, criterionLabel, criterionSource, da
   const unit=(source:DataSource)=>language==='ru'?({'per 100,000':'на 100 тыс.','per 1,000 live births':'на 1 000 живорожд.','per 100,000 live births':'на 100 тыс. живорожд.','per 100 people':'на 100 жителей','2021 intl.$':'межд. $ 2021','µg/m³':'мкг/м³','years':'лет','/100':'из 100'}[source.unit||'']||source.unit||''):source.unit||''
   const rawValue=(source:DataSource)=>`${source.qualifier==='<'?'< ':''}${rawFormats[language].format(source.value)}`
   const sourceText = (source:DataSource) => `${sourceLabel(source.name,language)}: ${rawValue(source)} ${unit(source)} · ${source.year || dataYear || ''}\n${source.loadedAt?text('Загружено: ','Retrieved: ')+source.loadedAt:''}${source.sourceUpdatedAt?' · '+text('Релиз: ','Release: ')+source.sourceUpdatedAt:''}${source.license?' · '+source.license:''}`
-  const saveNote = () => { if(userValue != null) onSave(userValue,note); setNoteOpen(false) }
+  const saveNote = () => { onSave(userValue,note); setNoteOpen(false) }
   return <div className="compare-cell" data-criterion={criterionId} data-country={country.code} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
     {dataSources.length>0&&<div className="compare-raw-observations">{dataSources.map((source,index)=><div className="compare-raw-observation" key={`${source.indicatorId}:${index}`} title={sourceText(source)}><strong>{rawValue(source)}</strong><span>{unit(source)}</span><time>{source.year||dataYear}</time></div>)}</div>}
     <div className="compare-cell-values">
-      <span className={data==null?'compare-no-data':'compare-data-value'} title={methodology}>{data==null?(dataSources.length?text('справочно','context'):text('нет данных','no data')):<>{formatScore(data,language)}<small> / 10</small></>}</span>
+      {!personalOnly&&<span className={data==null?'compare-no-data':'compare-data-value'} title={methodology}>{data==null?(dataSources.length?text('справочно','context'):text('нет данных','no data')):<>{formatScore(data,language)}<small> / 10</small></>}</span>}
       {gap!=null&&<span className={`compare-gap ${gap<0?'is-negative':''}`}>{formatGap(gap,language)}</span>}
       <span className={`compare-user-value${userValue==null?' is-empty':''}`}>{text('вы','you')} <span className="compare-rating-number">{formatScore(userValue,language)}</span></span>
-      {userValue!=null&&<span className="compare-rating-actions"><button type="button" onClick={()=>setNoteOpen(open=>!open)} aria-label={text('Заметка к оценке','Rating note')} title={text('Заметка к оценке','Rating note')}><MessageSquarePlus size={12}/></button><button type="button" onClick={()=>{onSave(null,'');setNoteOpen(false)}} aria-label={text('Сбросить мою оценку','Reset my rating')} title={text('Сбросить мою оценку','Reset my rating')}><X size={12}/></button></span>}
+      {<span className="compare-rating-actions"><button type="button" onClick={()=>setNoteOpen(open=>!open)} aria-label={text('Заметка к оценке','Rating note')} title={text('Заметка к оценке','Rating note')}><MessageSquarePlus size={12}/></button><button type="button" onClick={()=>{onSave(null,'');setNoteOpen(false)}} aria-label={text('Сбросить мою оценку','Reset my rating')} title={text('Сбросить мою оценку','Reset my rating')}><X size={12}/></button></span>}
     </div>
     {dataSources.length>0&&<small className="compare-data-sources" title={`${dataSources.map(sourceText).join('\n')}\n${methodology||''}`}>{dataSources.map((source,index)=><span key={`${source.name}:${index}`}><a href={source.url} target="_blank" rel="noreferrer">{sourceLabel(source.name,language)}</a>{index<dataSources.length-1?' / ':''}</span>)}</small>}
     <ComparisonObservationDetails observation={observation} sources={dataSources} score={data} language={language} formatValue={source=>`${rawValue(source)} ${unit(source)}`} sourceName={source=>sourceLabel(source.name,language)}/>
@@ -149,6 +150,33 @@ export default function ComparisonPanel({ candidates, categories, language, cate
 }) {
   const {storage}=useWorkspace()
   const [saved,setSaved]=useState<SavedComparison>(()=>readSavedComparison(candidates,storage))
+  const [profiles,setProfiles]=useState<{id:string;name:string;data:SavedComparison}[]>(()=>{
+    try {
+      const bank=JSON.parse(storage.getItem('world-atlas-comparison-profiles')||'null')
+      if(Array.isArray(bank))return bank
+      const legacy=JSON.parse(storage.getItem('world-atlas-personal-comparisons')||'[]')
+      return legacy.map((space:any)=>({id:space.id,name:space.name,data:{countries:space.countries.map((code:string)=>({code,name:candidates.find(c=>c.code===code)?.name||code,category:'',experience:'never'})),groups:space.groups.map((g:any)=>({id:g.id,title:g.name,titleEn:g.name,criteria:g.criteria.map((c:any)=>({id:c.id,groupId:g.id,label:c.name,labelEn:c.name,source:'Только ваша оценка',sourceEn:'Your rating only',personalOnly:true}))})),users:Object.fromEntries(space.countries.map((code:string)=>[code,Object.fromEntries(Object.entries(space.ratings).filter(([key])=>key.startsWith(code+':')).map(([key,value]:[string,any])=>[key.slice(code.length+1),{value:value.value===''?null:Number(value.value),note:value.note}]))])),trust:0,openGroups:Object.fromEntries(space.groups.map((g:any)=>[g.id,true])),catalogVersion:COMPARISON_CATALOG_VERSION}}))
+    }catch{return []}
+  })
+  const [profileId,setProfileId]=useState('standard')
+  const personal=profileId!=='standard'
+  const profileName=profiles.find(item=>item.id===profileId)?.name
+  const switchProfile=(id:string)=>{
+    if(id===profileId)return
+    if(personal)setProfiles(all=>all.map(item=>item.id===profileId?{...item,data:saved}:item))
+    else storage.setItem(STORAGE_KEY,JSON.stringify(saved))
+    setSaved(id==='standard'?readSavedComparison(candidates,storage):profiles.find(item=>item.id===id)!.data)
+    setProfileId(id);setCoverageDetail(null)
+  }
+  const createProfile=()=>{
+    const name=window.prompt(language==='ru'?'Название личного сравнения':'Personal comparison name')?.trim()
+    if(!name)return
+    if(!personal)storage.setItem(STORAGE_KEY,JSON.stringify(saved))
+    const id=crypto.randomUUID(),data:SavedComparison={countries:[],groups:[],users:{},trust:0,openGroups:{},catalogVersion:COMPARISON_CATALOG_VERSION}
+    setProfiles(all=>[...all.map(item=>item.id===profileId?{...item,data:saved}:item),{id,name,data}]);setSaved(data);setProfileId(id)
+  }
+  const profileControls=<div className="compare-manager-tools compare-profile-controls"><select aria-label={language==='ru'?'Сравнение':'Comparison'} value={profileId} onChange={event=>switchProfile(event.target.value)}><option value="standard">{language==='ru'?'Стандартное сравнение':'Standard comparison'}</option>{profiles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="button" onClick={createProfile}><Plus size={14}/>{language==='ru'?'Новое личное сравнение':'New personal comparison'}</button>{personal&&<><button type="button" onClick={()=>{const name=window.prompt(language==='ru'?'Название сравнения':'Comparison name',profileName)?.trim();if(name)setProfiles(all=>all.map(item=>item.id===profileId?{...item,name}:item))}}>{language==='ru'?'Переименовать':'Rename'}</button><button type="button" onClick={()=>{if(window.confirm(language==='ru'?'Удалить сравнение и его оценки?':'Delete comparison and its ratings?')){setProfiles(all=>all.filter(item=>item.id!==profileId));setSaved(readSavedComparison(candidates,storage));setProfileId('standard')}}}>{language==='ru'?'Удалить':'Delete'}</button></>}</div>
+
   const [pickerOpen,setPickerOpen]=useState(false)
   const [groupEditor,setGroupEditor]=useState<GroupEditor|null>(null)
   const [managerOpen,setManagerOpen]=useState(false)
@@ -156,7 +184,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
   const [notice,setNotice]=useState('')
   const [mobileCountry,setMobileCountry]=useState(saved.countries[0]?.code||'')
   const [coverageDetail,setCoverageDetail]=useState<{code:string;groupId?:string}|null>(null)
-  const {scores:rawScores,checkedAt,loading,restoring,sourceStatus,cacheError}=useComparisonData(saved.countries.map(country=>country.code),storage.workspaceId)
+  const {scores:rawScores,checkedAt,loading,restoring,sourceStatus,cacheError}=useComparisonData(personal?[]:saved.countries.map(country=>country.code),storage.workspaceId)
   const text=(ru:string,en:string)=>language==='ru'?ru:en
   const allCandidates=useMemo(()=>buildCountryCandidates([
     ...candidates,
@@ -173,7 +201,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     onRequestHandled?.()
   },[requestedCountry,candidateByCode,onRequestHandled,language,saved.countries])
 
-  useEffect(()=>{try{storage.setItem(STORAGE_KEY,JSON.stringify(saved))}catch{}},[saved])
+  useEffect(()=>{try{if(!personal)storage.setItem(STORAGE_KEY,JSON.stringify(saved));storage.setItem('world-atlas-comparison-profiles',JSON.stringify(profiles.map(item=>item.id===profileId?{...item,data:saved}:item)))}catch{}},[saved,profiles,profileId])
   useEffect(()=>()=>onHoverCountry?.(null),[onHoverCountry])
   useEffect(()=>{
     const onMapStar=(event:Event)=>{
@@ -193,12 +221,16 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     return { ...country, name:candidate?.name||country.name||country.code, category:candidate?.category||country.category||demo?.category||'', favorite:candidate?Boolean(candidate.favorite):Boolean(country.favorite), experience:saved.countries.find(item=>item.code===country.code)?.experience||demo?.experience||'never' }
   })
   const groups=saved.groups
-  const scoreList=resolveComparisonScores(countries,rawScores,groups)
+  const scoreList=resolveComparisonScores(countries,personal?[]:rawScores,groups)
   const scoreByKey:Record<string,InternetScore>=Object.fromEntries(scoreList.map(row=>[`${row.countryCode}:${row.criterionId}`,row.data]))
   const basis=comparisonBasis(countries,scoreList,groups)
   const totals=calculateTotals(countries,scoreList,saved.users,saved.trust,groups)
+  if(personal){
+    const ordered=totals.filter(total=>total.final!=null).sort((a,b)=>b.final!-a.final!)
+    totals.forEach(total=>{total.warning=null;total.rankProvisional=false;total.rankEligible=total.final!=null;total.rank=total.final==null?null:ordered.findIndex(item=>item.final===total.final)+1})
+  }
   const totalByCode=new Map(totals.map(total=>[total.code,total]))
-  const rankExplanation=basis.indexCriterionIds.size
+  const rankExplanation=personal?text('Места по среднему ваших заполненных оценок.','Places based on the mean of your entered ratings.'):basis.indexCriterionIds.size
     ?text(`Места среди выбранных стран по ${basis.indexCriterionIds.size} из ${basis.eligibleCount} общих критериев. При неполном охвате места предварительные.`,`Places among selected countries using ${basis.indexCriterionIds.size} of ${basis.eligibleCount} shared criteria. Places are provisional when coverage is incomplete.`)
     :text('Предварительные места по вашим личным оценкам; сопоставимого статистического итога пока нет.','Provisional places based on your personal ratings; no comparable data total is available yet.')
   const gaps=topGaps(countries,scoreList,saved.users,3,groups)
@@ -227,7 +259,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
   const showNotice=(message:string)=>{setNotice(message);window.setTimeout(()=>setNotice(''),3500)}
   const updateUser=(countryCode:string,criterionId:string,value:number|null,note:string)=>setSaved(current=>{
     const users={...current.users,[countryCode]:{...current.users[countryCode]}}
-    if(value==null)delete users[countryCode][criterionId]
+    if(value==null&&!note.trim())delete users[countryCode][criterionId]
     else users[countryCode][criterionId]={value,note:note.trim()||undefined,updatedAt:new Date().toISOString()}
     if(!Object.keys(users[countryCode]).length)delete users[countryCode]
     return {...current,users}
@@ -254,15 +286,19 @@ export default function ComparisonPanel({ candidates, categories, language, cate
   const filteredCandidates=allCandidates.filter(candidate=>!saved.countries.some(country=>country.code===candidate.code)&&`${candidate.name} ${candidate.code}`.toLowerCase().includes(query.trim().toLowerCase()))
   const openGroup=(groupId:string)=>patch({openGroups:{...saved.openGroups,[groupId]:!saved.openGroups[groupId]}})
   const makeId=(prefix:string)=>`${prefix}_${globalThis.crypto?.randomUUID?.()||`${Date.now()}_${Math.random().toString(36).slice(2,8)}`}`
-  const renameGroup=(groupId:string,name:string)=>setSaved(current=>({...current,groups:current.groups.map(group=>group.id===groupId?{...group,[language==='ru'?'title':'titleEn']:name}:group)}))
-  const renameCriterion=(groupId:string,criterionId:string,name:string)=>setSaved(current=>({...current,groups:current.groups.map(group=>group.id===groupId?{...group,criteria:group.criteria.map(criterion=>criterion.id===criterionId?{...criterion,[language==='ru'?'label':'labelEn']:name}:criterion)}:group)}))
+  const renameGroup=(groupId:string,name:string)=>setSaved(current=>({...current,groups:current.groups.map(group=>group.id===groupId?{...group,title:name,titleEn:name}:group)}))
+  const renameCriterion=(groupId:string,criterionId:string,name:string)=>setSaved(current=>({...current,groups:current.groups.map(group=>group.id===groupId?{...group,criteria:group.criteria.map(criterion=>criterion.id===criterionId?{...criterion,label:name,labelEn:name}:criterion)}:group)}))
   const moveGroup=(groupId:string,direction:-1|1)=>setSaved(current=>({...current,groups:moveById(current.groups,groupId,direction)}))
   const moveCriterion=(groupId:string,criterionId:string,direction:-1|1)=>setSaved(current=>({...current,groups:current.groups.map(group=>group.id===groupId?{...group,criteria:moveById(group.criteria,criterionId,direction)}:group)}))
   const moveCountry=(code:string,direction:-1|1)=>setSaved(current=>({...current,countries:moveById(current.countries.map(country=>({id:country.code})),code,direction).map(item=>current.countries.find(country=>country.code===item.id)!)}))
   const saveGroupEditor=()=>{
     if(!groupEditor)return
-    const ru=groupEditor.ru.trim(),en=groupEditor.en.trim()
-    if(!ru||!en)return
+    const ru=groupEditor.name.trim(),en=ru
+    if(!ru)return
+    const existingGroup=groups.find(group=>group.id===groupEditor.groupId)
+    const existingCriterion=existingGroup?.criteria.find(criterion=>criterion.id===groupEditor.criterionId)
+    const previousName=groupEditor.kind==='group'?(language==='ru'?existingGroup?.title:existingGroup?.titleEn):(language==='ru'?existingCriterion?.label:existingCriterion?.labelEn)
+    if(ru===previousName){setGroupEditor(null);return}
     if(groupEditor.kind==='group'){
       if(groupEditor.groupId)patch({groups:groups.map(group=>group.id===groupEditor.groupId?{...group,title:ru,titleEn:en}:group)})
       else {const id=makeId('group');patch({groups:[...groups,{id,title:ru,titleEn:en,criteria:[]}],openGroups:{...saved.openGroups,[id]:true}})}
@@ -287,13 +323,13 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     const user=saved.users[country.code]?.[criterionId]??null
     const entry=personalOnly?null:scoreByKey[`${country.code}:${criterionId}`]
     const data=entry?.value??null
-    return <CompareCell key={`${country.code}:${criterionId}`} country={country} criterionId={criterionId} criterionLabel={criterionLabel} criterionSource={criterionSource} data={data} dataYear={entry?.year} dataSources={entry?.sources||[]} methodology={entry?.methodology?.[language]} inIndex={basis.indexCriterionIds.has(criterionId)} comparable={entry?.comparable} observation={entry} user={user} language={language} onSave={(value,note)=>updateUser(country.code,criterionId,value,note)} onHoverCountry={onHoverCountry}/>
+    return <CompareCell key={`${profileId}:${country.code}:${criterionId}`} country={country} criterionId={criterionId} criterionLabel={criterionLabel} criterionSource={criterionSource} data={data} dataYear={entry?.year} dataSources={entry?.sources||[]} personalOnly={personalOnly} methodology={entry?.methodology?.[language]} inIndex={basis.indexCriterionIds.has(criterionId)} comparable={entry?.comparable} observation={entry} user={user} language={language} onSave={(value,note)=>updateUser(country.code,criterionId,value,note)} onHoverCountry={onHoverCountry}/>
   }
   const renderMatrix=(shown:CompareCountry[],mobile=false)=><div className={`compare-matrix${mobile?' is-mobile':''}`} style={{'--compare-cols':shown.length} as React.CSSProperties}>
     <div className="compare-country-row">
       {shown.map(countryHeading)}
     </div>
-    <div className="compare-summary-row">
+    {!personal&&<div className="compare-summary-row">
       <div className="compare-summary-label"><b>{text('По данным источников','Source data')}</b><small>{text('равный вес разделов · покрытие указано у каждой страны','equal section weights · coverage shown for each country')}</small></div>
       {shown.map(country=>{
         const total=totalByCode.get(country.code)
@@ -303,19 +339,19 @@ export default function ComparisonPanel({ candidates, categories, language, cate
         </div>
       })}
     </div>
-    <div className="compare-summary-row is-user-summary">
+    }<div className="compare-summary-row is-user-summary">
       <div className="compare-summary-label"><b>{text('По вашему опыту','Your experience')}</b><small>{text('только ваши оценки','your ratings only')}</small></div>
       {shown.map(country=><div className="compare-summary-value" key={country.code} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}><strong>{number(totalByCode.get(country.code)?.userTotal??null)}</strong><small>{text('критериев:','criteria:')} {totalByCode.get(country.code)?.userCount||0} {text('из','of')} {groups.reduce((sum,group)=>sum+group.criteria.length,0)}</small></div>)}
     </div>
     <div className="compare-final-row">
-      <div className="compare-final-controls"><b>{text('Итог','Final')}</b><small>{Math.round(saved.trust*100)}% {text('данные','data')} · {Math.round((1-saved.trust)*100)}% {text('вы','you')}</small><div className="compare-trust-options">{([{value:0.7,ru:'Данным',en:'Data'},{value:0.5,ru:'Поровну',en:'Equal'},{value:0.3,ru:'Себе',en:'You'}]).map(option=><button key={option.value} type="button" aria-pressed={saved.trust===option.value} className={saved.trust===option.value?'active':''} onClick={()=>patch({trust:option.value})}>{language==='ru'?option.ru:option.en}</button>)}</div></div>
+      <div className="compare-final-controls"><b>{text('Итог','Final')}</b>{!personal&&<><small>{Math.round(saved.trust*100)}% {text('данные','data')} · {Math.round((1-saved.trust)*100)}% {text('вы','you')}</small><div className="compare-trust-options">{([{value:0.7,ru:'Данным',en:'Data'},{value:0.5,ru:'Поровну',en:'Equal'},{value:0.3,ru:'Себе',en:'You'}]).map(option=><button key={option.value} type="button" aria-pressed={saved.trust===option.value} className={saved.trust===option.value?'active':''} onClick={()=>patch({trust:option.value})}>{language==='ru'?option.ru:option.en}</button>)}</div></>}</div>
       {shown.map(country=>{
         const total=totalByCode.get(country.code)
         const medal=total?.rank===1?'gold':total?.rank===2?'silver':total?.rank===3?'bronze':undefined
         return <div className="compare-final-score" key={country.code} data-country={country.code} data-rank={total?.rank??undefined} data-warning={total?.warning||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
           <strong>{number(total?.final??null)}</strong>
           {total?.rank!=null&&<span className="compare-rank-badge" data-medal={medal} data-provisional={total.rankProvisional||undefined} title={rankExplanation}>{medal&&<Medal size={13} aria-hidden="true"/>}{total.rank} {text('место','place')}</span>}
-          {warningLabel(country.code)&&<button type="button" className="compare-coverage-warning" onClick={()=>showCoverage(country.code)}>{warningLabel(country.code)}</button>}
+          {!personal&&warningLabel(country.code)&&<button type="button" className="compare-coverage-warning" onClick={()=>showCoverage(country.code)}>{warningLabel(country.code)}</button>}
         </div>
       })}
     </div>
@@ -327,7 +363,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
           const summary=groupAverages(country,group,scoreList,saved.users,common)
           const included=Boolean(common&&group.criteria.some(criterion=>common.has(criterion.id)))
           const dataTitle=summary.dataTotal==null?text('Нет доступных данных для оценки категории.','No data available to score this section.'):`${summary.dataBasis==='shared'?text('Общие сопоставимые критерии','Shared comparable criteria'):text('Доступные критерии этой страны; общей базы для категории нет','Available criteria for this country; no shared section basis')}: ${summary.dataCount} / ${summary.eligibleCount}. ${included?text('Раздел входит в итоговый индекс.','Section included in the final index.'):text('Раздел не входит в итоговый индекс: недостаточно общей базы.','Section excluded from the final index: insufficient shared coverage.')}`
-          return <span className="compare-group-averages" key={country.code} data-country={country.code} data-low-coverage={summary.lowCoverage||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}><b title={dataTitle} data-basis={summary.dataBasis}>{number(summary.dataTotal)}</b>{summary.eligibleCount>0&&<small className="compare-group-coverage" title={dataTitle}>{summary.dataCount}/{summary.eligibleCount}</small>}<b title={summary.userTotal==null?text('Вы ещё не оценили критерии этого раздела.','You have not rated this section yet.'):text('Среднее ваших оценок раздела.','Average of your ratings in this section.')}>{summary.userTotal==null?'—':`${text('вы','you')} ${number(summary.userTotal)}`}</b>{summary.lowCoverage&&<button type="button" className="compare-coverage-warning" onClick={()=>showCoverage(country.code,group.id)}>{text('Мало данных','Limited data')}</button>}</span>
+          return <span className="compare-group-averages" key={country.code} data-country={country.code} data-low-coverage={summary.lowCoverage||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>{!personal&&<b title={dataTitle} data-basis={summary.dataBasis}>{number(summary.dataTotal)}</b>}{summary.eligibleCount>0&&<small className="compare-group-coverage" title={dataTitle}>{summary.dataCount}/{summary.eligibleCount}</small>}<b title={summary.userTotal==null?text('Вы ещё не оценили критерии этого раздела.','You have not rated this section yet.'):text('Среднее ваших оценок раздела.','Average of your ratings in this section.')}>{summary.userTotal==null?'—':`${text('вы','you')} ${number(summary.userTotal)}`}</b>{summary.lowCoverage&&<button type="button" className="compare-coverage-warning" onClick={()=>showCoverage(country.code,group.id)}>{text('Мало данных','Limited data')}</button>}</span>
         })}</div>
         {open&&group.criteria.map(criterion=><div className="compare-criterion-row" key={criterion.id}>
           <div className="compare-criterion-label"><b><InlineName value={language==='ru'?criterion.label:criterion.labelEn} label={text('Переименовать критерий','Rename criterion')} onSave={name=>renameCriterion(group.id,criterion.id,name)}/></b><small>{language==='ru'?criterion.source:criterion.sourceEn}</small></div>
@@ -354,6 +390,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
   const mobileSelected=countries.find(country=>country.code===mobileCountry)||desktopCountry
   const gapCountry=(code:string)=>countries.find(country=>country.code===code)||DEMO_COUNTRIES.find(country=>country.code===code)
   const criteriaById=new Map(groups.flatMap(group=>group.criteria.map(criterion=>[criterion.id,criterion] as const)))
+
   return <section className="compare-workspace" aria-label={text('Сравнение стран','Country comparison')}>
 
     {countries.length<2&&<div className="compare-minimum-notice" role="status">{text('Добавьте ещё одну страну, чтобы сравнить результаты','Add another country to compare results')}</div>}
@@ -365,18 +402,18 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     {mobileSelected&&<div className="compare-mobile-matrix">{renderMatrix([mobileSelected],true)}</div>}
 
     <footer className="compare-footer">
-    {comparisonInformation}
-    <div className="compare-toolbar"><div><h2>{text('Сравнение стран','Country comparison')}</h2><small>{countries.length} {text(`из ${MAX_COMPARISON_COUNTRIES} стран`,`of ${MAX_COMPARISON_COUNTRIES} countries`)}</small></div><div className="compare-toolbar-actions"><button type="button" className="compare-add-country" aria-label={text('Управление сравнением','Manage comparison')} title={text('Разделы, критерии и страны','Sections, criteria and countries')} aria-haspopup="dialog" aria-expanded={managerOpen} onClick={()=>setManagerOpen(true)}><Settings2 size={15}/>{text('Управление','Manage')}</button><label className="compare-category-picker"><span className="sr-only">{text('Выбрать страны из категории','Select countries by category')}</span><select value="" onChange={event=>{addFromCategory(event.target.value);event.currentTarget.value=''}}><option value="">{text('Категория','Category')}</option>{selectedCategories.map(category=><option value={category} key={category}>{categoryLabel(category)}</option>)}</select><ChevronDown size={15}/></label><button type="button" className="compare-add-country" aria-label={text('Добавить страну','Add country')} title={text('Добавить страну','Add country')} onClick={()=>setPickerOpen(true)} disabled={countries.length>=MAX_COMPARISON_COUNTRIES}><Plus size={15}/>{text('Страна','Country')}</button></div></div>
+    {personal?<p>{text('Только ваши оценки · 0–10. Итог — среднее заполненных критериев.','Your ratings only · 0–10. The total is the mean of rated criteria.')}</p>:comparisonInformation}
+    <div className="compare-toolbar"><div><h2>{personal?profileName:text('Сравнение стран','Country comparison')}</h2><small>{countries.length} {text(`из ${MAX_COMPARISON_COUNTRIES} стран`,`of ${MAX_COMPARISON_COUNTRIES} countries`)}</small></div><div className="compare-toolbar-actions"><button type="button" className="compare-add-country" aria-label={text('Управление сравнением','Manage comparison')} title={text('Разделы, критерии и страны','Sections, criteria and countries')} aria-haspopup="dialog" aria-expanded={managerOpen} onClick={()=>setManagerOpen(true)}><Settings2 size={15}/>{text('Управление','Manage')}</button><label className="compare-category-picker"><span className="sr-only">{text('Выбрать страны из категории','Select countries by category')}</span><select value="" onChange={event=>{addFromCategory(event.target.value);event.currentTarget.value=''}}><option value="">{text('Категория','Category')}</option>{selectedCategories.map(category=><option value={category} key={category}>{categoryLabel(category)}</option>)}</select><ChevronDown size={15}/></label><button type="button" className="compare-add-country" aria-label={text('Добавить страну','Add country')} title={text('Добавить страну','Add country')} onClick={()=>setPickerOpen(true)} disabled={countries.length>=MAX_COMPARISON_COUNTRIES}><Plus size={15}/>{text('Страна','Country')}</button></div></div>
     {gaps.length>0&&<section className="compare-insights" aria-label={text('Расхождения с вашей оценкой','Differences from your ratings')}><b className="compare-insights-heading">{text('Расхождения с вами','Your biggest differences')}</b>{gaps.map(gap=>{const country=gapCountry(gap.code),criterion=criteriaById.get(gap.criterionId);const title=`${country?.name||gap.code} · ${language==='ru'?criterion?.label:criterion?.labelEn}`;return <article className="compare-insight-card" key={`${gap.code}:${gap.criterionId}`}><span className="compare-insight-title" title={title}>{title}</span><b className={gap.gap<0?'is-negative':''}>{formatGap(gap.gap,language)}</b><small>{text('данные','data')} <strong>{formatScore(gap.data,language)}</strong><span>→</span>{text('вы','you')} <strong>{formatScore(gap.user,language)}</strong></small></article>})}</section>}
     </footer>
     {(loading||restoring)&&<span className="compare-loading" aria-live="polite">{restoring?text('Восстановление данных…','Restoring data…'):text('Обновление данных…','Refreshing data…')}</span>}
-    {managerOpen&&<ComparisonManager groups={groups} countries={countries} openGroups={saved.openGroups} language={language} lightMode={lightMode} suspended={Boolean(groupEditor||pickerOpen)}
-      onClose={()=>setManagerOpen(false)} onAddGroup={()=>setGroupEditor({kind:'group',ru:'',en:''})} onAddCriterion={groupId=>setGroupEditor({kind:'criterion',groupId,ru:'',en:''})}
-      onEditGroup={group=>setGroupEditor({kind:'group',groupId:group.id,ru:group.title,en:group.titleEn})} onEditCriterion={(group,criterion)=>setGroupEditor({kind:'criterion',groupId:group.id,criterionId:criterion.id,ru:criterion.label,en:criterion.labelEn})}
+    {managerOpen&&<ComparisonManager key={profileId} profileControls={profileControls} groups={groups} countries={countries} openGroups={saved.openGroups} language={language} lightMode={lightMode} suspended={Boolean(groupEditor||pickerOpen)}
+      onClose={()=>setManagerOpen(false)} onAddGroup={()=>setGroupEditor({kind:'group',name:''})} onAddCriterion={groupId=>setGroupEditor({kind:'criterion',groupId,name:''})}
+      onEditGroup={group=>setGroupEditor({kind:'group',groupId:group.id,name:language==='ru'?group.title:group.titleEn})} onEditCriterion={(group,criterion)=>setGroupEditor({kind:'criterion',groupId:group.id,criterionId:criterion.id,name:language==='ru'?criterion.label:criterion.labelEn})}
       onRenameGroup={renameGroup} onRenameCriterion={renameCriterion} onDeleteGroup={deleteGroup} onDeleteCriterion={deleteCriterion} onMoveGroup={moveGroup} onMoveCriterion={moveCriterion}
       onTransferCriterion={(sourceId,targetId,criterionId)=>setSaved(current=>({...current,groups:transferCriterion(current.groups,sourceId,targetId,criterionId)}))}
       onExpandAll={expanded=>patch({openGroups:Object.fromEntries(groups.map(group=>[group.id,expanded]))})} onToggleGroup={openGroup}
       onAddCountry={()=>setPickerOpen(true)} onRemoveCountry={removeCountry} onMoveCountry={moveCountry} onExperience={updateExperience}/>}
-    {groupEditor&&createPortal(<div className={`compare-modal-backdrop${lightMode?' is-light':''}`} onMouseDown={event=>{if(event.target===event.currentTarget)setGroupEditor(null)}}><section className="compare-country-picker compare-group-editor" role="dialog" aria-modal="true" aria-labelledby="compare-group-editor-title" onKeyDown={event=>{if(event.key==='Escape')setGroupEditor(null)}}><header><div><h3 id="compare-group-editor-title">{groupEditor.kind==='group'?(groupEditor.groupId?text('Переименовать раздел','Rename section'):text('Новый раздел','New section')):(groupEditor.criterionId?text('Переименовать критерий','Rename criterion'):text('Новый критерий','New criterion'))}</h3></div><button type="button" onClick={()=>setGroupEditor(null)} aria-label={text('Закрыть','Close')}><X size={16}/></button></header><label>{text('Название на русском','Name in Russian')}<input autoFocus value={groupEditor.ru} onChange={event=>setGroupEditor({...groupEditor,ru:event.target.value})}/></label><label>{text('Название на английском','Name in English')}<input value={groupEditor.en} onChange={event=>setGroupEditor({...groupEditor,en:event.target.value})}/></label><button type="button" className="compare-save-rating" disabled={!groupEditor.ru.trim()||!groupEditor.en.trim()} onClick={saveGroupEditor}>{text('Сохранить','Save')}</button></section></div>,document.body)}{pickerOpen&&createPortal(<div className={`compare-modal-backdrop${lightMode?' is-light':''}`} onMouseDown={event=>{if(event.target===event.currentTarget)setPickerOpen(false)}}><section className="compare-country-picker" role="dialog" aria-modal="true" aria-labelledby="compare-picker-title" onKeyDown={event=>{if(event.key==='Escape')setPickerOpen(false)}}><header><div><h3 id="compare-picker-title">{text('Добавить страну','Add a country')}</h3><small>{text('Выберите страну из списка','Choose a country from the list')}</small></div><button type="button" onClick={()=>setPickerOpen(false)} aria-label={text('Закрыть','Close')}><X size={16}/></button></header><input aria-label={text('Поиск страны','Search countries')} autoFocus type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder={text('Поиск по стране или коду','Search by country or code')}/><div className="compare-picker-list">{filteredCandidates.map(candidate=><button type="button" key={candidate.code} onClick={()=>addCountry(candidate)}><CountryFlag code={candidate.code} picker/><span><b>{candidate.name}</b><small>{categoryLabel(candidate.category)||text('Без категории','No category')}</small></span><Plus size={15}/></button>)}{!filteredCandidates.length&&<p>{text('Стран не найдено или уже все выбраны','No countries found, or all are already selected')}</p>}</div></section></div>,document.body)}
+    {groupEditor&&createPortal(<div className={`compare-modal-backdrop${lightMode?' is-light':''}`} onMouseDown={event=>{if(event.target===event.currentTarget)setGroupEditor(null)}}><section className="compare-country-picker compare-group-editor" role="dialog" aria-modal="true" aria-labelledby="compare-group-editor-title" onKeyDown={event=>{if(event.key==='Escape')setGroupEditor(null)}}><header><div><h3 id="compare-group-editor-title">{groupEditor.kind==='group'?(groupEditor.groupId?text('Переименовать раздел','Rename section'):text('Новый раздел','New section')):(groupEditor.criterionId?text('Переименовать критерий','Rename criterion'):text('Новый критерий','New criterion'))}</h3></div><button type="button" onClick={()=>setGroupEditor(null)} aria-label={text('Закрыть','Close')}><X size={16}/></button></header><label>{text('Название','Name')}<input autoFocus value={groupEditor.name} onChange={event=>setGroupEditor({...groupEditor,name:event.target.value})}/></label><button type="button" className="compare-save-rating" disabled={!groupEditor.name.trim()} onClick={saveGroupEditor}>{text('Сохранить','Save')}</button></section></div>,document.body)}{pickerOpen&&createPortal(<div className={`compare-modal-backdrop${lightMode?' is-light':''}`} onMouseDown={event=>{if(event.target===event.currentTarget)setPickerOpen(false)}}><section className="compare-country-picker" role="dialog" aria-modal="true" aria-labelledby="compare-picker-title" onKeyDown={event=>{if(event.key==='Escape')setPickerOpen(false)}}><header><div><h3 id="compare-picker-title">{text('Добавить страну','Add a country')}</h3><small>{text('Выберите страну из списка','Choose a country from the list')}</small></div><button type="button" onClick={()=>setPickerOpen(false)} aria-label={text('Закрыть','Close')}><X size={16}/></button></header><input aria-label={text('Поиск страны','Search countries')} autoFocus type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder={text('Поиск по стране или коду','Search by country or code')}/><div className="compare-picker-list">{filteredCandidates.map(candidate=><button type="button" key={candidate.code} onClick={()=>addCountry(candidate)}><CountryFlag code={candidate.code} picker/><span><b>{candidate.name}</b><small>{categoryLabel(candidate.category)||text('Без категории','No category')}</small></span><Plus size={15}/></button>)}{!filteredCandidates.length&&<p>{text('Стран не найдено или уже все выбраны','No countries found, or all are already selected')}</p>}</div></section></div>,document.body)}
   </section>
 }

@@ -50,10 +50,10 @@ import {
 
 type Place = { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; noteHtml?:string; noteTitle?:string; score: number; favorite?: boolean; customFields?: Record<string,string> }
 type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
-type AtlasData = { places: Place[]; selected: string | null; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: string; projection: string; worldWrap?: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
+type AtlasData = { places: Place[]; selected: string | null; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: string; projection: string; worldWrap?: boolean; mapInertia: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
 const keys = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
 const dockActions = ['locate', 'select', 'measure', 'draw', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
-const defaults: AtlasData = { places: [], selected: null, category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
+const defaults: AtlasData = { places: [], selected: null, category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', mapInertia: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
 const categories = ['Хочу переехать', 'Рассматриваю', 'Отпало', 'Был', 'Свои']
 function normalizeCategoryName(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) return defaults.category
@@ -776,7 +776,7 @@ export default function App() {
         if (nextCountryCode) instance.setFeatureState({ source: 'atlas-country-hover', id: nextCountryCode }, { hover: true })
         hoveredCountryCode.current = nextCountryCode
       }
-      instance.getCanvas().style.cursor = mapDragActive.current ? 'grabbing' : mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : nextCountryCode ? 'pointer' : 'grab'
+      instance.getCanvas().style.cursor = mapDragActive.current ? 'grabbing' : mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : nextCountryCode ? 'pointer' : 'default'
       if (performance.now() - lastCoordsUpdate.current > 200) {
         lastCoordsUpdate.current = performance.now()
         coords.current = { lon, lat }
@@ -788,12 +788,12 @@ export default function App() {
       if(!hoverFrame)hoverFrame=requestAnimationFrame(updateHover)
     })
     instance.on('dragstart', () => { cancelClick(); mapDragActive.current = true; instance.getCanvas().style.cursor = 'grabbing' })
-    instance.on('dragend', () => { mapDragActive.current = false; instance.getCanvas().style.cursor = mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : hoveredCountryCode.current ? 'pointer' : 'grab' })
+    instance.on('dragend', () => { mapDragActive.current = false; instance.getCanvas().style.cursor = mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : hoveredCountryCode.current ? 'pointer' : 'default' })
     instance.on('mouseout', () => {
       cancelAnimationFrame(hoverFrame);hoverFrame=0;latestHover=null
       if (hoveredCountryCode.current) instance.setFeatureState({ source: 'atlas-country-hover', id: hoveredCountryCode.current }, { hover: false })
       hoveredCountryCode.current = null
-      if (!mapDragActive.current) instance.getCanvas().style.cursor = mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : 'grab'
+      if (!mapDragActive.current) instance.getCanvas().style.cursor = mapSelectionModeRef.current || measureActiveRef.current ? 'crosshair' : 'default'
     })
     instance.on('click', e => {
       if (mapSelectionModeRef.current) return
@@ -892,14 +892,14 @@ export default function App() {
     }))
     ;(map.getSource('atlas-measurement') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features })
   }, [map, mapReady, measurePoints])
-  useEffect(() => { if (map) map.getCanvas().style.cursor = measureActive ? 'crosshair' : 'grab' }, [map, measureActive])
+  useEffect(() => { if (map) map.getCanvas().style.cursor = measureActive ? 'crosshair' : 'default' }, [map, measureActive])
   useEffect(() => {
     if (!map) return
     if (mapSelectionMode) map.dragPan.disable()
-    else map.dragPan.enable()
-    map.getCanvas().style.cursor = mapSelectionMode ? 'crosshair' : measureActive ? 'crosshair' : 'grab'
-    return () => map.dragPan.enable()
-  }, [map, mapSelectionMode, measureActive])
+    else map.dragPan.enable({linearity:0.75,maxSpeed:data.mapInertia ? 3600 : 0,deceleration:1800})
+    map.getCanvas().style.cursor = mapSelectionMode ? 'crosshair' : measureActive ? 'crosshair' : 'default'
+    return () => map.dragPan.enable({linearity:0.75,maxSpeed:data.mapInertia ? 3600 : 0,deceleration:1800})
+  }, [map, mapSelectionMode, measureActive, data.mapInertia])
   useEffect(() => {
     const removeSelectedPlaces = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -1236,7 +1236,7 @@ export default function App() {
       save({ places: normalizedPlaces, selected: null }); setNotice(`Импортировано мест: ${places.length}`)
     } catch { setNotice('Не удалось прочитать JSON атласа') }
   }
-  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
+  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
   const extraSettingKeys = ['world-atlas-map-layers','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-dock-maximized']
   function exportSettings() {
     const settings=Object.fromEntries(settingFields.filter(key=>data[key]!==undefined).map(key=>[key,data[key]]))
@@ -1295,6 +1295,7 @@ export default function App() {
           <label><span>{t('Язык','Language')}</span><select value={data.language} onChange={event=>save({language:event.target.value as 'ru'|'en'})}><option value="ru">Русский</option><option value="en">English</option></select></label>
           <label><span>{t('Оформление','Appearance')}</span><select value={data.dark?'dark':'light'} onChange={event=>save({dark:event.target.value==='dark'})}><option value="dark">{t('Тёмное','Dark')}</option><option value="light">{t('Светлое','Light')}</option></select></label>
           <label className="app-settings-wrap"><span>{t('Повторять карту за 180°','Repeat map beyond 180°')}</span><input type="checkbox" checked={data.worldWrap !== false} onChange={event=>save({worldWrap:event.target.checked})}/></label>
+          <label className="app-settings-wrap"><span>{t('Инерция движения карты','Map movement inertia')}</span><input type="checkbox" checked={data.mapInertia} onChange={event=>save({mapInertia:event.target.checked})}/></label>
           <details className="app-settings-layers"><summary>{t('Тема карты и слои','Map style and layers')}</summary><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{[['Политическая','Political'],['Физическая','Physical'],['Регионы','Regions'],['Категории','Categories'],['Тёмная','Dark']].map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}</details>
           <details className="app-settings-transfer"><summary>{t('Настройки: резервная копия','Settings backup')}</summary><div><button type="button" onClick={exportSettings}>{t('Скачать','Download')}</button><button type="button" onClick={()=>settingsImportNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
           <details className="app-settings-transfer"><summary>{t('Данные стран: резервная копия','Country data backup')}</summary><div><button type="button" onClick={()=>void exportAtlas()}>{t('Скачать','Download')}</button><button type="button" onClick={()=>importNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
@@ -1388,7 +1389,7 @@ export default function App() {
   <div className="table-scroll" onPointerDown={beginTableRange} onPointerMove={extendTableRange} onPointerUp={endTableRange} onPointerCancel={endTableRange}>
     <table><thead><tr>{visibleTableColumns.map(column=><th key={column.key} draggable onDragStart={()=>setDraggedTableColumn(column.key)} onDragOver={event=>event.preventDefault()} onDrop={()=>reorderTableColumn(column.key)} onDragEnd={()=>setDraggedTableColumn(null)} title={t('Перетащите, чтобы изменить порядок','Drag to reorder')}>{tableColumnLabel(column)}</th>)}</tr></thead><tbody>{tableRows.map(place=><tr key={place.id} data-place-id={place.id} className={tableSelectedIds.includes(place.id)?'table-row-selected':''} onClick={event=>{if((event.target as HTMLElement).closest('input,button,select,textarea'))return;if(skipTableClick.current){skipTableClick.current=false;return}save({selected:place.id});fly(place.lon,place.lat,5)}}>{visibleTableColumns.map(column=><td key={column.key}>{column.key==='name'?(placeNameLabel(place)||'—'):column.key==='country'?(localizedCountryName(place.country,data.language)||'—'):column.key==='category'?categoryInlineEditing===place.category&&categoryEditPlaceId===place.id?<input className="table-category-edit" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(place.category,categoryDraft.trim()||place.category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(place.category);setCategoryInlineEditing(null);setCategoryEditPlaceId(null)}}}/>:<button type="button" className="table-tag table-category-button" style={{color:colorForCategory(place.category,data.categoryColors)}} onClick={event=>{event.stopPropagation();setCategoryDraft(place.category);setCategoryInlineEditing(place.category);setCategoryEditPlaceId(place.id)}}>{categoryLabel(place.category)}</button>:column.key==='score'?<>{formatRating(place.score,data.language)}/10</>:column.key==='coordinates'?<>{place.lat.toFixed(4)}°, {place.lon.toFixed(4)}°</>:<input className="table-cell-input" aria-label={tableColumnLabel(column) + ': ' + placeDisplayName(place,data.language)} value={place.customFields?.[column.key]||''} onChange={event=>updateCustomTableValue(place,column.key,event.target.value)}/>}</td>)}</tr>)}</tbody></table>{!tableRows.length && <div className="table-empty">{data.places.length?t('По этим фильтрам ничего не найдено','No places match these filters'):t('Добавьте место на карте, чтобы увидеть его здесь','Add a place on the map to see it here')}</div>}
   </div>
-  </div> : data.dockTab === '\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430' ? <WorkspacesPanel language={data.language} dark={data.dark}/> : data.dockTab === 'Сравнение' ? <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} requestedCountry={compareRequest} onRequestHandled={()=>setCompareRequest(null)}/></Suspense> : <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ChartsPanel places={data.places} language={data.language} lightMode={!data.dark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}}/></Suspense>}
+  </div> : data.dockTab === '\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430' ? <WorkspacesPanel language={data.language} dark={data.dark}/> : data.dockTab === 'Сравнение' ? <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} requestedCountry={compareRequest} onRequestHandled={()=>setCompareRequest(null)}/></Suspense> : <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ChartsPanel places={data.places} categories={availableCategories} language={data.language} lightMode={!data.dark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={place=>{save({selected:place.id});fly(place.lon,place.lat,5)}}/></Suspense>}
     </div>
     </div>
 

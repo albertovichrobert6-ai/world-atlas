@@ -27,3 +27,9 @@ test('ring slices represent real shares and do not invent values when every rati
   assert.deepEqual(slices.map(slice=>slice.fraction),[0,.4,.6]);assert.deepEqual(slices.map(slice=>slice.offset),[0,0,.4])
   const empty=ringSlices([{...places[0],score:0},{...places[1],score:0}]);assert.ok(empty.every(slice=>slice.fraction===0&&slice.offset===0))
 })
+
+test("category filtering combines with ratings and keeps matching zero values",()=>{
+  const input=[{...places[0],category:"new"},{...places[3],category:"other"},{...places[7],category:"new"}]
+  assert.deepEqual(selectChartPlaces(input,readChartSettings({categoryFilter:"new"})).map(p=>p.score),[0,10])
+  assert.deepEqual(selectChartPlaces(input,readChartSettings({categoryFilter:"new",filter:"high"})).map(p=>p.score),[10])
+})

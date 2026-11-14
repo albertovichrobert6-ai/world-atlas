@@ -1,18 +1,19 @@
 export type ChartPlace = { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; score: number; favorite?: boolean }
 export type ChartType = 'column' | 'column3d' | 'bar' | 'line' | 'donut' | 'treemap'
-export type ChartSettings = { type: ChartType; showNames: boolean; showValues: boolean; categoryColors: boolean; visibleIds: string[] | null; sort: 'saved' | 'high' | 'low'; filter: 'all' | 'low' | 'mid' | 'high' | 'favorites' }
+export type ChartSettings = { type: ChartType; showNames: boolean; showValues: boolean; categoryColors: boolean; categoryFilter: string | null; visibleIds: string[] | null; sort: 'saved' | 'high' | 'low'; filter: 'all' | 'low' | 'mid' | 'high' | 'favorites' }
 export const CHART_TYPES: { id: ChartType; ru: string; en: string }[] = [
   { id: 'bar', ru: 'Линейчатая', en: 'Horizontal bars' }, { id: 'column', ru: 'Столбчатая', en: 'Columns' },
   { id: 'column3d', ru: 'Объёмная', en: '3D columns' }, { id: 'line', ru: 'Линейная', en: 'Line' },
   { id: 'donut', ru: 'Кольцевая', en: 'Ring' }, { id: 'treemap', ru: 'Дерево', en: 'Category tree' },
 ]
-export const DEFAULT_CHART_SETTINGS: ChartSettings = { type: 'bar', showNames: true, showValues: true, categoryColors: true, visibleIds: null, sort: 'saved', filter: 'all' }
+export const DEFAULT_CHART_SETTINGS: ChartSettings = { type: 'bar', showNames: true, showValues: true, categoryColors: true, categoryFilter: null, visibleIds: null, sort: 'saved', filter: 'all' }
 export function readChartSettings(raw: unknown): ChartSettings {
   const value = raw && typeof raw === 'object' ? raw as Partial<ChartSettings> : {}
   return {
     type: CHART_TYPES.some(type => type.id === value.type) ? value.type! : DEFAULT_CHART_SETTINGS.type,
     showNames: typeof value.showNames === 'boolean' ? value.showNames : true,
     showValues: typeof value.showValues === 'boolean' ? value.showValues : true,
+    categoryFilter: typeof value.categoryFilter === 'string' && value.categoryFilter ? value.categoryFilter : null,
     categoryColors: typeof value.categoryColors === 'boolean' ? value.categoryColors : true,
     visibleIds: Array.isArray(value.visibleIds) ? [...new Set(value.visibleIds.filter(id => typeof id === 'string'))] : null,
     sort: value.sort === 'high' || value.sort === 'low' ? value.sort : 'saved',
@@ -21,7 +22,7 @@ export function readChartSettings(raw: unknown): ChartSettings {
 }
 export function selectChartPlaces(places: ChartPlace[], settings: ChartSettings) {
   const ids = settings.visibleIds === null ? null : new Set(settings.visibleIds)
-  return places.filter(place => (!ids || ids.has(place.id)) && (
+  return places.filter(place => (!settings.categoryFilter || place.category === settings.categoryFilter) && (!ids || ids.has(place.id)) && (
     settings.filter === 'all' || settings.filter === 'favorites' && place.favorite ||
     settings.filter === 'low' && place.score < 4 || settings.filter === 'mid' && place.score >= 4 && place.score < 7 ||
     settings.filter === 'high' && place.score >= 7

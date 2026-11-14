@@ -7,6 +7,7 @@ import InlineName from './InlineName'
 import { MAX_COMPARISON_COUNTRIES } from './comparisonLimits'
 
 type Props = {
+  profileControls?:ReactNode;
   groups: CriterionGroup[]; countries: CompareCountry[]; openGroups: Record<string,boolean>; language: 'ru'|'en'; lightMode: boolean; suspended: boolean;
   onClose:()=>void; onAddGroup:()=>void; onAddCriterion:(groupId:string)=>void;
   onEditGroup:(group:CriterionGroup)=>void; onEditCriterion:(group:CriterionGroup,criterion:Criterion)=>void;
@@ -49,6 +50,7 @@ export default function ComparisonManager(props: Props) {
   return createPortal(<div className={`compare-modal-backdrop${lightMode?' is-light':''}`} inert={suspended||undefined} aria-hidden={suspended||undefined} onMouseDown={event=>{if(event.target===event.currentTarget&&!suspended)props.onClose()}}>
     <section ref={dialog} className="compare-country-picker compare-manager" role="dialog" aria-modal={!suspended||undefined} aria-labelledby="compare-manager-title" onKeyDown={onKeyDown}>
       <header><div><h3 id="compare-manager-title">{text('Управление сравнением','Manage comparison')}</h3><small>{text('Разделы, критерии и выбранные страны','Sections, criteria and selected countries')}</small></div><button type="button" onClick={props.onClose} aria-label={text('Закрыть управление','Close management')}><X size={17}/></button></header>
+      {props.profileControls}
       <div className="compare-manager-tabs"><button type="button" aria-pressed={tab==='structure'} onClick={()=>{setTab('structure');setQuery('')}}>{text('Разделы и критерии','Sections and criteria')} <span>{groups.length} / {groups.reduce((sum,group)=>sum+group.criteria.length,0)}</span></button><button type="button" aria-pressed={tab==='countries'} onClick={()=>{setTab('countries');setQuery('')}}>{text('Страны','Countries')} <span>{countries.length}/{MAX_COMPARISON_COUNTRIES}</span></button></div>
       <input ref={search} type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder={tab==='structure'?text('Найти раздел или критерий','Find a section or criterion'):text('Найти выбранную страну','Find a selected country')} aria-label={text('Поиск в управлении','Search management')}/>
       <div className="compare-manager-tools">{tab==='structure'?<><button type="button" onClick={()=>{setQuery('');props.onAddGroup()}}><Plus size={14}/>{text('Добавить раздел','Add section')}</button><button type="button" onClick={()=>props.onExpandAll(true)}>{text('Раскрыть все','Expand all')}</button><button type="button" onClick={()=>props.onExpandAll(false)}>{text('Свернуть все','Collapse all')}</button></>:<button type="button" disabled={countries.length>=MAX_COMPARISON_COUNTRIES} onClick={()=>{setQuery('');props.onAddCountry()}}><Plus size={14}/>{text('Добавить страну','Add country')}</button>}</div>
@@ -59,7 +61,7 @@ export default function ComparisonManager(props: Props) {
           return <section className="compare-manager-group" key={group.id} data-group-id={group.id}>
             <header><div className="compare-manager-name"><b><InlineName value={name} label={text('Переименовать раздел','Rename section')} onSave={value=>props.onRenameGroup(group.id,value)}/></b><small>{group.criteria.length} {text('критериев','criteria')}</small></div><div className="compare-manager-actions">
               {action(text('Добавить критерий','Add criterion'),()=>{setQuery('');props.onAddCriterion(group.id)},<Plus size={14}/>)}
-              {action(text('Изменить названия раздела на двух языках','Edit section names in both languages'),()=>props.onEditGroup(group),<Pencil size={13}/>)}
+              {action(text('Изменить название раздела','Edit section name'),()=>props.onEditGroup(group),<Pencil size={13}/>)}
               {action(text('Поднять раздел','Move section up'),()=>props.onMoveGroup(group.id,-1),<ArrowUp size={13}/>,groupIndex===0)}
               {action(text('Опустить раздел','Move section down'),()=>props.onMoveGroup(group.id,1),<ArrowDown size={13}/>,groupIndex===groups.length-1)}
               {action(text('Удалить раздел','Delete section'),()=>props.onDeleteGroup(group.id),<Trash2 size={13}/>)}
@@ -70,7 +72,7 @@ export default function ComparisonManager(props: Props) {
               return <div className="compare-manager-criterion" key={criterion.id} data-criterion-id={criterion.id}>
                 <div className="compare-manager-name"><InlineName value={label} label={text('Переименовать критерий','Rename criterion')} onSave={value=>props.onRenameCriterion(group.id,criterion.id,value)}/><small>{language==='ru'?criterion.source:criterion.sourceEn}</small></div>
                 <div className="compare-manager-actions">
-                  {action(text('Изменить названия критерия на двух языках','Edit criterion names in both languages'),()=>props.onEditCriterion(group,criterion),<Pencil size={13}/>)}
+                  {action(text('Изменить название критерия','Edit criterion name'),()=>props.onEditCriterion(group,criterion),<Pencil size={13}/>)}
                   {action(text('Поднять критерий','Move criterion up'),()=>props.onMoveCriterion(group.id,criterion.id,-1),<ArrowUp size={13}/>,index===0)}
                   {action(text('Опустить критерий','Move criterion down'),()=>props.onMoveCriterion(group.id,criterion.id,1),<ArrowDown size={13}/>,index===group.criteria.length-1)}
                   {action(text('Удалить критерий','Delete criterion'),()=>props.onDeleteCriterion(group.id,criterion.id),<Trash2 size={13}/>)}

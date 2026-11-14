@@ -7,7 +7,7 @@ import { ChartsIcon } from './ChartsIcon'
 import { useWorkspace } from './WorkspaceContext'
 import './charts.css'
 
-type Props = { places: ChartPlace[]; language: 'ru' | 'en'; lightMode: boolean; getLabel: (place: ChartPlace) => string; getFlagCode: (place: ChartPlace) => string; getCategoryLabel: (category: string) => string; getCategoryColor: (category: string) => string; onSelect: (place: ChartPlace) => void }
+type Props = { places: ChartPlace[]; categories:string[]; language: 'ru' | 'en'; lightMode: boolean; getLabel: (place: ChartPlace) => string; getFlagCode: (place: ChartPlace) => string; getCategoryLabel: (category: string) => string; getCategoryColor: (category: string) => string; onSelect: (place: ChartPlace) => void }
 function useBox(ref: RefObject<HTMLElement | null>) {
   const [box,setBox] = useState({width:0,height:0})
   useEffect(() => {
@@ -44,7 +44,7 @@ function CartesianChart({places,settings,props,color,number}:ViewProps) {
       <svg className="ac-axis" width="30" height={svgHeight} aria-hidden="true">{ticks.map(tick=><text key={tick} x="24" y={bottom-tick/10*plotHeight+4} textAnchor="end">{tick}</text>)}</svg>
       <div ref={viewport} className="ac-plot-scroll" data-chart-scroll="horizontal" onScroll={event=>setScroll(event.currentTarget.scrollLeft)}>
         <div className="ac-plot-content" style={{width}}>
-          <svg className="ac-plot" width={width} height={svgHeight} viewBox={`0 0 ${width} ${svgHeight}`} role="img" aria-label={props.language==='ru'?'Оценки мест от 0 до 10':'Place ratings from 0 to 10'}>
+          <svg className="ac-plot" width={width} height={svgHeight} viewBox={`0 0 ${width} ${svgHeight}`} role="img" aria-label={props.language==='ru'?'Оценки мест от 0 до 10':'Country ratings from 0 to 10'}>
             <defs><linearGradient id={`ac-area-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ac-accent)" stopOpacity=".16"/><stop offset="1" stopColor="var(--ac-accent)" stopOpacity=".01"/></linearGradient></defs>
             {ticks.map(tick=><line className="ac-grid-line" key={tick} x1="0" x2={width} y1={bottom-tick/10*plotHeight} y2={bottom-tick/10*plotHeight}/>)}
             {settings.type==='line' && <>
@@ -74,13 +74,13 @@ function CartesianChart({places,settings,props,color,number}:ViewProps) {
 
 function HorizontalBars({places,settings,props,color,number}:ViewProps) {
   return <div className="ac-bars" data-chart-scroll="vertical">{places.map(place=><button type="button" className="ac-bar-row" key={place.id} onClick={()=>props.onSelect(place)} aria-label={`${props.getLabel(place)} · ${number(place.score)}/10`} title={`${props.getLabel(place)} · ${number(place.score)}/10`}>
-    <CountryName place={place} props={props} names={settings.showNames}/><span className="ac-rating-track"><i style={{width:`${Math.max(0,Math.min(10,place.score))*10}%`,background:color(place)}}/></span><strong>{settings.showValues?number(place.score):''}</strong>
+    <CountryName place={place} props={props} names={settings.showNames}/><span className="ac-rating-track"><i style={{width:`${Math.max(0,Math.min(10,place.score))*10}%`,background:color(place)}}/><span className="ac-rating-ticks" aria-hidden="true"/>{settings.showValues&&<strong className={place.score<=1?'is-first':undefined} style={{left:`${Math.max(0,Math.min(9,Math.ceil(place.score)-1))*10}%`,color:`color-mix(in srgb, ${color(place)} 15%, white)`,background:`color-mix(in srgb, ${color(place)} 38%, #111820)`}}>{number(place.score)}</strong>}</span>
   </button>)}</div>
 }
 function RingChart(view:ViewProps) {
   const {places,settings,props,color,number}=view
   const root=useRef<HTMLDivElement>(null), box=useBox(root)
-  const size=Math.max(62,Math.min(260,box.height-8,box.width*.25))
+  const size=Math.max(62,Math.min(380,box.height-8,box.width*.32))
   const mean=places.reduce((sum,place)=>sum+place.score,0)/places.length
   const circumference=2*Math.PI*46
   return <div className="ac-ring-layout" ref={root}>
@@ -88,7 +88,7 @@ function RingChart(view:ViewProps) {
       <svg viewBox="0 0 120 120" width={size} height={size} aria-label={props.language==='ru'?'Доли оценок мест':'Place rating shares'}><circle cx="60" cy="60" r="46" fill="none" stroke="var(--ac-line)" strokeWidth="15"/>{ringSlices(places).filter(slice=>slice.fraction>0).map(({place,fraction,offset})=><circle key={place.id} className="ac-ring-slice" cx="60" cy="60" r="46" fill="none" stroke={color(place)} strokeWidth="15" strokeDasharray={`${Math.max(.2,fraction*circumference-1)} ${circumference}`} strokeDashoffset={-offset*circumference} transform="rotate(-90 60 60)" onClick={()=>props.onSelect(place)}><title>{`${props.getLabel(place)} · ${number(place.score)}/10`}</title></circle>)}</svg>
       <div className="ac-ring-center"><strong>{number(mean)}</strong></div>
     </div>
-    <div className="ac-ring-list" data-chart-scroll="vertical">{places.map(place=><button type="button" key={place.id} onClick={()=>props.onSelect(place)} title={`${props.getLabel(place)} · ${number(place.score)}/10`}><i style={{background:color(place)}}/><CountryName place={place} props={props} names={settings.showNames}/><strong>{settings.showValues?number(place.score):''}</strong></button>)}</div>
+    <div className="ac-ring-list" data-chart-scroll="vertical">{places.map(place=><button type="button" key={place.id} onClick={()=>props.onSelect(place)} title={`${props.getLabel(place)} · ${number(place.score)}/10`}>{place.favorite?<Star className="ac-ring-favorite" size={10} fill="currentColor" style={{color:color(place)}} aria-hidden="true"/>:<i style={{background:color(place)}}/>}<CountryName place={place} props={props} names={settings.showNames} favorite={false}/></button>)}</div>
   </div>
 }
 function CategoryTree({places,settings,props,color,number}:ViewProps) {
@@ -104,15 +104,16 @@ function CategoryTree({places,settings,props,color,number}:ViewProps) {
 
 export default function ChartsPanel(props:Props) {
   const {storage}=useWorkspace()
-  const {places,language,lightMode,getCategoryColor,getCategoryLabel,getLabel}=props
+  const {places,categories:availableCategories,language,lightMode,getCategoryColor,getCategoryLabel,getLabel}=props
   const text=(ru:string,en:string)=>language==='ru'?ru:en
   const number=(value:number)=>value.toLocaleString(language==='ru'?'ru-RU':'en-US',{maximumFractionDigits:2})
   const [settings,setSettings]=useState<ChartSettings>(()=>{try{return readChartSettings(JSON.parse(storage.getItem('world-atlas-chart-settings')||'{}'))}catch{return readChartSettings(null)}})
   const [settingsOpen,setSettingsOpen]=useState(false), [query,setQuery]=useState('')
   const root=useRef<HTMLElement>(null), stage=useRef<HTMLDivElement>(null), toggle=useRef<HTMLButtonElement>(null), popup=useRef<HTMLElement>(null)
   const dimensions=useBox(root), compact=dimensions.height>0&&dimensions.height<260
-  const shown=useMemo(()=>selectChartPlaces(places,settings),[places,settings.visibleIds,settings.sort,settings.filter])
+  const shown=useMemo(()=>selectChartPlaces(places,settings),[places,settings.visibleIds,settings.sort,settings.filter,settings.categoryFilter])
   const categories=[...new Set(shown.map(place=>place.category))]
+  useEffect(()=>{if(settings.categoryFilter&&!availableCategories.includes(settings.categoryFilter))setSettings(previous=>({...previous,categoryFilter:null}))},[settings.categoryFilter,availableCategories])
   const filtered=places.filter(place=>getLabel(place).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   const color=(place:ChartPlace)=>settings.categoryColors?getCategoryColor(place.category):'#65d9ac'
   const [popupStyle,setPopupStyle]=useState<CSSProperties>({})
@@ -162,10 +163,10 @@ export default function ChartsPanel(props:Props) {
   })
   const view:ViewProps={places:shown,settings,props,color,number}
   return <section className="ac-root" ref={root} data-compact={compact} data-chart-type={settings.type}>
-    <header className="ac-header"><div className="ac-heading"><ChartsIcon size={18}/><div><h2>{text('Оценки мест','Place ratings')} <span>{shown.length}/{places.length}</span></h2>{!compact&&<small>{text('Ваши оценки от 0 до 10','Your ratings from 0 to 10')}</small>}</div></div>
-      <div className="ac-toolbar"><select aria-label={text('Тип графика','Chart type')} value={settings.type} onChange={event=>patch({type:event.target.value as ChartSettings['type']})}>{CHART_TYPES.map(type=><option key={type.id} value={type.id}>{language==='ru'?type.ru:type.en}</option>)}</select><select aria-label={text('Сортировка графика','Chart sort order')} value={settings.sort} onChange={event=>patch({sort:event.target.value as ChartSettings['sort']})}><option value="saved">{text('Порядок атласа','Atlas order')}</option><option value="high">{text('Сначала лучшие','Highest ratings')}</option><option value="low">{text('Сначала низкие','Lowest ratings')}</option></select><button type="button" className="ac-settings-toggle" ref={toggle} aria-label={text('Настройки графика','Chart settings')} aria-expanded={settingsOpen} aria-haspopup="dialog" onClick={()=>setSettingsOpen(open=>!open)}><Settings2 size={15}/>{text('Настройки','Settings')}</button></div>
+    <header className="ac-header"><div className="ac-heading"><ChartsIcon size={18}/><div><h2>{text('Оценки мест','Country ratings')} <span>{shown.length}/{places.length}</span></h2></div></div>
+      {settings.type!=='treemap'&&shown.length>0&&<div className="ac-legend" aria-label={text('Категории показанных мест','Categories of displayed places')}>{categories.map(category=><span key={category}><i style={{background:settings.categoryColors?getCategoryColor(category):'#65d9ac'}}/>{getCategoryLabel(category)} <small>{shown.filter(place=>place.category===category).length}</small></span>)}</div>}
+      <div className="ac-toolbar"><select aria-label={text('Тип графика','Chart type')} value={settings.type} onChange={event=>patch({type:event.target.value as ChartSettings['type']})}>{CHART_TYPES.map(type=><option key={type.id} value={type.id}>{language==='ru'?type.ru:type.en}</option>)}</select><select aria-label={text('Сортировка и категория','Sort and category')} value={settings.categoryFilter?`category:${settings.categoryFilter}`:settings.sort} onChange={event=>{const value=event.target.value;if(value.startsWith('category:'))patch({categoryFilter:value.slice(9)});else patch({sort:value as ChartSettings['sort'],categoryFilter:null})}}><option value="saved">{text('Порядок атласа','Atlas order')}</option><option value="high">{text('Сначала лучшие','Highest ratings')}</option><option value="low">{text('Сначала низкие','Lowest ratings')}</option><optgroup label={text('Категории','Categories')}>{availableCategories.map(category=><option key={category} value={`category:${category}`}>{getCategoryLabel(category)}</option>)}</optgroup></select><button type="button" className="ac-settings-toggle" ref={toggle} aria-label={text('Настройки графика','Chart settings')} aria-expanded={settingsOpen} aria-haspopup="dialog" onClick={()=>setSettingsOpen(open=>!open)}><Settings2 size={15}/>{text('Настройки','Settings')}</button></div>
     </header>
-    {!compact&&shown.length>0&&<div className="ac-legend" aria-label={text('Категории показанных мест','Categories of displayed places')}>{categories.map(category=><span key={category}><i style={{background:settings.categoryColors?getCategoryColor(category):'#65d9ac'}}/>{getCategoryLabel(category)} <small>{shown.filter(place=>place.category===category).length}</small></span>)}</div>}
     <div className="ac-stage" ref={stage}>{!shown.length?<div className="ac-empty"><ChartsIcon size={22}/><b>{places.length?text('Нет мест для выбранного фильтра','No places match this filter'):text('Здесь появятся ваши оценки','Your ratings will appear here')}</b><span>{places.length?text('Измените фильтр или выбор мест в настройках.','Change the filter or selected places in settings.'):text('Добавьте место в атлас и укажите оценку.','Add a place to the atlas and rate it.')}</span></div>:settings.type==='bar'?<HorizontalBars {...view}/>:settings.type==='donut'?<RingChart {...view}/>:settings.type==='treemap'?<CategoryTree {...view}/>:<CartesianChart {...view}/>}</div>
     {settingsOpen&&createPortal(<aside ref={popup} className={`ac-settings-pop${lightMode?' is-light':''}`} style={popupStyle} role="dialog" aria-label={text('Настройки графика','Chart settings')} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeSettings()}}}>
       <header><h3>{text('Настройки графика','Chart settings')}</h3><button type="button" onClick={closeSettings} aria-label={text('Закрыть настройки графика','Close chart settings')}><X size={16}/></button></header>

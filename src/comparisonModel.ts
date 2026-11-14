@@ -8,7 +8,7 @@ export type CriterionGroup = { id: string; title: string; titleEn: string; crite
 export type DataSource = { name: string; value: number; url?: string; year?: number; unit?: string; indicatorId?: string; loadedAt?:string; sourceUpdatedAt?:string; license?:string; provider?:string; qualifier?:'<'; datasetId?:string; observationType?:'reported'|'modelled'|'forecast'; definitionNote?:string; publicationStatus?:'not_applicable' }
 export type ScoreObservation = { value: number; year: number; sources: DataSource[] }
 export type InternetScore = { value: number | null; year: number; sources: DataSource[]; yearCandidates?:ScoreObservation[]; methodology?: { ru: string; en: string }; comparable?:boolean; comparisonBasis?:'same-year'|'nearby-years'|'different-years'; availability?:DataAvailability; exclusionReason?:string; latestObservation?:DataSource; contextObservations?:DataSource[]; checkedSources?:{name:string;url:string;status:string}[]; maxAgeYears?:number } | null
-export type UserScore = { value: number; note?: string; updatedAt: string } | null
+export type UserScore = { value: number|null; note?: string; updatedAt: string } | null
 export type CompareScore = { countryCode: string; criterionId: string; data: InternetScore }
 
 export const CRITERION_GROUPS:CriterionGroup[] = COMPARISON_CATALOG
