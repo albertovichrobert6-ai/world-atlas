@@ -313,10 +313,8 @@ export default function ComparisonPanel({ candidates, categories, language, cate
   const deleteCriterion=(groupId:string,id:string)=>{if(!window.confirm(text('Удалить критерий и его оценки?','Delete this criterion and its ratings?')))return;patch({groups:groups.map(group=>group.id!==groupId?group:{...group,criteria:group.criteria.filter(item=>item.id!==id)}),users:Object.fromEntries(Object.entries(saved.users).map(([code,ratings])=>[code,Object.fromEntries(Object.entries(ratings).filter(([key])=>key!==id))]))})}
   const countryHeading=(country:CompareCountry)=>{
     const color=country.category.trim()?getCategoryColor(country.category):'#7f93b8'
-    const exp=experienceLabel(country.experience,language)
     return <div className="compare-country-heading" key={country.code}>
-      <div className="compare-country-name" onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}><CountryFlag code={country.code}/><b>{country.name}</b><button type="button" className="compare-remove-country" onClick={()=>removeCountry(country.code)} aria-label={text(`Убрать ${country.name} из сравнения`,`Remove ${country.name} from comparison`)} title={text('Убрать из сравнения','Remove from comparison')}><X size={14}/></button></div>
-      <div className="compare-country-badges"><span className="compare-category-badge" style={{'--category-color':color} as CSSProperties}>{country.favorite?<Star className="compare-category-favorite" size={12} fill="currentColor" aria-hidden="true"/>:<i aria-hidden="true"/>}{categoryLabel(country.category)||text('Без категории','No category')}</span><button type="button" className="compare-experience-badge" onClick={()=>updateExperience(country.code)} title={text('Нажмите, чтобы изменить опыт','Click to change your experience')}>{exp}</button></div>
+      <div className="compare-country-name" onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}><CountryFlag code={country.code}/><span className="compare-country-label"><span className="compare-country-marker" style={{color}} title={`${categoryLabel(country.category)||text('Без категории','No category')}${country.favorite?` · ${text('Избранное','Favorite')}`:''}`} aria-label={`${categoryLabel(country.category)||text('Без категории','No category')}${country.favorite?` · ${text('Избранное','Favorite')}`:''}`}>{country.favorite?<Star size={11} fill="currentColor" aria-hidden="true"/>:<i aria-hidden="true"/>}</span><b>{country.name}</b></span><button type="button" className="compare-remove-country" onClick={()=>removeCountry(country.code)} aria-label={text(`Убрать ${country.name} из сравнения`,`Remove ${country.name} from comparison`)} title={text('Убрать из сравнения','Remove from comparison')}><X size={14}/></button></div>
     </div>
   }
   const ratingCell=(country:CompareCountry,criterionId:string,criterionLabel:string,criterionSource:string,personalOnly:boolean)=>{
@@ -330,7 +328,6 @@ export default function ComparisonPanel({ candidates, categories, language, cate
       {shown.map(countryHeading)}
     </div>
     {!personal&&<div className="compare-summary-row">
-      <div className="compare-summary-label"><b>{text('По данным источников','Source data')}</b><small>{text('равный вес разделов · покрытие указано у каждой страны','equal section weights · coverage shown for each country')}</small></div>
       {shown.map(country=>{
         const total=totalByCode.get(country.code)
         return <div className="compare-summary-value" key={country.code} data-warning={total?.warning||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
@@ -340,7 +337,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
       })}
     </div>
     }<div className="compare-summary-row is-user-summary">
-      <div className="compare-summary-label"><b>{text('По вашему опыту','Your experience')}</b><small>{text('только ваши оценки','your ratings only')}</small></div>
+      <div className="compare-summary-label"><b>{text('По вашему опыту','Your experience')}</b></div>
       {shown.map(country=><div className="compare-summary-value" key={country.code} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}><strong>{number(totalByCode.get(country.code)?.userTotal??null)}</strong><small>{text('критериев:','criteria:')} {totalByCode.get(country.code)?.userCount||0} {text('из','of')} {groups.reduce((sum,group)=>sum+group.criteria.length,0)}</small></div>)}
     </div>
     <div className="compare-final-row">
