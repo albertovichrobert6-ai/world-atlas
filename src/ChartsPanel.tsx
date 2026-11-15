@@ -1,4 +1,6 @@
 import { FlagImage } from './FlagImage'
+import { CountryCountIcon } from './CountryCountIcon'
+import { UN_STATE_CODES } from './countryCatalog'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Search, Settings2, Star, X } from 'lucide-react'
@@ -7,7 +9,7 @@ import { ChartsIcon } from './ChartsIcon'
 import { useWorkspace } from './WorkspaceContext'
 import './charts.css'
 
-type Props = { places: ChartPlace[]; categories:string[]; language: 'ru' | 'en'; lightMode: boolean; getLabel: (place: ChartPlace) => string; getFlagCode: (place: ChartPlace) => string; getCategoryLabel: (category: string) => string; getCategoryColor: (category: string) => string; onSelect: (place: ChartPlace) => void }
+type Props = { places: ChartPlace[]; markedCountryCount:number; categories:string[]; language: 'ru' | 'en'; lightMode: boolean; getLabel: (place: ChartPlace) => string; getFlagCode: (place: ChartPlace) => string; getCategoryLabel: (category: string) => string; getCategoryColor: (category: string) => string; onSelect: (place: ChartPlace) => void }
 function useBox(ref: RefObject<HTMLElement | null>) {
   const [box,setBox] = useState({width:0,height:0})
   useEffect(() => {
@@ -163,7 +165,7 @@ export default function ChartsPanel(props:Props) {
   })
   const view:ViewProps={places:shown,settings,props,color,number}
   return <section className="ac-root" ref={root} data-compact={compact} data-chart-type={settings.type}>
-    <header className="ac-header"><div className="ac-heading"><ChartsIcon size={18}/><div><h2>{text('Оценки мест','Country ratings')} <span>{shown.length}/{places.length}</span></h2></div></div>
+    <header className="ac-header"><div className="ac-heading"><CountryCountIcon size={17}/><div><h2><span title={text('Отмечено государств из 195: члены ООН и государства-наблюдатели. Территории в это число не входят.','Saved states out of 195: UN members and observer states. Territories are excluded.')}>{props.markedCountryCount}/{UN_STATE_CODES.size}</span></h2></div></div>
       {settings.type!=='treemap'&&shown.length>0&&<div className="ac-legend" aria-label={text('Категории показанных мест','Categories of displayed places')}>{categories.map(category=><span key={category}><i style={{background:settings.categoryColors?getCategoryColor(category):'#65d9ac'}}/>{getCategoryLabel(category)} <small>{shown.filter(place=>place.category===category).length}</small></span>)}</div>}
       <div className="ac-toolbar"><select aria-label={text('Тип графика','Chart type')} value={settings.type} onChange={event=>patch({type:event.target.value as ChartSettings['type']})}>{CHART_TYPES.map(type=><option key={type.id} value={type.id}>{language==='ru'?type.ru:type.en}</option>)}</select><select aria-label={text('Сортировка и категория','Sort and category')} value={settings.categoryFilter?`category:${settings.categoryFilter}`:settings.sort} onChange={event=>{const value=event.target.value;if(value.startsWith('category:'))patch({categoryFilter:value.slice(9)});else patch({sort:value as ChartSettings['sort'],categoryFilter:null})}}><option value="saved">{text('Порядок атласа','Atlas order')}</option><option value="high">{text('Сначала лучшие','Highest ratings')}</option><option value="low">{text('Сначала низкие','Lowest ratings')}</option><optgroup label={text('Категории','Categories')}>{availableCategories.map(category=><option key={category} value={`category:${category}`}>{getCategoryLabel(category)}</option>)}</optgroup></select><button type="button" className="ac-settings-toggle" ref={toggle} aria-label={text('Настройки графика','Chart settings')} aria-expanded={settingsOpen} aria-haspopup="dialog" onClick={()=>setSettingsOpen(open=>!open)}><Settings2 size={15}/>{text('Настройки','Settings')}</button></div>
     </header>

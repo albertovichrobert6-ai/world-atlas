@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpRight, BringToFront, Check, Circle, Copy, Hand, ImagePlus, Minus, MousePointer2, Pencil, Plus, Redo2, Scan, SendToBack, Square, Trash2, Type, Undo2, X } from 'lucide-react'
+import { ArrowUpRight, BringToFront, Check, Circle, Copy, Eraser, Hand, ImagePlus, Minus, MousePointer2, Pencil, Plus, Redo2, Scan, SendToBack, Square, Trash2, Type, Undo2, X } from 'lucide-react'
 import { blankDrawing, fitDrawingImage, parseDrawingScene, type DrawingScene, type DrawingShape } from './noteDrawingModel'
 import DrawingSceneView from './DrawingSceneView'
+import { nearDrawingStroke } from './mapDrawingModel'
 import './note-drawing.css'
 
-type Tool='select'|'pen'|'rect'|'ellipse'|'arrow'|'text'|'hand'
+type Tool='select'|'pen'|'erase'|'rect'|'ellipse'|'arrow'|'text'|'hand'
 type Point={x:number;y:number}
 type View={x:number;y:number;zoom:number}
-type Drag={kind:'pan'|'draw'|'move'|'resize';start:Point;client:Point;base:DrawingScene;view:View;id?:string;corner?:string;points?:Point[]}
+type Drag={kind:'pan'|'draw'|'move'|'resize'|'erase';start:Point;client:Point;base:DrawingScene;view:View;id?:string;corner?:string;points?:Point[]}
 type Props={initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;language:'ru'|'en';lightMode:boolean;onSave:(scene:DrawingScene)=>void;onClose:()=>void}
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
-const tools:Array<[Tool,string,string,typeof Pencil,string]>=[['select','Выделение','Select',MousePointer2,'V'],['pen','Карандаш','Pencil',Pencil,'P'],['rect','Прямоугольник','Rectangle',Square,'R'],['ellipse','Эллипс','Ellipse',Circle,'O'],['arrow','Стрелка','Arrow',ArrowUpRight,'A'],['text','Текст в точке','Text at point',Type,'T'],['hand','Перемещение холста','Pan canvas',Hand,'H']]
+const tools:Array<[Tool,string,string,typeof Pencil,string]>=[['select','Выделение','Select',MousePointer2,'V'],['pen','Карандаш','Pencil',Pencil,'P'],['erase','Ластик','Eraser',Eraser,'E'],['rect','Прямоугольник','Rectangle',Square,'R'],['ellipse','Эллипс','Ellipse',Circle,'O'],['arrow','Стрелка','Arrow',ArrowUpRight,'A'],['text','Текст в точке','Text at point',Type,'T'],['hand','Перемещение холста','Pan canvas',Hand,'H']]
 function textSize(value:string,size:number,bold=false){
   const context=document.createElement('canvas').getContext('2d')!
   context.font=`${bold?'700':'400'} ${size}px Arial`
@@ -72,6 +73,11 @@ export default function NoteDrawingEditor({initial,initialTool='pen',initialText
     const rect=viewport.current!.getBoundingClientRect(),current=viewRef.current
     return {x:(event.clientX-rect.left-current.x)/current.zoom,y:(event.clientY-rect.top-current.y)/current.zoom}
   }
+  const eraseAt=(point:Point)=>{
+    const radius=12/viewRef.current.zoom
+    const remaining=sceneRef.current.shapes.filter(shape=>shape.type!=='pen'||!nearDrawingStroke((shape.points||[]).map(([x,y])=>({x:shape.x+x*shape.width,y:shape.y+y*shape.height})),point.x,point.y,radius+shape.strokeWidth/2))
+    if(remaining.length!==sceneRef.current.shapes.length){show({...sceneRef.current,shapes:remaining});setSelected(null)}
+  }
   const start=(event:ReactPointerEvent<SVGSVGElement>)=>{
     if(event.button!==0&&event.button!==1)return
     if((event.target as Element).closest('foreignObject'))return
@@ -80,18 +86,20 @@ export default function NoteDrawingEditor({initial,initialTool='pen',initialText
     svg.current?.setPointerCapture(event.pointerId)
     const common={start:point,client:{x:event.clientX,y:event.clientY},base:sceneRef.current,view:viewRef.current}
     if(tool==='hand'||space||event.button===1){drag.current={...common,kind:'pan'};return}
-    if(corner&&selected){drag.current={...common,kind:'resize',id:selected,corner};return}
+    if(tool==='erase'){setSelected(null);drag.current={...common,kind:'erase'};eraseAt(point);return}
+    if(tool==='select'&&corner&&selected){drag.current={...common,kind:'resize',id:selected,corner};return}
     if(tool==='select'){
       setSelected(id||null);if(shape)drag.current={...common,kind:'move',id:shape.id};return
     }
     if(point.x<0||point.x>scene.width||point.y<0||point.y>scene.height)return
     if(tool==='text'){startText(point,shape?.type==='text'?shape:undefined);return}
     const nextId=crypto.randomUUID(),item:DrawingShape={id:nextId,type:tool,x:point.x,y:point.y,width:1,height:1,color,strokeWidth,fill,...(tool==='pen'?{points:[[0,0]] as [number,number][]}:{})}
-    show({...sceneRef.current,shapes:[...sceneRef.current.shapes,item]});setSelected(nextId);drag.current={...common,kind:'draw',id:nextId,points:[point]}
+    show({...sceneRef.current,shapes:[...sceneRef.current.shapes,item]});setSelected(tool==='pen'?null:nextId);drag.current={...common,kind:'draw',id:nextId,points:[point]}
   }
   const move=(event:ReactPointerEvent<SVGSVGElement>)=>{
     const action=drag.current;if(!action)return
     const point=world(event)
+    if(action.kind==='erase'){eraseAt(point);return}
     if(action.kind==='pan'){showView({...action.view,x:action.view.x+event.clientX-action.client.x,y:action.view.y+event.clientY-action.client.y});return}
     if(action.kind==='move'){
       const item=action.base.shapes.find(shape=>shape.id===action.id)!
@@ -117,10 +125,17 @@ export default function NoteDrawingEditor({initial,initialTool='pen',initialText
   const reorder=(front:boolean)=>{if(selectedShape){const rest=sceneRef.current.shapes.filter(shape=>shape.id!==selected);commit({...sceneRef.current,shapes:front?[...rest,selectedShape]:[selectedShape,...rest]})}}
   const imageFile=async(value?:File)=>{
     if(!value)return
-    if(!['image/png','image/jpeg','image/webp','image/gif','image/avif'].includes(value.type)||value.size>750_000){setError(text('Выберите растровое изображение до 750 КБ.','Choose a raster image up to 750 KB.'));return}
+    if(!value.type.startsWith('image/')&&!/\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(value.name)){setError(text('Выберите растровое изображение.','Choose a raster image.'));return}
     try{
-      const src=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(value)})
+      let src=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(value)})
       const image=await new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src})
+      if(src.length>=1_200_000||!/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(src)){
+        const scale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas')
+        canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale))
+        const ctx=canvas.getContext('2d');if(!ctx)throw new Error('canvas unavailable');ctx.drawImage(image,0,0,canvas.width,canvas.height)
+        for(const quality of [.9,.8,.7,.6,.45]){src=canvas.toDataURL('image/webp',quality);if(src.length<1_200_000)break}
+        if(src.length>=1_200_000)throw new Error('image too large')
+      }
       const next=fitDrawingImage(image.naturalWidth,image.naturalHeight,src)
       commit({...next,shapes:sceneRef.current.shapes});setError('');requestAnimationFrame(fit)
     }catch{setError(text('Не удалось открыть изображение.','Could not open the image.'))}
@@ -145,7 +160,7 @@ export default function NoteDrawingEditor({initial,initialTool='pen',initialText
   }
   const button=(name:string,label:string,icon:React.ReactNode,action:()=>void,disabled=false,active=false)=><button type="button" data-drawing-tool={name} title={label} aria-label={label} aria-pressed={active} disabled={disabled} onClick={action}>{icon}</button>
   const fontSizes=[...new Set([12,16,20,24,28,32,40,48,64,80,120,Math.round(selectedShape?.fontSize||fontSize)])].sort((a,b)=>a-b)
-  return createPortal(<section className={`note-drawing-modal${lightMode?' is-light':''}`} ref={root} role="dialog" aria-modal="true" aria-label={text('Редактор рисунка','Drawing editor')} tabIndex={-1} onKeyDown={key} onKeyUp={event=>{event.stopPropagation();if(event.code==='Space')setSpace(false)}}>
+  return createPortal(<section className={`note-drawing-modal${lightMode?' is-light':''}`} ref={root} role="dialog" aria-modal="true" aria-label={text('Редактор рисунка','Drawing editor')} tabIndex={-1} onPaste={event=>{const image=Array.from(event.clipboardData.items).find(item=>item.type.startsWith('image/'))?.getAsFile();if(image){event.preventDefault();void imageFile(image)}}} onKeyDown={key} onKeyUp={event=>{event.stopPropagation();if(event.code==='Space')setSpace(false)}}>
     <header><span><Pencil size={17}/><b>{text(scene.image?'Рисунок на изображении':'Рисунок',scene.image?'Draw on image':'Drawing')}</b><small>{scene.width} × {scene.height}</small></span><div><button type="button" className="drawing-cancel" onClick={onClose}>{text('Отмена','Cancel')}</button><button type="button" className="drawing-save" data-drawing-tool="save" onClick={save} disabled={!scene.image&&!scene.shapes.some(shape=>shape.type!=='text'||shape.text?.trim())}><Check size={15}/>{text('Сохранить в записи','Save to note')}</button><button type="button" aria-label={text('Закрыть рисунок','Close drawing')} onClick={onClose}><X size={18}/></button></div></header>
     <div className="drawing-toolbar" role="toolbar" aria-label={text('Инструменты рисунка','Drawing tools')}>
       <div>{tools.map(([name,ru,en,Icon,shortcut])=>button(name,`${text(ru,en)} · ${shortcut}`,<Icon size={17}/>,()=>{if(editing)finishText();setTool(name)},false,tool===name))}</div>
@@ -159,12 +174,12 @@ export default function NoteDrawingEditor({initial,initialTool='pen',initialText
       <input ref={file} hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={event=>{void imageFile(event.target.files?.[0]);event.target.value=''}}/>
     </div>
     <div className="drawing-viewport" ref={viewport} data-drawing-viewport onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();void imageFile(event.dataTransfer.files[0])}}>
-      <svg ref={svg} className="drawing-workspace" style={{cursor:space||tool==='hand'?'grab':tool==='select'?'default':tool==='text'?'text':'crosshair'}} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onDoubleClick={event=>{const id=(event.target as Element).closest('[data-drawing-shape]')?.getAttribute('data-drawing-shape'),shape=scene.shapes.find(item=>item.id===id);if(shape?.type==='text')startText({x:shape.x,y:shape.y},shape)}}>
+      <svg ref={svg} className="drawing-workspace" style={{cursor:space||tool==='hand'?'grab':tool==='select'?'default':tool==='text'?'text':tool==='erase'?'cell':'crosshair'}} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onDoubleClick={event=>{const id=(event.target as Element).closest('[data-drawing-shape]')?.getAttribute('data-drawing-shape'),shape=scene.shapes.find(item=>item.id===id);if(shape?.type==='text')startText({x:shape.x,y:shape.y},shape)}}>
         <defs><clipPath id="note-drawing-artboard"><rect width={scene.width} height={scene.height}/></clipPath></defs>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
           <rect width={scene.width} height={scene.height} className="drawing-artboard-shadow"/>
           <g clipPath="url(#note-drawing-artboard)"><DrawingSceneView scene={scene}/></g>
-          {selectedShape&&!editing&&<g className="drawing-selection" fill="#fff" stroke="#4383f3" strokeWidth={1.2/view.zoom}><rect x={selectedShape.x-3/view.zoom} y={selectedShape.y-3/view.zoom} width={selectedShape.width+6/view.zoom} height={selectedShape.height+6/view.zoom} fill="none" pointerEvents="none"/>{[['nw',selectedShape.x,selectedShape.y],['ne',selectedShape.x+selectedShape.width,selectedShape.y],['se',selectedShape.x+selectedShape.width,selectedShape.y+selectedShape.height],['sw',selectedShape.x,selectedShape.y+selectedShape.height]].map(([corner,x,y])=><rect key={String(corner)} data-drawing-resize={corner} x={Number(x)-4/view.zoom} y={Number(y)-4/view.zoom} width={8/view.zoom} height={8/view.zoom} style={{cursor:`${corner}-resize`}}/>)}</g>}
+          {tool==='select'&&selectedShape&&!editing&&<g className="drawing-selection" fill="#fff" stroke="#4383f3" strokeWidth={1.2/view.zoom}><rect x={selectedShape.x-3/view.zoom} y={selectedShape.y-3/view.zoom} width={selectedShape.width+6/view.zoom} height={selectedShape.height+6/view.zoom} fill="none" pointerEvents="none"/>{[['nw',selectedShape.x,selectedShape.y],['ne',selectedShape.x+selectedShape.width,selectedShape.y],['se',selectedShape.x+selectedShape.width,selectedShape.y+selectedShape.height],['sw',selectedShape.x,selectedShape.y+selectedShape.height]].map(([corner,x,y])=><rect key={String(corner)} data-drawing-resize={corner} x={Number(x)-4/view.zoom} y={Number(y)-4/view.zoom} width={8/view.zoom} height={8/view.zoom} style={{cursor:`${corner}-resize`}}/>)}</g>}
         </g>
       </svg>
       {editedShape&&<textarea ref={input} className="drawing-text-input" aria-label={text('Надпись на рисунке','Drawing label')} placeholder={text('Введите текст','Type text')} value={editedShape.text} style={{left:view.x+editedShape.x*view.zoom,top:view.y+editedShape.y*view.zoom,width:Math.max(180,editedShape.width)*view.zoom,height:Math.max(editedShape.height,48)*view.zoom,fontSize:(editedShape.fontSize||28)*view.zoom,fontWeight:editedShape.bold?700:400,color:editedShape.color,lineHeight:1.3}} onChange={event=>updateShape(editedShape.id,{text:event.target.value,...textSize(event.target.value,editedShape.fontSize||28,editedShape.bold)},false)} onBlur={finishText} onKeyDown={event=>{event.stopPropagation();if(event.key==='Escape'||(event.key==='Enter'&&(event.ctrlKey||event.metaKey))){event.preventDefault();finishText()}}}/>}

@@ -44,7 +44,7 @@
 .compare-add-country:hover, .compare-category-picker:hover { border-color: var(--cmp-you); background: var(--cmp-surface); }
 .compare-add-country:disabled { opacity: .45; cursor: default; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-.compare-notice, .compare-minimum-notice { margin: 12px 24px; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--cmp-you) 35%, transparent); border-radius: 8px; background: var(--cmp-final-bg); color: var(--cmp-subtle); font-size: 12px; }
+.compare-notice { margin: 12px 24px; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--cmp-you) 35%, transparent); border-radius: 8px; background: var(--cmp-final-bg); color: var(--cmp-subtle); font-size: 12px; }
 .compare-notice { position: sticky; top: 0; z-index: 10; }
 .compare-insights { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .compare-insights-heading { flex: 0 0 auto; margin-right: 4px; color: var(--cmp-muted); font-size: 11px; font-weight: 500; }
@@ -313,7 +313,7 @@
   .compare-group-title > b { font-size: 12px; }
   .compare-criterion-label > b { font-size: 12px; }
   .compare-criterion-label > small { font-size: 10px; }
-  .compare-empty-countries, .compare-minimum-notice, .compare-notice { margin-inline: 12px; }
+  .compare-empty-countries, .compare-notice { margin-inline: 12px; }
   .compare-country-picker { width: calc(100vw - 24px); padding: 16px; }
 }
 @media (max-width: 600px) {

@@ -253,3 +253,7 @@
 .map-topbar .app-settings{pointer-events:auto;z-index:10}.app-settings-layers summary{cursor:pointer;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}.app-settings-layers .theme-menu{margin-top:10px}.app-settings-layers .check-row{font-size:13px}.app-settings-layers input{cursor:pointer}
 
 .map-topbar .header-actions>.app-settings-trigger{width:40px;height:40px;border-radius:50%}.app-settings-wrap{min-height:40px}.app-settings-wrap input{accent-color:var(--green);width:16px;height:16px;cursor:pointer}
+
+.legend-manager .legend-category-grid{order:0}.legend-manager .legend-manager-head{order:1}.legend-manager .legend-manager-note{order:2}
+
+.legend-manager{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:start;align-items:start;gap:12px}.legend-manager .legend-category-grid{grid-column:1;grid-row:1}.legend-manager .legend-manager-head{grid-column:2;grid-row:1;justify-content:flex-end}.legend-manager .legend-manager-note{grid-column:1 / -1;grid-row:2}

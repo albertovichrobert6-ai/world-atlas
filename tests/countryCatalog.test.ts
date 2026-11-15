@@ -46,3 +46,10 @@ test('every selectable country has a valid local flag PNG', () => {
     assert.ok(image.readUInt32BE(20) > 0, `${code} height`)
   }
 })
+
+test("UN country count excludes territories and includes observer states", async()=>{
+  const {UN_STATE_CODES}=await import("../src/countryCatalog.ts")
+  assert.equal(UN_STATE_CODES.size,195)
+  for(const code of ["VA","PS","FR","US"])assert.ok(UN_STATE_CODES.has(code))
+  for(const code of ["AQ","GL","AX","TW","XK"])assert.ok(!UN_STATE_CODES.has(code))
+})

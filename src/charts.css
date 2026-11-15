@@ -116,3 +116,5 @@
 
 
 .ac-rating-track>strong.is-first{border-radius:5px}
+
+.ac-heading h2>span:first-child{margin-left:0}

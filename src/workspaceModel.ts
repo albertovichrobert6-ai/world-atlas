@@ -1,6 +1,6 @@
 export const WORKSPACES_KEY='world-atlas-workspaces-v1'
 export const WORKSPACE_DATA_KEY='world-atlas-v1'
-export const MAX_WORKSPACES=7
+export const MAX_WORKSPACES=6
 export type Workspace={id:string;name:string;createdAt:string}
 export const workspaceDisplayName=(id:string,name:string,language:'ru'|'en')=>id==='main'&&name==='Основное'&&language==='en'?'Main':name
 export type WorkspaceRegistry={version:1;activeId:string;items:Workspace[];deletedIds:string[]}

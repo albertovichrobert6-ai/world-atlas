@@ -390,7 +390,6 @@ export default function ComparisonPanel({ candidates, categories, language, cate
 
   return <section className="compare-workspace" aria-label={text('Сравнение стран','Country comparison')}>
 
-    {countries.length<2&&<div className="compare-minimum-notice" role="status">{text('Добавьте ещё одну страну, чтобы сравнить результаты','Add another country to compare results')}</div>}
     {notice&&<div className="compare-notice" role="status">{notice}</div>}
 
     <div className="compare-mobile-country"><label>{text('Страна','Country')}<select value={mobileSelected?.code||''} onChange={event=>setMobileCountry(event.target.value)}>{countries.map(country=><option value={country.code} key={country.code}>{country.name}</option>)}</select></label></div>

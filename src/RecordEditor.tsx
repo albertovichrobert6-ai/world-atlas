@@ -1,4 +1,5 @@
 import { FlagImage } from './FlagImage'
+import { NotePinIcon } from './NotePinIcon'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
@@ -13,7 +14,7 @@ import Image from '@tiptap/extension-image'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import { Placeholder } from '@tiptap/extensions'
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Code2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Maximize, Minimize, Minus, PencilRuler, Pin, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Code2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Minus, PencilRuler, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
 import { cleanNoteHtml, initialNoteHtml, safeNoteImage, safeNoteLink } from './noteFormatting'
 import './record-editor.css'
 import { NoteAudio } from './NoteAudio'
@@ -21,13 +22,13 @@ import { NoteDrawing } from './NoteDrawing'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-type Props={id:string;note:string;noteHtml?:string;language:'ru'|'en';lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
+type Props={id:string;note:string;noteHtml?:string;language:'ru'|'en';lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
 
 export default function RecordEditor(props:Props) {
-  const {id,note,noteHtml,language,lightMode,isFullscreen,onToggleFullscreen,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
+  const {id,note,noteHtml,language,lightMode,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
   const text=(ru:string,en:string)=>language==='ru'?ru:en
   const [preview,setPreview]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
   const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number}}|null>(null)
@@ -158,8 +159,25 @@ export default function RecordEditor(props:Props) {
   }
   const imageFile=async(file?:File)=>{
     if(!file)return
-    if(!['image/png','image/jpeg','image/webp','image/gif','image/avif'].includes(file.type)||file.size>750_000){setError(text('Выберите PNG, JPG, WebP, GIF или AVIF до 750 КБ.','Choose PNG, JPG, WebP, GIF or AVIF up to 750 KB.'));return}
-    const reader=new FileReader();reader.onload=()=>{setUrl(String(reader.result));if(!label)setLabel(file.name);setError('')};reader.onerror=()=>setError(text('Не удалось прочитать файл.','Could not read the file.'));reader.readAsDataURL(file)
+    setUrl('');setError('')
+    if(!file.type.startsWith('image/')&&!/\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(file.name)){setError(text('Выберите изображение.','Choose an image.'));return}
+    try{
+      let src=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)})
+      if(!safeNoteImage(src)){
+        const image=await new Promise<HTMLImageElement>((resolve,reject)=>{const img=new window.Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src})
+        const canvas=document.createElement('canvas'),context=canvas.getContext('2d');if(!context)throw new Error('canvas unavailable')
+        let scale=Math.min(1,2000/Math.max(image.naturalWidth,image.naturalHeight))
+        for(let attempt=0;attempt<6;attempt++){
+          canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale))
+          context.drawImage(image,0,0,canvas.width,canvas.height)
+          for(const quality of [.9,.8,.7,.6,.45]){src=canvas.toDataURL('image/webp',quality);if(safeNoteImage(src))break}
+          if(safeNoteImage(src))break
+          scale*=.75
+        }
+        if(!safeNoteImage(src))throw new Error('image too large')
+      }
+      setUrl(src);if(!label)setLabel(file.name);setError('')
+    }catch{setError(text('Не удалось открыть изображение. Попробуйте другой файл.','Could not open the image. Try another file.'))}
   }
   const startDrawing=(textMode=false)=>{
     const selected=editor.state.selection instanceof NodeSelection?editor.state.selection.node:null,position=editor.state.selection.from
@@ -222,9 +240,9 @@ export default function RecordEditor(props:Props) {
         </div>
       </div>
       {focusMode ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
-        {countryTabs.map(country=><button type="button" className="record-country-tab" key={country.id} aria-current={country.id===id} aria-label={country.name} title={country.name} onContextMenu={event=>{event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width="20" height="14" alt=""/><span>{country.name}</span>{country.pinned&&<Pin className="record-country-pin" size={12} aria-label={text('Закреплено','Pinned')}/>}</button>)}
+        {countryTabs.map(country=><div className="record-country-tab-wrap" key={country.id} onContextMenu={event=>{event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}}><button type="button" className="record-country-tab" aria-current={country.id===id} aria-label={country.name} title={country.name} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width="20" height="14" alt=""/><span>{country.name}</span></button><button type="button" className="record-country-pin-button" aria-pressed={country.pinned} aria-label={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} title={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} onClick={()=>onTogglePin(country.id)}><NotePinIcon size={10} filled={country.pinned}/></button></div>)}
       </div> : null}
-      <div className="record-editor-layout"><button type="button" data-record-tool="focus" title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')} aria-label={text('Скрыть или показать список стран','Toggle country list')} aria-pressed={focusMode} onClick={()=>setFocusMode(!focusMode)}>{focusMode?<PanelLeftOpen/>:<PanelLeftClose/>}</button><button type="button" data-record-tool="fullscreen" title={text(isFullscreen?'Вернуть размер панели':'Панель на весь экран',isFullscreen?'Restore panel size':'Expand panel')} aria-label={text('Развернуть или восстановить панель','Expand or restore panel')} aria-pressed={isFullscreen} onClick={onToggleFullscreen}>{isFullscreen?<Minimize/>:<Maximize/>}</button></div>
+      <div className="record-editor-layout"><button type="button" data-record-tool="focus" title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')} aria-label={text('Скрыть или показать список стран','Toggle country list')} aria-pressed={focusMode} onClick={()=>setFocusMode(!focusMode)}>{focusMode?<PanelLeftOpen/>:<PanelLeftClose/>}</button></div>
     </div>
     {imageTextMode&&<div className="record-painter-hint">{text('Нажмите на изображение в том месте, где нужна надпись. Для обычной надписи откройте рисование и выберите «Текст».','Click the image where you want to add text. For a plain label, open Drawing and choose Text.')}<button type="button" onClick={()=>setImageTextMode(false)} aria-label={text('Отменить выбор изображения','Cancel image selection')}><X size={12}/></button></div>}
     {countryMenu&&createPortal(<div className="record-country-menu" role="menu" style={{left:countryMenu.x,top:countryMenu.y}}><button type="button" role="menuitem" onClick={()=>{onTogglePin(countryMenu.id);setCountryMenu(null)}}>{countryTabs.find(country=>country.id===countryMenu.id)?.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')}</button></div>,document.body)}
@@ -235,7 +253,7 @@ export default function RecordEditor(props:Props) {
     {board&&<Suspense fallback={null}><NoteDrawingEditor initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} language={language} lightMode={lightMode} onSave={saveDrawing} onClose={()=>{boardBookmark.current=null;setBoard(null)}}/></Suspense>}
     {menu&&createPortal(<section ref={popup} className={`record-editor-popover${lightMode?' is-light':''}`} style={popupStyle} role="dialog" aria-label={text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}>
       <header><b>{text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}</b><button type="button" onClick={()=>{setMenu(null);editor.commands.focus()}} aria-label={text('Закрыть инструмент','Close tool')}><X size={15}/></button></header>
-      {(menu==='link'||menu==='image')&&<form onSubmit={event=>{event.preventDefault();if(menu==='link')insertLink();else insertImage()}}><label>{menu==='link'?text('Адрес ссылки','Link URL'):text('Адрес изображения','Image URL')}<input autoFocus value={url.startsWith('data:')?'':url} onChange={event=>setUrl(event.target.value)} placeholder="https://…" aria-label={text('Адрес','URL')}/></label><label>{menu==='link'?text('Текст ссылки','Link text'):text('Описание изображения','Image description')}<input value={label} onChange={event=>setLabel(event.target.value)} aria-label={text('Описание','Description')}/></label>{menu==='image'&&<label className="record-image-file">{url.startsWith('data:')?<><Check size={13}/>{text('Файл выбран','File selected')}</>:text('Или выберите файл до 750 КБ','Or choose a file up to 750 KB')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={event=>void imageFile(event.target.files?.[0])}/></label>}<div className="record-popover-actions">{menu==='link'&&editor.isActive('link')&&<button type="button" onClick={()=>{withSelection().unsetLink().run();setMenu(null)}}>{text('Убрать ссылку','Remove link')}</button>}<button className="record-apply" type="submit">{text('Применить','Apply')}</button></div></form>}
+      {(menu==='link'||menu==='image')&&<form onSubmit={event=>{event.preventDefault();if(menu==='link')insertLink();else insertImage()}}><label>{menu==='link'?text('Адрес ссылки','Link URL'):text('Адрес изображения','Image URL')}<input autoFocus value={url.startsWith('data:')?'':url} onChange={event=>setUrl(event.target.value)} placeholder="https://…" aria-label={text('Адрес','URL')}/></label><label>{menu==='link'?text('Текст ссылки','Link text'):text('Описание изображения','Image description')}<input value={label} onChange={event=>setLabel(event.target.value)} aria-label={text('Описание','Description')}/></label>{menu==='image'&&<label className="record-image-file">{url.startsWith('data:')?<><Check size={13}/>{text('Файл выбран','File selected')}</>:text('Или выберите изображение','Or choose an image')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" onChange={event=>void imageFile(event.target.files?.[0])}/></label>}<div className="record-popover-actions">{menu==='link'&&editor.isActive('link')&&<button type="button" onClick={()=>{withSelection().unsetLink().run();setMenu(null)}}>{text('Убрать ссылку','Remove link')}</button>}<button className="record-apply" type="submit">{text('Применить','Apply')}</button></div></form>}
       {menu==='table'&&<><form onSubmit={event=>{event.preventDefault();withSelection().insertTable({rows:Math.max(1,Math.min(20,rows)),cols:Math.max(1,Math.min(8,columns)),withHeaderRow:true}).run();setMenu(null)}}><div className="record-table-size"><label>{text('Строки','Rows')}<input aria-label={text('Число строк','Number of rows')} type="number" min="1" max="20" value={rows} onChange={event=>setRows(Number(event.target.value))}/></label><label>{text('Столбцы','Columns')}<input aria-label={text('Число столбцов','Number of columns')} type="number" min="1" max="8" value={columns} onChange={event=>setColumns(Number(event.target.value))}/></label></div><button className="record-apply" type="submit">{text('Вставить таблицу','Insert table')}</button></form>{editor.isActive('table')&&<div className="record-table-tools">{[
         ['Добавить строку','Add row',()=>editor.chain().focus().addRowAfter().run()],['Убрать строку','Delete row',()=>editor.chain().focus().deleteRow().run()],['Добавить столбец','Add column',()=>editor.chain().focus().addColumnAfter().run()],['Убрать столбец','Delete column',()=>editor.chain().focus().deleteColumn().run()],['Строка заголовка','Toggle header row',()=>editor.chain().focus().toggleHeaderRow().run()],['Объединить / разделить','Merge / split cells',()=>editor.chain().focus().mergeOrSplit().run()],['Удалить таблицу','Delete table',()=>editor.chain().focus().deleteTable().run()],
       ].map(([ru,en,action])=><button key={String(en)} type="button" disabled={en==='Merge / split cells'&&!editor.can().mergeOrSplit()} onClick={()=>{(action as ()=>unknown)();setMenu(null)}}>{text(String(ru),String(en))}</button>)}</div>}</>}

@@ -7,6 +7,11 @@ export type CountryCandidate = { code: string; name: string; category: string; f
 // DisplayNames also recognises pseudo-locales, unions and retired codes; it is
 // used for labels only, never to decide which countries exist in the picker.
 const supportedCodes = new Set(countryCodes)
+// UN member states plus the Holy See and Palestine. Other ISO entries are territories,
+// disputed or special-status areas, and are still available throughout the atlas.
+const nonUNStateCodes = new Set('AS AI AQ AW AX BM BL BQ BV CC CK CW CX FK FO GF GG GI GL GP GS GU HK HM IM IO JE KY MF MO MP MQ MS NC NF NU PF PM PN PR RE SH SJ SX TC TF TK TW UM VG VI WF XK YT EH'.split(' '))
+export const UN_STATE_CODES = new Set(countryCodes.filter(code=>!nonUNStateCodes.has(code)))
+
 const aliases: Record<string, string> = { UK: 'GB', EL: 'GR' }
 
 export function normalizeCountryCode(value: string): string {
