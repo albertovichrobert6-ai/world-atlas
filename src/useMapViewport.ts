@@ -20,7 +20,10 @@ export function useMapViewport(map: AtlasMap | null, mapNode: RefObject<HTMLDivE
       const padding: PaddingOptions = { top: Math.min(84, height * .22), right: 24, bottom: 24, left: Math.min(80, width * .18) }
       const panel = sheet.current?.getBoundingClientRect()
       if (sheetOpen && panel) {
-        if (width > 700) padding.left = Math.min(panel.right - bounds.left + 22, width * .58)
+        // The card can float anywhere on the map. Its x position must not be
+        // treated as a left sidebar width, or resizing it far to the right
+        // unexpectedly shifts the map by hundreds of pixels.
+        if (width > 700) padding.left = Math.min(panel.width + 36, width * .58)
         else padding.bottom = Math.min(bounds.bottom - panel.top + 12, height * .62)
       }
       const key = JSON.stringify(padding)

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react'
 import { flagAssetUrls } from './flagAssets'
 import './flags.css'
 
-type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> & { code: string }
+type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> & { code: string; hideTooltip?: boolean }
 
-function FlagAsset({ code, className = '', alt = '', ...props }: Props) {
+function FlagAsset({ code, className = '', alt = '', hideTooltip = false, ...props }: Props) {
   const [attempt, setAttempt] = useState(0)
   const imageRef = useRef<HTMLImageElement>(null)
   const retry = () => setAttempt(current => current === attempt ? current + 1 : current)
@@ -15,7 +15,7 @@ function FlagAsset({ code, className = '', alt = '', ...props }: Props) {
     if (image?.complete && !image.naturalWidth) retry()
   }, [attempt])
   const urls = flagAssetUrls(code)
-  if (!urls[attempt]) return <span className={`flag-asset-fallback ${className}`} style={{ width: props.width, height: props.height, ...props.style }} title={code} role="img" aria-label={alt || code}>{code}</span>
+  if (!urls[attempt]) return <span className={`flag-asset-fallback ${className}`} style={{ width: props.width, height: props.height, ...props.style }} title={hideTooltip ? undefined : code} role="img" aria-label={alt || code}>{code}</span>
   return <img {...props} ref={imageRef} className={`flag-image ${className}`} src={urls[attempt]} alt={alt} onError={retry}/>
 }
 

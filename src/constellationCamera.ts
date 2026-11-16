@@ -64,9 +64,10 @@ export function constrainConstellationCamera(camera: ConstellationCamera, width:
   const usableWidth = Math.max(1, width - 82)
   const scaledWidth = usableWidth * camera.k / layoutScale
   const scaledHeight = height * camera.k / layoutScale
-  const offset = (value: number, viewport: number, content: number) => content <= viewport
-    ? (viewport - content) / 2
-    : Math.max(viewport - content, Math.min(0, value))
+  const offset = (value: number, viewport: number, content: number) => {
+    const margin = viewport * .4
+    return Math.max(Math.min(0, viewport - content) - margin, Math.min(Math.max(0, viewport - content) + margin, value))
+  }
   return {
     k: camera.k,
     x: offset(camera.x, usableWidth, scaledWidth),

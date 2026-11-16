@@ -1,3 +1,4 @@
+import { CountTooltip } from './CountTooltip'
 import { FlagImage } from './FlagImage'
 import { CountryCountIcon } from './CountryCountIcon'
 import { UN_STATE_CODES } from './countryCatalog'
@@ -24,7 +25,7 @@ function useBox(ref: RefObject<HTMLElement | null>) {
 }
 function CountryName({place,props,names=true,favorite=true}: {place:ChartPlace;props:Props;names?:boolean;favorite?:boolean}) {
   const code = props.getFlagCode(place)
-  return <span className="ac-country-name">{code && <FlagImage code={code} alt="" width="20" height="14" loading="lazy"/>}{names && <span>{props.getLabel(place)}</span>}{favorite && place.favorite && <Star className="ac-favorite" style={{color:props.getCategoryColor(place.category)}} size={11} fill="currentColor" aria-hidden="true"/>}</span>
+  return <span className="ac-country-name">{code && <FlagImage code={code} alt="" width="20" height="14" loading="lazy" hideTooltip/>}{names && <span>{props.getLabel(place)}</span>}{favorite && place.favorite && <Star className="ac-favorite" style={{color:props.getCategoryColor(place.category)}} size={11} fill="currentColor" aria-hidden="true"/>}</span>
 }
 type ViewProps = { places:ChartPlace[]; settings:ChartSettings; props:Props; color:(place:ChartPlace)=>string; number:(value:number)=>string }
 
@@ -56,7 +57,6 @@ function CartesianChart({places,settings,props,color,number}:ViewProps) {
             {places.map((place,index)=>{
               const {x,y}=points[index], barWidth=32, height=bottom-y, depth=settings.type==='column3d'?(svgHeight<140?3:6):0
               return <g key={place.id} className="ac-plot-item" data-place={place.id} onClick={()=>props.onSelect(place)} style={{'--ac-item-color':color(place)} as CSSProperties}>
-                <title>{`${props.getLabel(place)} · ${number(place.score)}/10 · ${props.getCategoryLabel(place.category)}`}</title>
                 {settings.type==='line' ? <><circle cx={x} cy={y} r="9" fill="transparent"/>{place.favorite?<Star className="ac-plot-favorite" x={x-8} y={y-8} width={16} height={16} fill={props.getCategoryColor(place.category)} stroke="var(--ac-bg)" strokeWidth={1.5}/>:<circle className="ac-plot-dot" cx={x} cy={y} r="4.5" fill={color(place)} stroke="var(--ac-bg)" strokeWidth="1.5"/>}</> : <>
                   {depth>0 && <><path d={`M${x+barWidth/2},${y} l${depth},-${depth} v${Math.max(1,height)} l-${depth},${depth} Z`} className="ac-bar-side"/><path d={`M${x-barWidth/2},${y} l${depth},-${depth} h${barWidth} l-${depth},${depth} Z`} className="ac-bar-top"/></>}
                   <rect x={x-barWidth/2} y={y} width={barWidth} height={Math.max(1.5,height)} rx={depth?1:3} fill={color(place)} opacity=".9"/>
@@ -66,7 +66,7 @@ function CartesianChart({places,settings,props,color,number}:ViewProps) {
               </g>
             })}
           </svg>
-          <div className="ac-label-rail" style={{height:labelHeight,gridTemplateColumns:`repeat(${places.length},${slot}px)`}}>{places.map(place=><button type="button" key={place.id} onClick={()=>props.onSelect(place)} title={`${props.getLabel(place)} · ${number(place.score)}/10`}><CountryName place={place} props={props} names={settings.showNames} favorite={false}/></button>)}</div>
+          <div className="ac-label-rail" style={{height:labelHeight,gridTemplateColumns:`repeat(${places.length},${slot}px)`}}>{places.map(place=><button type="button" key={place.id} onClick={()=>props.onSelect(place)} aria-label={`${props.getLabel(place)} · ${number(place.score)}/10`}><CountryName place={place} props={props} names={settings.showNames} favorite={false}/></button>)}</div>
         </div>
       </div>
     </div>
@@ -75,7 +75,7 @@ function CartesianChart({places,settings,props,color,number}:ViewProps) {
 }
 
 function HorizontalBars({places,settings,props,color,number}:ViewProps) {
-  return <div className="ac-bars" data-chart-scroll="vertical">{places.map(place=><button type="button" className="ac-bar-row" key={place.id} onClick={()=>props.onSelect(place)} aria-label={`${props.getLabel(place)} · ${number(place.score)}/10`} title={`${props.getLabel(place)} · ${number(place.score)}/10`}>
+  return <div className="ac-bars" data-chart-scroll="vertical">{places.map(place=><button type="button" className="ac-bar-row" key={place.id} onClick={()=>props.onSelect(place)} aria-label={`${props.getLabel(place)} · ${number(place.score)}/10`}>
     <CountryName place={place} props={props} names={settings.showNames}/><span className="ac-rating-track"><i style={{width:`${Math.max(0,Math.min(10,place.score))*10}%`,background:color(place)}}/><span className="ac-rating-ticks" aria-hidden="true"/>{settings.showValues&&<strong className={place.score<=1?'is-first':undefined} style={{left:`${Math.max(0,Math.min(9,Math.ceil(place.score)-1))*10}%`,color:`color-mix(in srgb, ${color(place)} 15%, white)`,background:`color-mix(in srgb, ${color(place)} 38%, #111820)`}}>{number(place.score)}</strong>}</span>
   </button>)}</div>
 }
@@ -87,10 +87,10 @@ function RingChart(view:ViewProps) {
   const circumference=2*Math.PI*46
   return <div className="ac-ring-layout" ref={root}>
     <div className="ac-ring" style={{width:size,height:size}}>
-      <svg viewBox="0 0 120 120" width={size} height={size} aria-label={props.language==='ru'?'Доли оценок мест':'Place rating shares'}><circle cx="60" cy="60" r="46" fill="none" stroke="var(--ac-line)" strokeWidth="15"/>{ringSlices(places).filter(slice=>slice.fraction>0).map(({place,fraction,offset})=><circle key={place.id} className="ac-ring-slice" cx="60" cy="60" r="46" fill="none" stroke={color(place)} strokeWidth="15" strokeDasharray={`${Math.max(.2,fraction*circumference-1)} ${circumference}`} strokeDashoffset={-offset*circumference} transform="rotate(-90 60 60)" onClick={()=>props.onSelect(place)}><title>{`${props.getLabel(place)} · ${number(place.score)}/10`}</title></circle>)}</svg>
+      <svg viewBox="0 0 120 120" width={size} height={size} aria-label={props.language==='ru'?'Доли оценок мест':'Place rating shares'}><circle cx="60" cy="60" r="46" fill="none" stroke="var(--ac-line)" strokeWidth="15"/>{ringSlices(places).filter(slice=>slice.fraction>0).map(({place,fraction,offset})=><circle key={place.id} className="ac-ring-slice" cx="60" cy="60" r="46" fill="none" stroke={color(place)} strokeWidth="15" strokeDasharray={`${Math.max(.2,fraction*circumference-1)} ${circumference}`} strokeDashoffset={-offset*circumference} transform="rotate(-90 60 60)" onClick={()=>props.onSelect(place)}></circle>)}</svg>
       <div className="ac-ring-center"><strong>{number(mean)}</strong></div>
     </div>
-    <div className="ac-ring-list" data-chart-scroll="vertical">{places.map(place=><button type="button" key={place.id} onClick={()=>props.onSelect(place)} title={`${props.getLabel(place)} · ${number(place.score)}/10`}>{place.favorite?<Star className="ac-ring-favorite" size={10} fill="currentColor" style={{color:color(place)}} aria-hidden="true"/>:<i style={{background:color(place)}}/>}<CountryName place={place} props={props} names={settings.showNames} favorite={false}/></button>)}</div>
+    <div className="ac-ring-list" data-chart-scroll="vertical">{places.map(place=><button type="button" key={place.id} onClick={()=>props.onSelect(place)} aria-label={`${props.getLabel(place)} · ${number(place.score)}/10`}>{place.favorite?<Star className="ac-ring-favorite" size={10} fill="currentColor" style={{color:color(place)}} aria-hidden="true"/>:<i style={{background:color(place)}}/>}<CountryName place={place} props={props} names={settings.showNames} favorite={false}/></button>)}</div>
   </div>
 }
 function CategoryTree({places,settings,props,color,number}:ViewProps) {
@@ -99,7 +99,7 @@ function CategoryTree({places,settings,props,color,number}:ViewProps) {
     const children=places.filter(place=>place.category===category)
     return <section className="ac-tree-branch" key={category} style={{'--ac-branch-color':color(children[0])} as CSSProperties}>
       <header><i/><b>{props.getCategoryLabel(category)}</b><span>{children.length}</span></header>
-      <div className="ac-tree-children">{children.map(place=><button className="ac-tree-leaf" type="button" key={place.id} onClick={()=>props.onSelect(place)} title={`${props.getLabel(place)} · ${number(place.score)}/10`}><CountryName place={place} props={props} names={settings.showNames}/><strong>{settings.showValues?number(place.score):''}</strong><i style={{width:`${Math.max(0,Math.min(10,place.score))*10}%`}}/></button>)}</div>
+      <div className="ac-tree-children">{children.map(place=><button className="ac-tree-leaf" type="button" key={place.id} onClick={()=>props.onSelect(place)} aria-label={`${props.getLabel(place)} · ${number(place.score)}/10`}><CountryName place={place} props={props} names={settings.showNames}/><strong>{settings.showValues?number(place.score):''}</strong><i style={{width:`${Math.max(0,Math.min(10,place.score))*10}%`}}/></button>)}</div>
     </section>
   })}</div>
 }
@@ -165,7 +165,7 @@ export default function ChartsPanel(props:Props) {
   })
   const view:ViewProps={places:shown,settings,props,color,number}
   return <section className="ac-root" ref={root} data-compact={compact} data-chart-type={settings.type}>
-    <header className="ac-header"><div className="ac-heading"><CountryCountIcon size={17}/><div><h2><span title={text('Отмечено государств из 195: члены ООН и государства-наблюдатели. Территории в это число не входят.','Saved states out of 195: UN members and observer states. Territories are excluded.')}>{props.markedCountryCount}/{UN_STATE_CODES.size}</span></h2></div></div>
+    <header className="ac-header"><div className="ac-heading"><CountTooltip text={text('Отмеченные государства из 195: члены ООН и государства-наблюдатели. Территории не учитываются.','Saved states out of 195: UN members and observer states. Territories are excluded.')}><CountryCountIcon size={17}/><span className="ac-country-count">{props.markedCountryCount}/{UN_STATE_CODES.size}</span></CountTooltip></div>
       {settings.type!=='treemap'&&shown.length>0&&<div className="ac-legend" aria-label={text('Категории показанных мест','Categories of displayed places')}>{categories.map(category=><span key={category}><i style={{background:settings.categoryColors?getCategoryColor(category):'#65d9ac'}}/>{getCategoryLabel(category)} <small>{shown.filter(place=>place.category===category).length}</small></span>)}</div>}
       <div className="ac-toolbar"><select aria-label={text('Тип графика','Chart type')} value={settings.type} onChange={event=>patch({type:event.target.value as ChartSettings['type']})}>{CHART_TYPES.map(type=><option key={type.id} value={type.id}>{language==='ru'?type.ru:type.en}</option>)}</select><select aria-label={text('Сортировка и категория','Sort and category')} value={settings.categoryFilter?`category:${settings.categoryFilter}`:settings.sort} onChange={event=>{const value=event.target.value;if(value.startsWith('category:'))patch({categoryFilter:value.slice(9)});else patch({sort:value as ChartSettings['sort'],categoryFilter:null})}}><option value="saved">{text('Порядок атласа','Atlas order')}</option><option value="high">{text('Сначала лучшие','Highest ratings')}</option><option value="low">{text('Сначала низкие','Lowest ratings')}</option><optgroup label={text('Категории','Categories')}>{availableCategories.map(category=><option key={category} value={`category:${category}`}>{getCategoryLabel(category)}</option>)}</optgroup></select><button type="button" className="ac-settings-toggle" ref={toggle} aria-label={text('Настройки графика','Chart settings')} aria-expanded={settingsOpen} aria-haspopup="dialog" onClick={()=>setSettingsOpen(open=>!open)}><Settings2 size={15}/>{text('Настройки','Settings')}</button></div>
     </header>

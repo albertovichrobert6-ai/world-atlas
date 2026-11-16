@@ -1,6 +1,6 @@
 import { cachedCountryProfile, restoreCountryProfile, refreshCountryProfile } from './countryProfileCache'
 import { FlagImage } from './FlagImage'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { Check, ChevronDown, CircleCheck, CirclePlus, ExternalLink, Star, X } from 'lucide-react'
 import type { CountryProfile } from './countryProfile'
 import { useWorkspace } from './WorkspaceContext'
@@ -17,6 +17,17 @@ export type CountryMark = {
 }
 
 type CardMode = 'mini' | 'compact' | 'full'
+type SheetLayout = { x:number; y:number; sizes:Partial<Record<CardMode,{width:number;height:number}>> }
+const layoutKey = 'world-atlas-country-sheet-layout'
+const validDimension = (value:unknown):value is number => typeof value === 'number' && Number.isFinite(value)
+function readSheetLayout(storage:{getItem:(key:string)=>string|null}):SheetLayout {
+  try {
+    const value=JSON.parse(storage.getItem(layoutKey)||'null')
+    const sizes:SheetLayout['sizes']={}
+    for(const mode of ['mini','compact','full'] as const){const size=value?.sizes?.[mode];if(validDimension(size?.width)&&validDimension(size?.height)&&size.width>=300&&size.height>=110)sizes[mode]={width:size.width,height:size.height}}
+    return {x:validDimension(value?.x)?value.x:14,y:validDimension(value?.y)?value.y:70,sizes}
+  } catch { return {x:14,y:70,sizes:{}} }
+}
 type MarkFeedback = { id: number; kind: 'added' | 'removed'; message: string }
 
 type Props = {
@@ -57,6 +68,11 @@ export default function CountrySheet({
     } catch { return null }
   })
   const [categoryOpen, setCategoryOpen] = useState(false)
+  const [layout,setLayout] = useState<SheetLayout>(()=>readSheetLayout(storage))
+  const [viewport,setViewport] = useState({width:window.innerWidth,height:window.innerHeight})
+  const [sheetHeight,setSheetHeight] = useState(0)
+  const [interaction,setInteraction] = useState<'move'|'resize'|null>(null)
+  const interactionCleanup = useRef<(()=>void)|null>(null)
   const [sourceOpen, setSourceOpen] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
   const [feedback, setFeedback] = useState<MarkFeedback | null>(null)
@@ -66,6 +82,39 @@ export default function CountrySheet({
   const categoryMenu = useRef<HTMLDivElement>(null)
   const categoryTrigger = useRef<HTMLButtonElement>(null)
   const mode = chosenMode || automaticMode
+
+  useEffect(()=>()=>interactionCleanup.current?.(),[])
+  useLayoutEffect(()=>{
+    const sheet=sheetRef.current,map=sheet?.closest('.app')?.querySelector('.map')
+    if(!sheet||!map)return
+    const update=()=>{const mapRect=map.getBoundingClientRect(),height=sheet.getBoundingClientRect().height;if(mapRect.width>0&&mapRect.height>0)setViewport(old=>old.width===mapRect.width&&old.height===mapRect.height?old:{width:mapRect.width,height:mapRect.height});setSheetHeight(old=>Math.abs(old-height)<.5?old:height)}
+    const observer=new ResizeObserver(update);observer.observe(map);observer.observe(sheet);update()
+    return()=>observer.disconnect()
+  },[sheetRef])
+
+  const width=Math.min(layout.sizes[mode]?.width ?? (mode==='full'?440:mode==='compact'?370:350),Math.max(1,viewport.width-16))
+  const left=Math.max(0,Math.min(layout.x,viewport.width-width))
+  const top=Math.max(0,Math.min(layout.y,Math.max(0,viewport.height-Math.min(sheetHeight||120,viewport.height))))
+  const maxHeight=Math.max(1,viewport.height-top-8)
+
+  const beginInteraction=(kind:'move'|'resize',event:ReactPointerEvent<HTMLElement>)=>{
+    if(event.button!==0 || (kind==='move'&&(event.target as Element).closest('button,input,textarea,select,a')))return
+    const sheet=sheetRef.current,map=sheet?.closest('.app')?.querySelector('.map'),app=sheet?.closest('.app')
+    if(!sheet||!map||!app)return
+    event.preventDefault();event.stopPropagation();interactionCleanup.current?.()
+    const rect=sheet.getBoundingClientRect(),appRect=app.getBoundingClientRect(),mapRect=map.getBoundingClientRect(),pointer=event.pointerId,startX=event.clientX,startY=event.clientY
+    const start={x:rect.left-appRect.left,y:rect.top-appRect.top,width:rect.width,height:rect.height}
+    let next:SheetLayout=layout
+    setInteraction(kind)
+    const move=(e:PointerEvent)=>{if(e.pointerId!==pointer)return;const dx=e.clientX-startX,dy=e.clientY-startY
+      if(kind==='move')next={...layout,x:Math.max(0,Math.min(mapRect.width-start.width,start.x+dx)),y:Math.max(0,Math.min(mapRect.height-start.height,start.y+dy))}
+      else next={...layout,x:start.x,y:start.y,sizes:{...layout.sizes,[mode]:{width:Math.max(Math.min(300,mapRect.width-start.x),Math.min(mapRect.width-start.x,start.width+dx)),height:Math.max(Math.min(110,mapRect.height-start.y),Math.min(mapRect.height-start.y,start.height+dy))}}}
+      setLayout(next)
+    }
+    const cleanup=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',finish);window.removeEventListener('pointercancel',finish);interactionCleanup.current=null}
+    const finish=(e:PointerEvent)=>{if(e.pointerId!==pointer)return;cleanup();setInteraction(null);try{storage.setItem(layoutKey,JSON.stringify(next))}catch{}}
+    interactionCleanup.current=cleanup;window.addEventListener('pointermove',move);window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',finish)
+  }
 
   useEffect(() => {
     if (saved) {
@@ -199,9 +248,9 @@ export default function CountrySheet({
 
   return <aside
     ref={sheetRef}
-    className="country-sheet"
+    className={`country-sheet${interaction==='move'?' is-moving':interaction==='resize'?' is-resizing':''}`}
     data-mode={mode}
-    style={{ '--country-category': getCategoryColor(mark.category) } as CSSProperties}
+    style={{ '--country-category': getCategoryColor(mark.category),left,top,width,height:layout.sizes[mode]?.height,maxHeight } as CSSProperties}
     aria-label={text('Карточка страны', 'Country details')}
     onKeyDown={event => {
       if (event.key === 'Escape' && categoryOpen) {
@@ -212,7 +261,7 @@ export default function CountrySheet({
       }
     }}
   >
-    <header className="country-sheet-head">
+    <header className="country-sheet-head" onPointerDown={event=>beginInteraction('move',event)}>
       <FlagImage code={code} alt="" width="30" height="21"/>
       <h2 title={name}>{name}</h2>
       <div className="country-head-actions">
@@ -392,5 +441,13 @@ export default function CountrySheet({
         >{option === 'mini' ? 'Mini' : option === 'compact' ? 'Compact' : 'Full'}</button>)}
       </nav>
     </div>
+    <button type="button" className="country-sheet-resize" aria-label={text('Изменить размер карточки', 'Resize country card')} title={text('Изменить размер карточки', 'Resize country card')} onPointerDown={event=>beginInteraction('resize',event)} onKeyDown={event=>{
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return
+      event.preventDefault();event.stopPropagation()
+      const rect=sheetRef.current?.getBoundingClientRect();if(!rect)return
+      const step=event.shiftKey?20:10,current=layout.sizes[mode]||{width:rect.width,height:rect.height}
+      const next={...layout,sizes:{...layout.sizes,[mode]:{width:Math.max(300,Math.min(viewport.width-left,current.width+(event.key==='ArrowRight'?step:event.key==='ArrowLeft'?-step:0))),height:Math.max(110,Math.min(viewport.height-top,current.height+(event.key==='ArrowDown'?step:event.key==='ArrowUp'?-step:0)))}}}
+      setLayout(next);try{storage.setItem(layoutKey,JSON.stringify(next))}catch{}
+    }}/>
   </aside>
 }

@@ -4,20 +4,24 @@ import { constrainConstellationCamera, containConstellationZoom, easeConstellati
 
 test('an old offscreen camera is brought back inside the logical canvas', () => {
   const camera = constrainConstellationCamera({ k: 2, x: 90000, y: -90000 }, 1440, 300, .45)
-  assert.equal(camera.x, 0)
-  assert.equal(camera.y, 300 - 300 * 2 / .45)
+  assert.equal(camera.x, (1440 - 82) * .4)
+  assert.equal(camera.y, 300 - 300 * 2 / .45 - 300 * .4)
 })
 
-test('zooming out centers the whole graph and cannot move it outside the panel', () => {
+test('zooming out permits panning while keeping the graph within reach', () => {
   const camera = constrainConstellationCamera({ k: .05, x: -8000, y: 9000 }, 1040, 180, .45)
-  assert.equal(camera.x, (958 - 958 * .05 / .45) / 2)
-  assert.equal(camera.y, 80)
+  assert.equal(camera.x, -958 * .4)
+  assert.equal(camera.y, 180 - 180 * .05 / .45 + 180 * .4)
 })
 
 test('valid zoomed panning is retained and rechecked against a shorter panel', () => {
   const camera = { k: .9, x: -200, y: -250 }
   assert.deepEqual(constrainConstellationCamera(camera, 1440, 600, .45), camera)
-  assert.equal(constrainConstellationCamera(camera, 1440, 180, .45).y, -180)
+  assert.equal(constrainConstellationCamera(camera, 1440, 180, .45).y, -250)
+})
+
+test('default scale supports dragging horizontally and vertically', () => {
+  assert.deepEqual(constrainConstellationCamera({k:.45,x:100,y:-45},1440,300,.45),{k:.45,x:100,y:-45})
 })
 
 test('wheel bursts ease toward the cursor without a one-frame scale jump', () => {

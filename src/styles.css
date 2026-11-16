@@ -67,8 +67,8 @@
 
 .dock-tabs{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 .dock-tabs::-webkit-scrollbar{display:none}
-.dock-tabs button{flex:0 0 auto;cursor:grab;user-select:none}
-.dock-tabs button:active{cursor:grabbing}
+.dock-tabs button{flex:0 0 auto;cursor:default;user-select:none}
+.dock-tabs button:active{cursor:default}
 .dock-tabs button[data-dragging="true"]{opacity:.45}
 .dock-actions button{flex:0 0 29px;cursor:grab;user-select:none}
 .dock-actions button:active{cursor:grabbing}
@@ -186,7 +186,7 @@
 .constellation-add:hover{border-color:#65d9ac66;color:var(--green)}
 .constellation-heading>span i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
 .constellation-stage{position:relative;flex:1;min-height:0;isolation:isolate;touch-action:none;overflow:hidden;background-image:radial-gradient(circle at 18% 22%,#d9f7ed18 0 1px,transparent 1.5px),radial-gradient(circle at 73% 68%,#d9f7ed12 0 1px,transparent 1.5px),radial-gradient(circle at 46% 83%,#d9f7ed12 0 1px,transparent 1.5px);background-size:173px 131px,211px 163px,277px 181px}
-.constellation-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.constellation-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:default}
 .constellation-stat-rail{position:absolute;z-index:2;top:17px;right:31px;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none;color:var(--muted)}
 .constellation-stat-rail>div{display:flex;align-items:center;gap:6px;min-height:17px;font:600 12px Manrope,sans-serif;white-space:nowrap}
 .constellation-stat-rail>div>svg{flex:none;color:var(--muted)}
@@ -257,3 +257,5 @@
 .legend-manager .legend-category-grid{order:0}.legend-manager .legend-manager-head{order:1}.legend-manager .legend-manager-note{order:2}
 
 .legend-manager{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:start;align-items:start;gap:12px}.legend-manager .legend-category-grid{grid-column:1;grid-row:1}.legend-manager .legend-manager-head{grid-column:2;grid-row:1;justify-content:flex-end}.legend-manager .legend-manager-note{grid-column:1 / -1;grid-row:2}
+
+.constellation-stat-rail .count-tooltip-anchor>b{color:var(--text);font:600 12px Manrope,sans-serif;font-variant-numeric:tabular-nums}
