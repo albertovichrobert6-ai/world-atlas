@@ -7,7 +7,6 @@ import './country-size.css'
 
 type Copy={id:string;feature:Feature;origin:number[];position:number[];rotation:number;color:string;name:string}
 const colors=['#4d85f8','#f3984d','#a874e6','#60c9a1','#ed6471','#e6bc57']
-export function CountrySizeIcon(){return <svg width="19" height="16" viewBox="0 0 32 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><ellipse cx="11" cy="10" rx="10" ry="8"/><ellipse cx="21" cy="10" rx="10" ry="8"/><path d="M1 10h30M3 6h26M3 14h26M11 2c-5 3-5 13 0 16M11 2c5 3 5 13 0 16M21 2c-5 3-5 13 0 16M21 2c5 3 5 13 0 16"/></svg>}
 export default function CountrySizeTool({map,ready,active,language,bottom}:{map:MapLibreMap|null;ready:boolean;active:boolean;language:'ru'|'en';bottom:number}) {
  const [copies,setCopies]=useState<Copy[]>([]), [selected,setSelected]=useState('')
  const [card,setCard]=useState<{id:string;x:number;y:number}|null>(null)

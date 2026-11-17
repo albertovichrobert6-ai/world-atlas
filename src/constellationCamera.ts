@@ -1,43 +1,12 @@
-import { constellationCenters } from './constellationPhysics'
-
 export type ConstellationCamera = { k: number; x: number; y: number }
 
-type ZoomBody = { x?: number; y?: number; place: { category: string } }
-type ZoomFootprint = { left: number; right: number; top: number; bottom: number }
-
-/** Let a whole group meet the viewport edge without stacking its nodes on that edge. */
-export function containConstellationZoom<N extends ZoomBody>(nodes: N[], camera: ConstellationCamera, width: number, height: number, footprint: (node: N) => ZoomFootprint) {
-  const groups = new Map<string, N[]>()
-  for (const node of nodes) {
-    const group = groups.get(node.place.category) ?? []
-    group.push(node)
-    groups.set(node.place.category, group)
-  }
-  const centers = constellationCenters([...groups.keys()],width,height)
-  const confinement = Math.max(0,Math.min(1,camera.k/.45-1))
-  for (const [category,group] of groups) {
-    const points = group.map(node => ({ node, x: (node.x ?? 0) * camera.k + camera.x, y: (node.y ?? 0) * camera.k + camera.y, bounds: footprint(node) }))
-    const minX = Math.min(...points.map(point => point.x)), maxX = Math.max(...points.map(point => point.x))
-    const minY = Math.min(...points.map(point => point.y)), maxY = Math.max(...points.map(point => point.y))
-    const center = centers.get(category)!
-    const cellLeft = Math.max(0,center.x-center.width/2)*confinement
-    const cellRight = (width-82)*(1-confinement)+Math.min(width-82,center.x+center.width/2)*confinement
-    const cellTop = Math.max(0,center.y-center.height/2)*confinement
-    const cellBottom = height*(1-confinement)+Math.min(height,center.y+center.height/2)*confinement
-    const left = cellLeft + 4 - Math.min(...points.map(point => point.bounds.left))
-    const right = Math.max(left,cellRight - 4 - Math.max(...points.map(point => point.bounds.right)))
-    const top = cellTop + 4 - Math.min(...points.map(point => point.bounds.top))
-    const bottom = Math.max(top,cellBottom - 4 - Math.max(...points.map(point => point.bounds.bottom)))
-    const scale = Math.min(1, (right - left) / Math.max(1, maxX - minX), (bottom - top) / Math.max(1, maxY - minY))
-    const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2
-    const halfWidth = (maxX - minX) * scale / 2, halfHeight = (maxY - minY) * scale / 2
-    const targetX = Math.max(left + halfWidth, Math.min(right - halfWidth, centerX))
-    const targetY = Math.max(top + halfHeight, Math.min(bottom - halfHeight, centerY))
-    for (const point of points) {
-      point.node.x = (targetX + (point.x - centerX) * scale - camera.x) / camera.k
-      point.node.y = (targetY + (point.y - centerY) * scale - camera.y) / camera.k
-    }
-  }
+/** Keep the grabbed bubble visible if the captured pointer leaves the actual canvas. */
+export function boundConstellationPointer(x: number, y: number, width: number, height: number, radius: number) {
+  const inset = Math.min(radius, width / 2, height / 2)
+  return [
+    Math.max(inset, Math.min(width - inset, x)),
+    Math.max(inset, Math.min(height - inset, y)),
+  ] as const
 }
 
 /** Advance camera and physics together, even when wheel events arrive in a burst. */
@@ -61,7 +30,7 @@ export function easeConstellationCamera(current: ConstellationCamera, target: Co
 
 // Keep the logical canvas in reach even after restoring an older camera.
 export function constrainConstellationCamera(camera: ConstellationCamera, width: number, height: number, layoutScale: number) {
-  const usableWidth = Math.max(1, width - 82)
+  const usableWidth = Math.max(1, width)
   const scaledWidth = usableWidth * camera.k / layoutScale
   const scaledHeight = height * camera.k / layoutScale
   const offset = (value: number, viewport: number, content: number) => {

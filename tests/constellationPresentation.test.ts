@@ -48,3 +48,12 @@ test('captions follow their own bubbles directly without detached callouts',()=>
     assert.equal(moved.get(item.id)!.y-labels.get(item.id)!.y,4)
   }
 })
+
+test('the opening traverses large groups without accumulating seconds of delay',()=>{
+  const ids=Array.from({length:250},(_,index)=>String(index))
+  const edges=ids.slice(1).map((target,index)=>({source:ids[index],target}))
+  const plan=constellationEntrancePlan(ids,edges)
+  assert.equal(plan.size,250)
+  assert.ok(plan.get('249')!.delay<=540)
+  assert.ok(plan.get('120')!.delay>plan.get('119')!.delay)
+})

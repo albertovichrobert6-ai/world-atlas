@@ -18,7 +18,8 @@ export default function MapDrawing({map,storage,language,active,onClose,bottom}:
   const t=(ru:string,en:string)=>language==='ru'?ru:en
   useEffect(()=>{const timer=window.setTimeout(()=>{try{const value=JSON.stringify(strokes);storage.setItem(key,value);lastStored.current=value}catch{}},250);return()=>window.clearTimeout(timer)},[storage,strokes])
   useEffect(()=>{const flush=()=>{try{if(storage.getItem(key)!==lastStored.current)return;const value=JSON.stringify(strokesRef.current);storage.setItem(key,value);lastStored.current=value}catch{}};window.addEventListener('pagehide',flush);return()=>{window.removeEventListener('pagehide',flush);flush()}},[storage])
-  useEffect(()=>{if(!map)return;const update=()=>{if(frame.current!==null)return;frame.current=requestAnimationFrame(()=>{frame.current=null;render(n=>n+1)})};map.on('move',update);map.on('resize',update);return()=>{map.off('move',update);map.off('resize',update);if(frame.current!==null)cancelAnimationFrame(frame.current);frame.current=null}},[map])
+  const showDrawing = active || strokes.length > 0
+  useEffect(()=>{if(!map||!showDrawing)return;const update=()=>{if(frame.current!==null)return;frame.current=requestAnimationFrame(()=>{frame.current=null;render(n=>n+1)})};map.on('move',update);map.on('resize',update);return()=>{map.off('move',update);map.off('resize',update);if(frame.current!==null)cancelAnimationFrame(frame.current);frame.current=null}},[map,showDrawing])
   useEffect(()=>{if(!active)gesture.current=null},[active])
   useEffect(()=>{
     const element=surface.current
@@ -33,7 +34,7 @@ export default function MapDrawing({map,storage,language,active,onClose,bottom}:
     element.addEventListener('wheel',zoom,{passive:false})
     return()=>element.removeEventListener('wheel',zoom)
   },[active,map])
-  if(!map)return null
+  if(!map||!showDrawing)return null
   const position=(event:PointerEvent<SVGSVGElement>):DrawingPoint=>{const rect=event.currentTarget.getBoundingClientRect();const p=map.unproject([event.clientX-rect.left,event.clientY-rect.top]);return [p.lng,p.lat]}
   const erase=(event:PointerEvent<SVGSVGElement>)=>{const rect=event.currentTarget.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;setStrokes(all=>{const next=all.filter(stroke=>!nearDrawingStroke(stroke.points.map(point=>map.project(point)),x,y,12));return next.length===all.length?all:next})}
   const down=(event:PointerEvent<SVGSVGElement>)=>{

@@ -1,8 +1,9 @@
-// Neighbours unfold along their links. This is presentation only, never a
-// physics reset: zooming and dragging keep using the live settled simulation.
+export const CONSTELLATION_ENTRANCE_DURATION = 1350
+
+// Neighbours unfold along their links without resetting the physics.
 export function constellationEntrance(now:number,bornAt:number,reducedMotion=false) {
-  const progress=reducedMotion?1:Math.max(0,Math.min(1,(now-bornAt)/2300))
-  const ease=progress*progress*(3-2*progress)
+  const progress=reducedMotion?1:Math.max(0,Math.min(1,(now-bornAt)/CONSTELLATION_ENTRANCE_DURATION))
+  const ease=1-(1-progress)**3
   const visible=Math.min(1,progress/.18),caption=Math.max(0,Math.min(1,(progress-.32)/.32))
   return {progress,opacity:visible*visible*(3-2*visible),spread:ease,size:1,labelOpacity:caption*caption*(3-2*caption)}
 }
@@ -15,14 +16,21 @@ export function constellationEntrancePlan(ids:string[],edges:{source:string;targ
   let component=0
   for(const root of ids){
     if(plan.has(root))continue
-    plan.set(root,{delay:component++*140})
+    const start = Math.min(112, component++ * 28)
+    plan.set(root,{delay:0})
     const queue=[root]
     for(let i=0;i<queue.length;i++){
       const parentId=queue[i],parent=plan.get(parentId)!
       for(const id of adjacent.get(parentId)??[]){
         if(plan.has(id))continue
-        plan.set(id,{parentId,delay:parent.delay+290});queue.push(id)
+        plan.set(id,{parentId,delay:parent.delay+1});queue.push(id)
       }
+    }
+    const longest = queue.reduce((depth, id) => Math.max(depth, plan.get(id)!.delay), 0)
+    const spacing = Math.min(92, 540 / Math.max(1, longest))
+    for (const id of queue) {
+      const step = plan.get(id)!
+      step.delay = start + step.delay * spacing
     }
   }
   return plan

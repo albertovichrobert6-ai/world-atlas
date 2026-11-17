@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { constrainConstellationCamera, containConstellationZoom, easeConstellationCamera } from '../src/constellationCamera'
+import { boundConstellationPointer, constrainConstellationCamera, easeConstellationCamera } from '../src/constellationCamera'
 
 test('an old offscreen camera is brought back inside the logical canvas', () => {
   const camera = constrainConstellationCamera({ k: 2, x: 90000, y: -90000 }, 1440, 300, .45)
-  assert.equal(camera.x, (1440 - 82) * .4)
+  assert.equal(camera.x, 1440 * .4)
   assert.equal(camera.y, 300 - 300 * 2 / .45 - 300 * .4)
 })
 
 test('zooming out permits panning while keeping the graph within reach', () => {
   const camera = constrainConstellationCamera({ k: .05, x: -8000, y: 9000 }, 1040, 180, .45)
-  assert.equal(camera.x, -958 * .4)
+  assert.equal(camera.x, -1040 * .4)
   assert.equal(camera.y, 180 - 180 * .05 / .45 + 180 * .4)
 })
 
@@ -52,19 +52,11 @@ test('alternating wheel targets settle and never accumulate invalid camera value
   assert.deepEqual(current, target)
 })
 
-test('large zoom keeps category shapes inside the panel without edge stacks', () => {
-  const nodes = [{x:100,y:100},{x:250,y:110},{x:280,y:190},{x:180,y:220}].map(position => ({...position,place:{category:'one'}}))
-  const before = nodes.map(node => ({...node}))
-  const camera = { k: 4, x: -1800, y: -500 }
-  const footprint = () => ({left:-40,right:40,top:-30,bottom:48})
-  containConstellationZoom(nodes,camera,1440,190,footprint)
-  for (const node of nodes) {
-    const x=node.x*camera.k+camera.x,y=node.y*camera.k+camera.y
-    assert.ok(x>=44&&x<=1440-126)
-    assert.ok(y>=34&&y<=190-52)
+test('a captured node can use every edge even in the shortest layout', () => {
+  for (const [width, height] of [[1440, 100], [1440, 740], [1000, 300]]) {
+    assert.deepEqual(boundConstellationPointer(10, height - 9, width, height, 5), [10, height - 9])
+    assert.deepEqual(boundConstellationPointer(width - 9, 10, width, height, 5), [width - 9, 10])
+    assert.deepEqual(boundConstellationPointer(-30, height + 40, width, height, 5), [5, height - 5])
+    assert.deepEqual(boundConstellationPointer(width + 40, -30, width, height, 5), [width - 5, 5])
   }
-  const distance=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y-b.y)
-  const ratio=distance(nodes[0],nodes[1])/distance(before[0],before[1])
-  for(let index=1;index<nodes.length;index++)assert.ok(Math.abs(distance(nodes[0],nodes[index])/distance(before[0],before[index])-ratio)<1e-8)
-  assert.equal(new Set(nodes.map(node=>node.y)).size,nodes.length)
 })

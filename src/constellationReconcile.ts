@@ -17,9 +17,10 @@ export function reconcileConstellation<N extends ConstellationBody>(
   const screen = (node: N): Point => ({ x: (node.x ?? 0) * k + view.x, y: (node.y ?? 0) * k + view.y })
   const footprints = new Map(nodes.map(node => [node, footprint(node)]))
   const placed = nodes.filter(node => !arrivals.has(node.id))
-  const centers = constellationCenters([...groups.keys()], view.width, view.height)
+  const populations = new Map([...groups].map(([category, group]) => [category, group.length]))
+  const centers = constellationCenters([...groups.keys()], view.width, view.height, populations)
   const spread = view.layoutScale ? Math.min(1, k / view.layoutScale) : 1
-  const middle = { x: (view.width - 82) / 2, y: view.height / 2 }
+  const middle = { x: view.width / 2, y: view.height / 2 }
   const ordered: N[] = []
 
   for (const [category, group] of groups) {
@@ -29,7 +30,7 @@ export function reconcileConstellation<N extends ConstellationBody>(
     ring.push(...group.filter(node => !arrivals.has(node.id) && !included.has(node.id)))
     for (const node of group.filter(node => arrivals.has(node.id))) {
       const f = footprints.get(node)!
-      const left = 4 - f.left, right = Math.max(left, view.width - 86 - f.right)
+      const left = 4 - f.left, right = Math.max(left, view.width - 4 - f.right)
       const top = 4 - f.top, bottom = Math.max(top, view.height - 4 - f.bottom)
       const bound = (point: Point): Point => ({ x: Math.max(left, Math.min(right, point.x)), y: Math.max(top, Math.min(bottom, point.y)) })
       const points = ring.map(screen)

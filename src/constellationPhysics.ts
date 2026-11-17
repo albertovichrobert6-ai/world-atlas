@@ -2,36 +2,70 @@ import { visitNearbyPairs } from './constellationSpatial'
 import type { Force, SimulationLinkDatum, SimulationNodeDatum } from 'd3'
 
 export type ConstellationBody = SimulationNodeDatum & { id:string; radius:number; place:{category:string}; kind?:'note'; parentId?:string; entranceOrigin?:{x:number;y:number} }
-export type ConstellationView = { width:number; height:number; k:number; x:number; y:number; layoutScale?:number }
 export type ConstellationFootprint = { left:number; right:number; top:number; bottom:number }
+export type ConstellationView = { width:number; height:number; k:number; x:number; y:number; layoutScale?:number; overlay?:ConstellationFootprint }
 export type ConstellationTuning = { gap:number; rep:number; cross:number; dist?:number }
 const clamp=(value:number,low:number,high:number)=>Math.max(low,Math.min(high,value))
 export function graphPhase(id:string) { let hash=2166136261;for(const char of id)hash=Math.imul(hash^char.charCodeAt(0),16777619);return (hash>>>0)/4294967296*Math.PI*2 }
-export function constellationCenters(categories:string[],width:number,height:number) {
+
+type CategoryRegion = { x: number; y: number; width: number; height: number }
+
+function splitCategoryRegions(
+  groups: { category: string; weight: number }[], area: CategoryRegion, regions: Map<string, CategoryRegion>, horizontal = true,
+) {
+  if (groups.length < 2) {
+    if (groups.length) regions.set(groups[0].category, area)
+    return
+  }
+  const total = groups.reduce((sum, group) => sum + group.weight, 0)
+  let firstWeight = groups[0].weight
+  let cut = 1
+  while (cut < groups.length - 1 && firstWeight + groups[cut].weight / 2 < total / 2) firstWeight += groups[cut++].weight
+  const share = firstWeight / total
+  if (horizontal) {
+    const width = area.width * share
+    splitCategoryRegions(groups.slice(0, cut), { ...area, width }, regions, false)
+    splitCategoryRegions(groups.slice(cut), { ...area, x: area.x + width, width: area.width - width }, regions, false)
+  } else {
+    const height = area.height * share
+    splitCategoryRegions(groups.slice(0, cut), { ...area, height }, regions, true)
+    splitCategoryRegions(groups.slice(cut), { ...area, y: area.y + height, height: area.height - height }, regions, true)
+  }
+}
+
+export function constellationCenters(categories:string[],width:number,height:number,populations?:ReadonlyMap<string,number>) {
   // Moving the first saved country must not reorder every category on screen.
   categories=[...new Set(categories)].sort()
-  const usable=Math.max(1,width-82),count=categories.length
-  const transition=clamp((height-200)/120,0,1)
+  const usable=Math.max(1,width),count=categories.length
+  const transition=clamp((height-160)/210,0,1)
   const roundness=transition*transition*(3-2*transition)
   const mix=(short:number,tall:number)=>short+(tall-short)*roundness
   const centers=new Map<string,{x:number;y:number;width:number;height:number}>()
+  const weights = categories.map(category => Math.max(7,populations?.get(category) ?? 7))
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  const regions = new Map<string, CategoryRegion>()
+  splitCategoryRegions(categories.map((category,index)=>({category,weight:weights[index]})), { x: 0, y: 0, width: usable, height }, regions)
+  let left = 0
   categories.forEach((category,index)=>{
     if(count===1){centers.set(category,{x:usable/2,y:height/2,width:usable,height});return}
-    const angle=count===2?Math.PI+index*Math.PI:-Math.PI/2+index*Math.PI*2/count
+    const share = weights[index] / total
+    const band = usable * share
+    const region = regions.get(category)!
     centers.set(category,{
-      x:mix(usable*(index+.5)/count,usable/2+Math.cos(angle)*usable*.3),
-      y:mix(height*(.5+Math.sin(index*2.399963)*.055),height/2+Math.sin(angle)*height*.27),
-      width:mix(usable/count,usable/(count>3?2.6:2)),
-      height:mix(height,height/(count>3?2.25:1.7)),
+      x:mix(left + band / 2,region.x + region.width / 2),
+      y:mix(height*(.5+Math.sin(index*2.399963)*.035),region.y + region.height / 2),
+      width:mix(band,region.width),
+      height:mix(height,region.height),
     })
+    left += band
   })
   return centers
 }
 
-function centersForView(categories:string[],view:ConstellationView) {
-  const centers=constellationCenters(categories,view.width,view.height)
+function centersForView(populations:ReadonlyMap<string,number>,view:ConstellationView) {
+  const centers=constellationCenters([...populations.keys()],view.width,view.height,populations)
   const spread=view.layoutScale?Math.min(1,view.k/view.layoutScale):1
-  const middleX=(view.width-82)/2,middleY=view.height/2
+  const middleX=view.width/2,middleY=view.height/2
   for(const center of centers.values()){
     center.x=middleX+(center.x-middleX)*spread
     center.y=middleY+(center.y-middleY)*spread
@@ -41,15 +75,35 @@ function centersForView(categories:string[],view:ConstellationView) {
   return centers
 }
 
+function fitAfterResize(value: number, span: number) {
+  const inset=Math.min(6,span/4)
+  if(value<inset)return inset+Math.min(span*.17,(inset-value)*.35)
+  if(value>span-inset)return span-inset-Math.min(span*.17,(value-span+inset)*.35)
+  return value
+}
+
 export function resizeConstellation<N extends ConstellationBody>(nodes:N[],from:ConstellationView,to:ConstellationView) {
-  const categories=[...new Set(nodes.map(node=>node.place.category))]
-  const previous=centersForView(categories,from),next=centersForView(categories,to)
+  const populations = new Map<string, number>()
+  for (const node of nodes) {
+    const category = node.place.category
+    populations.set(category, (populations.get(category) ?? 0) + Number(node.kind !== 'note'))
+  }
+  const previous=centersForView(populations,from),next=centersForView(populations,to)
   for(const node of nodes){
-    const before=previous.get(node.place.category)!,after=next.get(node.place.category)!
-    const project=(x:number,y:number)=>({
-      x:(after.x+(x*from.k+from.x-before.x)*Math.min(1.5,after.width/before.width)-to.x)/to.k,
-      y:(after.y+(y*from.k+from.y-before.y)*Math.min(1.5,after.height/before.height)-to.y)/to.k,
-    })
+    const category=node.place.category
+    const before=previous.get(category)!,after=next.get(category)!
+    const phase=graphPhase(node.id),count=populations.get(category)!
+    const depth=clamp(constellationDepth(phase,count,to.height)/constellationDepth(phase,count,from.height),.5,1.65)
+    const project=(x:number,y:number)=>{
+      const oldX=x*from.k+from.x,oldY=y*from.k+from.y
+      const dx=(oldX-before.x)/Math.max(1,before.width)
+      const dy=(oldY-before.y)/Math.max(1,before.height)
+      const interior=Math.abs(dx)<.58&&Math.abs(dy)<.58?depth:1
+      const newX=after.x+dx*after.width*interior,newY=after.y+dy*after.height*interior
+      const visibleX=oldX>=0&&oldX<=from.width?fitAfterResize(newX,to.width):newX
+      const visibleY=oldY>=0&&oldY<=from.height?fitAfterResize(newY,to.height):newY
+      return {x:(visibleX-to.x)/to.k,y:(visibleY-to.y)/to.k}
+    }
     const position=project(node.x??0,node.y??0)
     node.x=position.x;node.y=position.y
     if(node.entranceOrigin)node.entranceOrigin=project(node.entranceOrigin.x,node.entranceOrigin.y)
@@ -59,11 +113,17 @@ export function resizeConstellation<N extends ConstellationBody>(nodes:N[],from:
   }
 }
 
-export function constellationRingPosition(index:number,count:number,category:string,center:{x:number;y:number;width:number;height:number},spacing:number) {
+export function constellationDepth(phase: number, count: number, height: number) {
+  const room = clamp((height - 260) / 220, 0, 1) * clamp((count - 18) / 12, 0, 1)
+  const interior = Math.sqrt(.10 + .90 * phase / (Math.PI * 2))
+  return 1 - room * (1 - interior)
+}
+
+export function constellationRingPosition(index:number,count:number,category:string,center:{x:number;y:number;width:number;height:number},spacing:number,depth=1) {
   if(count<2)return {x:center.x,y:center.y}
   const angle=(count===2?0:-Math.PI/2)+graphPhase(category)*.12+index*Math.PI*2/count
   const radius=spacing/(2*Math.sin(Math.PI/count))
-  return {x:center.x+Math.cos(angle)*Math.min(center.width*.42,radius),y:center.y+Math.sin(angle)*Math.min(center.height*.37,radius)}
+  return {x:center.x+Math.cos(angle)*Math.min(center.width*.48,radius)*depth,y:center.y+Math.sin(angle)*Math.min(center.height*.47,radius)*depth}
 }
 
 /** A category grows into a closed elastic ring as countries are added. */
@@ -86,6 +146,8 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
   const groups=new Map<string,N[]>()
   nodes.forEach(node=>{const group=groups.get(node.place.category)||[];group.push(node);groups.set(node.place.category,group)})
   const phases=new Map(nodes.map(node=>[node.id,graphPhase(node.id)]))
+  const position = (node: N) => ({ x: node.x ?? 0, y: node.y ?? 0 })
+  const resting = new Map(nodes.map(node => [node, position(node)]))
   // Keep the separating axis for each contact. Switching between X and Y
   // every tick makes neighbouring captions visibly chatter.
   const contactAxes=new Map<string,boolean>()
@@ -94,46 +156,95 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
   let tick=0
   let warming=true
   const push=(node:N,dx:number,dy:number,k:number)=>{if(node.fx==null)node.vx=(node.vx??0)+dx/k;if(node.fy==null)node.vy=(node.vy??0)+dy/k}
+  type Pull = {
+    anchor: N
+    trail: { x: number; y: number }[]
+    spokes: N[]
+    followers: { node: N; rest: number; delay: number; strength: number }[]
+  }
+  let pull: Pull | undefined
+
+  function beginPull(anchor: N) {
+    const group = groups.get(anchor.place.category) ?? []
+    const index = group.indexOf(anchor)
+    const x = anchor.x ?? 0, y = anchor.y ?? 0
+    const nearest = group.filter(node => node !== anchor).sort((a, b) =>
+      Math.hypot((a.x ?? 0) - x, (a.y ?? 0) - y) - Math.hypot((b.x ?? 0) - x, (b.y ?? 0) - y))
+    const spokes = nearest.slice(0, 12)
+    const order = new Map(spokes.map((node, rank) => [node, rank]))
+    const followers = group.flatMap((node, position) => {
+      if (node === anchor) return []
+      const steps = Math.min(Math.abs(position - index), group.length - Math.abs(position - index))
+      const rank = order.get(node)
+      const delay = rank === undefined ? Math.min(9, 4 + Math.floor(steps / 2)) : Math.floor(rank / 3)
+      const strength = rank === undefined ? .025 + .035 / (1 + steps * .09) : .23 - rank * .009
+      const rest = Math.hypot((node.x ?? 0) - x, (node.y ?? 0) - y)
+      return [{ node, rest, delay, strength }]
+    })
+    pull = { anchor, trail: [], spokes, followers }
+  }
+
+  function applyPull(active: N | null, k: number) {
+    if (!active || pull?.anchor !== active) return
+    const { trail, followers } = pull
+    trail.unshift({ x: active.fx ?? active.x ?? 0, y: active.fy ?? active.y ?? 0 })
+    if (trail.length > 11) trail.pop()
+    for (const follower of followers) {
+      const target = trail[follower.delay]
+      if (!target) continue
+      const { node, rest, strength } = follower
+      const dx = target.x - (node.x ?? 0), dy = target.y - (node.y ?? 0)
+      const distance = Math.hypot(dx, dy)
+      if (distance < .001) continue
+      // Each connection pulls along its current angle, including when the pointer changes course.
+      const tension = clamp((distance - rest) * k * strength, -4, 21)
+      const previous = trail[follower.delay + 1] ?? target
+      const flow = Math.min(.3, strength * 1.6) * k
+      push(node, tension * dx / distance + (target.x - previous.x) * flow,
+        tension * dy / distance + (target.y - previous.y) * flow, k)
+    }
+  }
   const force=(()=>{
     const v=view(),k=Math.max(.03,v.k),time=clock()/1000,active=dragged()
     tick++
     if(v.width<1||v.height<1)return
-    const centers=centersForView([...groups.keys()],v)
     const spread=v.layoutScale?Math.min(1,k/v.layoutScale):1
     const footprints=new Map(nodes.map(node=>[node,footprint(node)]))
-    const clusters:{category:string;peers:N[];x:number;y:number;radius:number}[]=[]
-    for(const [category,group] of groups){
-      const peers=group.filter(node=>node.kind!=='note'),center=centers.get(category)!
-      if(!peers.length)continue
-      const cx=peers.reduce((sum,node)=>sum+(node.x??0)*k+v.x,0)/peers.length,cy=peers.reduce((sum,node)=>sum+(node.y??0)*k+v.y,0)/peers.length
-      clusters.push({category,peers:group,x:cx,y:cy,radius:Math.max(28,Math.sqrt(peers.length)*24)*spread})
-      const following=active?.place.category===category,phase=phases.get(peers[0].id)??0
-      const idle=!quiet&&!warming
-      const homeX=center.x+(idle?Math.sin(time*.19+phase)*7:0),homeY=center.y+(idle?Math.cos(time*.16+phase)*5:0)
-      const meanWidth=peers.reduce((sum,peer)=>sum+footprints.get(peer)!.right-footprints.get(peer)!.left,0)/peers.length
-      const spacing=Math.max(36*spread,(tuning.dist??64)*k,meanWidth*.85+tuning.gap*.5*spread)*(idle?1+Math.sin(time*.16+phase)*.018:1)
-      for(const node of group){
-        if(node===active)continue
-        const x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y,p=phases.get(node.id)??0
-        const index=peers.indexOf(node)
-        const target=index<0?{x:cx,y:cy}:constellationRingPosition(index,peers.length,category,{...center,x:cx,y:cy},spacing)
-        const cohesion=node.kind==='note'?.0025:following?.012:.025,home=following?0:.0018
-        let dx=(target.x-x)*cohesion+(homeX-cx)*home,dy=(target.y-y)*cohesion+(homeY-cy)*home
-        if(idle){dx+=Math.sin(time*.53+p)*.028;dy+=Math.cos(time*.43+p*1.7)*.024}
-        push(node,clamp(dx,-1.4,1.4),clamp(dy,-1.4,1.4),k)
+    const bounds=(f:ConstellationFootprint)=>({
+      left: 2-f.left, right: Math.max(2-f.left,v.width-2-f.right),
+      top: 2-f.top, bottom: Math.max(2-f.top,v.height-2-f.bottom),
+    })
+    const edgeForce = (value: number, low: number, high: number) => {
+      const cushion = Math.min(12, (high - low) / 3)
+      return clamp((Math.max(0, low + cushion - value) - Math.max(0, value - high + cushion)) * .16, -22, 22)
+    }
+    for (const node of nodes) {
+      if (node === active) continue
+      const { x, y } = position(node)
+      const home = resting.get(node)!
+      const area = bounds(footprints.get(node)!)
+      const following = active?.place.category === node.place.category
+      const phase = phases.get(node.id) ?? 0
+      const idleX = quiet || warming ? 0 : Math.sin(time * .69 + phase) * .095
+      const idleY = quiet || warming ? 0 : Math.cos(time * .56 + phase * 1.7) * .085
+      const anchor = following ? 0 : .0009 * k
+      const screenX=x*k+v.x, screenY=y*k+v.y
+      let edgeX = following ? 0 : edgeForce(screenX,area.left,area.right)
+      let edgeY = following ? 0 : edgeForce(screenY,area.top,area.bottom)
+      if (!following && v.overlay) {
+        const f = footprints.get(node)!
+        const { left, right, top, bottom } = v.overlay
+        const dx = left - screenX - f.right - 4
+        const dy = bottom - screenY - f.top + 4
+        if (dx < 0 && dy > 0 && screenX + f.left < right + 4 && screenY + f.bottom > top - 4) {
+          // The stats sit in the upper-right corner. Leave the rest of the canvas open.
+          if (Math.abs(dx) < dy) edgeX += Math.max(-18,dx * .2)
+          else edgeY += Math.min(18,dy * .2)
+        }
       }
+      push(node, (home.x-x)*anchor + edgeX + idleX, (home.y-y)*anchor + edgeY + idleY, k)
     }
-    // A compact group moves as a whole when two category clusters overlap.
-    // This lets tangled categories untangle instead of trapping each other's labels.
-    for(let i=0;i<clusters.length;i++)for(let j=i+1;j<clusters.length;j++){
-      const a=clusters[i],b=clusters[j],reach=a.radius+b.radius
-      let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
-      if(d>=reach)continue
-      if(d<1){const ac=centers.get(a.category)!,bc=centers.get(b.category)!;dx=bc.x-ac.x;dy=bc.y-ac.y;d=Math.hypot(dx,dy)||1}
-      const magnitude=(1-Math.min(1,Math.hypot(b.x-a.x,b.y-a.y)/reach))*.75*spread
-      for(const node of a.peers)push(node,-dx/d*magnitude,-dy/d*magnitude,k)
-      for(const node of b.peers)push(node,dx/d*magnitude,dy/d*magnitude,k)
-    }
+    applyPull(active, k)
     // Finite-range repulsion: distant categories do not react to a grabbed node.
     visitNearbyPairs(nodes, node => {
       const extent=node.radius*k+(Math.max(4,tuning.gap*.35)+Math.max(22+tuning.rep*.045,28+tuning.cross*.015))*spread/2+1
@@ -158,22 +269,16 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     // Crowded atlases distribute contact resolution over successive ticks.
     const contactPasses=nodes.length>64?3:8
     for(let iteration=0;iteration<contactPasses;iteration++){
-      for(const node of nodes){
-        const p=projected.get(node)!,f=footprints.get(node)!
-        if(node.fx==null)p.x=clamp(p.x,4-f.left,Math.max(4-f.left,v.width-86-f.right))
-        if(node.fy==null)p.y=clamp(p.y,4-f.top,Math.max(4-f.top,v.height-4-f.bottom))
-      }
       visitNearbyPairs(nodes, contactBounds, (a,b,i,j)=>{
         const fa=footprints.get(a)!,fb=footprints.get(b)!
         const pa=projected.get(a)!,pb=projected.get(b)!,ax=pa.x,ay=pa.y,bx=pb.x,by=pb.y
         const overlapX=Math.min(ax+fa.right,bx+fb.right)-Math.max(ax+fa.left,bx+fb.left)+3
         const overlapY=Math.min(ay+fa.bottom,by+fb.bottom)-Math.max(ay+fa.top,by+fb.top)+3
         if(overlapX<=0||overlapY<=0)return
-        const bounds=(f:ConstellationFootprint)=>({left:4-f.left,right:v.width-82-4-f.right,top:4-f.top,bottom:v.height-4-f.bottom})
         const ba=bounds(fa),bb=bounds(fb)
         const sx=ax+(fa.left+fa.right)/2<bx+(fb.left+fb.right)/2?-1:1
         const sy=ay+(fa.top+fa.bottom)/2<by+(fb.top+fb.bottom)/2?-1:1
-        const room=(p:number,low:number,high:number,direction:number,fixed:boolean)=>fixed?0:Math.max(0,direction<0?p-low:high-p)
+        const room=(p:number,low:number,high:number,direction:number,fixed:boolean)=>fixed?0:active?Infinity:Math.max(0,direction<0?p-low:high-p)
         const xRoomA=room(ax,ba.left,ba.right,sx,a.fx!=null),xRoomB=room(bx,bb.left,bb.right,-sx,b.fx!=null)
         const yRoomA=room(ay,ba.top,ba.bottom,sy,a.fy!=null),yRoomB=room(by,bb.top,bb.bottom,-sy,b.fy!=null)
         const key=`${i}:${j}`,last=contactAxes.get(key)
@@ -209,12 +314,11 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     for(const key of blockedContacts.keys())if(!activeContacts.has(key)){blockedContacts.delete(key);contactAxes.delete(key);escapeAxes.delete(key)}
     for(const node of nodes){
       const f=footprints.get(node)!,p=projected.get(node)!,x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y
-      const left=4-f.left,right=Math.max(left,v.width-82-4-f.right),top=4-f.top,bottom=Math.max(top,v.height-4-f.bottom)
+      const {left,right,top,bottom}=bounds(f)
       const outside=Math.max(0,left-x,x-right,top-y,y-bottom),farOutside=Math.max(0,outside-80)
-      p.x=clamp(p.x,left,right);p.y=clamp(p.y,top,bottom)
       if(node.fx==null)node.vx=(p.x-x)/(k*retained)
       if(node.fy==null)node.vy=(p.y-y)/(k*retained)
-      const speed=Math.hypot((node.vx??0)*k,(node.vy??0)*k),limit=warming?9:active?7:4+Math.min(8,farOutside*.03)
+      const speed=Math.hypot((node.vx??0)*k,(node.vy??0)*k),limit=warming?9:active?.place.category===node.place.category?19:4+Math.min(8,farOutside*.03)
       if(speed>limit){node.vx=(node.vx??0)*limit/speed;node.vy=(node.vy??0)*limit/speed}
     }
   }) as Force<N,L>
@@ -267,15 +371,16 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     }
     return changed
   }
-  return { force,settled:()=>{warming=false},untangle,
+  return { force,settled:()=>{warming=false},untangle,beginPull,
+    rebase:()=>{for(const node of nodes)resting.set(node,position(node))},
+    endPull:()=>{
+      if (pull) {
+        resting.set(pull.anchor,position(pull.anchor))
+        for (const {node} of pull.followers) resting.set(node,position(node))
+      }
+      pull=undefined
+    },
+    pullSpokes:()=>pull?.spokes ?? [],
     orders:()=>new Map([...groups].map(([category,group])=>[category,group.filter(node=>node.kind!=='note').map(node=>node.id)])),
-    follow:(node:N,dx:number,dy:number)=>{
-    const k=view().k,distance=Math.hypot(dx,dy)*k
-    if(!distance)return
-    for(const peer of groups.get(node.place.category)||[]){
-      if(peer===node)continue
-      const factor=peer.kind==='note'&&peer.parentId===node.id ? .4 : .3
-      push(peer,clamp(dx*k*factor,-5,5),clamp(dy*k*factor,-5,5),k)
-    }
-  } }
+  }
 }

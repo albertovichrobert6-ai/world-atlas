@@ -9,7 +9,7 @@
     "setup:speech": "node scripts/setup-speech.mjs",
     "test:comparison": "node --import tsx --test tests/comparisonModel.test.ts tests/comparisonSnapshot.test.ts tests/comparisonIndicators.test.ts tests/comparisonRefresh.test.ts tests/comparisonAvailability.test.ts tests/comparisonEditing.test.ts tests/comparisonMigration.test.ts tests/undpEducation.test.ts tests/flagAssets.test.ts",
     "test:countries": "node --import tsx --test tests/countryCatalog.test.ts",
-    "test:map": "node --import tsx --test tests/mapInteractions.test.ts tests/countryProfile.test.ts tests/countryProfileCache.test.ts tests/mapWorldWrap.test.ts",
+    "test:map": "node --import tsx --test tests/mapInteractions.test.ts tests/countryProfile.test.ts tests/countryProfileCache.test.ts tests/mapWorldWrap.test.ts tests/mapPanGestures.test.ts tests/mapPins.test.ts",
     "test:charts": "node --import tsx --test tests/chartModel.test.ts",
     "test:graph": "node --import tsx --test tests/constellationPhysics.test.ts tests/constellationCamera.test.ts tests/constellationPresentation.test.ts tests/constellationTransfer.test.ts tests/constellationSpatial.test.ts",
     "test:workspaces": "node --import tsx --test tests/workspaces.test.ts",
