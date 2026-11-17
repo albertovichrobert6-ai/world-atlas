@@ -4,7 +4,7 @@
 
 **A personal atlas for exploring countries, comparing living conditions, and keeping notes.** World Atlas runs in a desktop browser and has English and Russian interfaces.
 
-[Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Models and tokens](#models-and-tokens) · [Development cost](#what-it-would-cost-to-build) · [Getting started](#getting-started)
+[Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Development history](#development-history) · [Models and tokens](#models-and-tokens) · [Development cost](#what-it-would-cost-to-build) · [Getting started](#getting-started)
 
 [![World map with the United States country card and the workspaces panel](docs/screenshots/map.png)](docs/screenshots/map.png)
 
@@ -59,9 +59,15 @@ These screenshots show the map with a country card and workspaces, the saved-pla
 - **Country counts.** Overview counts saved entries for countries and territories. Charts counts how many of the 195 states have been saved at least once. That set includes 193 UN member states and two observer states. Multiple entries for the same state count once in Charts.
 - **Overview node motion.** The updated graph uses the available panel space, and connected nodes respond to the direction of dragging. The Overview screenshot shows this version.
 
+## Development history
+
+Work on World Atlas began about a month before this update. The earliest surviving commit is dated **October 21, 2026**. The `main` branch on GitHub had **61 commits** before the commit that added this update.
+
+The surviving logs for **November 4–17, 2026** show approximately **14 hours and 35 minutes of Codex activity on the project**. The estimate uses event timestamps within completed or stopped tasks. Overlapping intervals count once, and gaps longer than 15 minutes are excluded. Total development time since October, including manual work and work in deleted chats, is unknown. The contractor budget below uses a separate estimate of the work required.
+
 ## Models and tokens
 
-OpenAI Codex was used to develop World Atlas. The available project logs for **November 4–17, 2026** record six model IDs and **603,311,514 tokens**. The count covers the main project sessions and individual agent tasks with available records.
+OpenAI Codex was used to develop World Atlas. The surviving logs for **November 4–17, 2026** confirm **at least 603,311,514 tokens** across six models. The count covers main project sessions and individual agent tasks with available records. Some chats were deleted, so total usage over the life of the project may be higher. The API cost in the table applies to the confirmed usage.
 
 | Codex model | Input | Of which cached | Output | Of which reasoning | Total tokens | Estimated API cost, USD |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
