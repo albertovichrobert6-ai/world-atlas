@@ -40,6 +40,7 @@
     "lucide-react": "latest",
     "maplibre-gl": "^6.15.0",
     "markdown-it": "^15.0.3",
+    "music-metadata": "^12.7.0",
     "pg": "^8.16.3",
     "react": "latest",
     "react-dom": "latest",

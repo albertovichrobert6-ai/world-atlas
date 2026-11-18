@@ -259,3 +259,12 @@
 .legend-manager{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:start;align-items:start;gap:12px}.legend-manager .legend-category-grid{grid-column:1;grid-row:1}.legend-manager .legend-manager-head{grid-column:2;grid-row:1;justify-content:flex-end}.legend-manager .legend-manager-note{grid-column:1 / -1;grid-row:2}
 
 .constellation-stat-rail .count-tooltip-anchor>b{color:var(--text);font:600 12px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+
+.dock-actions button[data-dock-action="country-size"]{padding:0}
+.country-size-mark{
+  display:block;
+  width:22px;
+  aspect-ratio:594 / 275;
+  background:currentColor;
+  mask:url('./country-size-mark.svg') center / contain no-repeat;
+}
