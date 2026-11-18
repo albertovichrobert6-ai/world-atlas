@@ -155,6 +155,7 @@ export default function CountrySheet({
   }, [sheetRef])
 
   useEffect(() => {
+    if (!code) return
     let active = true, received = false
     const cached = cachedCountryProfile(code, language)
     setProfile(cached)
@@ -262,7 +263,7 @@ export default function CountrySheet({
     }}
   >
     <header className="country-sheet-head" onPointerDown={event=>beginInteraction('move',event)}>
-      <FlagImage code={code} alt="" width="30" height="21"/>
+      {code&&<FlagImage code={code} alt="" width="30" height="21"/>}
       <h2 title={name}>{name}</h2>
       <div className="country-head-actions">
         <button
@@ -374,7 +375,7 @@ export default function CountrySheet({
         />
       </label>
 
-      <section className="country-sheet-about" aria-label={text('О стране', 'About the country')} aria-busy={loading}>
+      {code&&<section className="country-sheet-about" aria-label={text('О стране', 'About the country')} aria-busy={loading}>
         {loading ? <div className="country-profile-loading" role="status">{text('Загружаю справку…', 'Loading country facts…')}</div> : <>
           <dl className="country-facts">
             {profile?.areaKm2 != null && <div title={number(profile.areaKm2) + ' ' + text('км²', 'km²')}>
@@ -422,7 +423,7 @@ export default function CountrySheet({
             {profile.entityUrl && <a href={profile.entityUrl} target="_blank" rel="noreferrer">Wikidata · CC0<ExternalLink size={10}/></a>}
             {profile.population && <a href={profile.population.url} target="_blank" rel="noreferrer">World Bank · {profile.population.year}<ExternalLink size={10}/></a>}
         </div>}
-      </section>
+      </section>}
     </div>}
 
     <div className="country-sheet-toolbar">

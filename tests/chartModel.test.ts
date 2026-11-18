@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { additionMosaic, additionTimeline, cartesianLayout, ratingRing, ratingTerrain, readChartSettings, selectChartPlaces, type ChartPlace } from '../src/chartModel.ts'
+import { additionMosaic, additionTimeline, cartesianLayout, chartPlaceFilter, groupTimeline, ratingRing, readChartSettings, selectChartPlaces, type ChartPlace } from '../src/chartModel.ts'
 import { mergePlaceAdditionDates } from '../src/placeAddedAt.ts'
+import { completePlaceActivity, readPlaceActivity, recordPlaceActivity } from '../src/placeActivity.ts'
+import { createWorkspaceStorage } from '../src/workspaceModel.ts'
 
 const places:ChartPlace[]=[0,3,3.5,4,6,6.6,7,10].map((score,index)=>({id:String(index),name:`Place ${index}`,country:'AT',lon:0,lat:0,category:'test',note:'',score,favorite:index===2}))
 test('chart settings preserve old views, selections and disabled labels without accepting malformed preferences',()=>{
@@ -9,6 +11,7 @@ test('chart settings preserve old views, selections and disabled labels without 
   assert.equal(saved.type,'column3d');assert.equal(saved.showNames,false);assert.equal(saved.showValues,false);assert.equal(saved.categoryColors,false)
   assert.deepEqual(saved.visibleIds,['a','b']);assert.equal(saved.sort,'saved');assert.equal(saved.filter,'all')
   assert.equal(readChartSettings(null).type,'bar');assert.deepEqual(readChartSettings({visibleIds:[]}).visibleIds,[])
+  assert.equal(readChartSettings({type:'column'}).type,'bar')
 })
 test('chart filters include fractional ratings without gaps, retain zero and respect selected countries',()=>{
   const select=(filter:string)=>selectChartPlaces(places,readChartSettings({filter})).map(place=>place.score)
@@ -32,23 +35,6 @@ test('the ring groups country tiles, calculates independent category averages an
   assert.ok(ring.sectors.every(({start,end,tiles})=>tiles.every(tile=>tile.angle>start&&tile.angle<end)))
   assert.ok(ring.sectors[0].end<ring.sectors[1].start)
   assert.deepEqual(ratingRing([]),{mean:0,sectors:[]})
-})
-
-test('terrain keeps one marker per place and shows precise ratings within rounded bands',()=>{
-  const layout=ratingTerrain(places,960,135)
-  assert.equal(readChartSettings({type:'terrain'}).type,'terrain')
-  assert.equal(layout.points.length,places.length)
-  assert.equal(layout.bins[4].length,2)
-  assert.equal(layout.points.find(point=>point.place.score===6.6)?.rating,7)
-  assert.ok(layout.points.every(({x,y})=>x>=0&&x<=960&&y>=0&&y<layout.baseline))
-})
-
-test('a dense terrain can scroll in short panels without overlapping rows at the same rating',()=>{
-  const identical=Array.from({length:250},(_,index)=>({...places[0],id:String(index),score:5}))
-  const layout=ratingTerrain(identical,780,96)
-  assert.ok(layout.height>96)
-  assert.equal(layout.bins[5].length,250)
-  assert.equal(new Set(layout.points.map(({x,y})=>Math.round(x)+','+Math.round(y))).size,250)
 })
 
 test("category filtering combines with ratings and keeps matching zero values",()=>{
@@ -90,4 +76,42 @@ test('sync fills legacy dates without replacing local edits or downgrading a pre
   assert.deepEqual(merged.map(place=>[place.addedAt,place.addedAtEstimated]),[[older,true],[newer,undefined],[older,false]])
   assert.deepEqual(merged.map(place=>place.note),local.map(place=>place.note))
   assert.equal(mergePlaceAdditionDates(merged,remote),merged)
+})
+
+test('activity keeps initial additions, records bulk removals on their day and counts re-additions',()=>{
+  const stamp=(day:number,hour:number)=>new Date(2026,10,day,hour).toISOString()
+  const legacy={...places[0],addedAt:stamp(14,12),addedAtEstimated:true}
+  const undated=places[1]
+  const current={...places[2],addedAt:stamp(18,9)}
+  const added=recordPlaceActivity([],[legacy,undated],[legacy,undated,current],{id:'add',at:stamp(18,9)})
+  const modified={...current,category:'changed',score:9,note:'private note'}
+  assert.equal(recordPlaceActivity(added,[legacy,undated,current],[legacy,undated,modified],{id:'edit',at:stamp(18,10)}),added)
+  assert.equal(completePlaceActivity(added,[modified]).at(-1)?.place.score,9)
+  const removed=recordPlaceActivity(added,[legacy,undated,modified],[],{id:'remove',at:stamp(18,11)})
+  const readded=recordPlaceActivity(removed,[],[{...modified,score:2}],{id:'readd',at:stamp(19,9)})
+  const restored=readPlaceActivity(JSON.parse(JSON.stringify(readded)),name=>name)
+  const timeline=groupTimeline(restored,'oldest')
+  assert.deepEqual(timeline.days.map(day=>[day.date.getDate(),day.entries.map(event=>event.kind)]),[
+    [14,['added']], [18,['added','removed','removed','removed']], [19,['added']],
+  ])
+  assert.equal(timeline.estimated,true)
+  assert.equal(timeline.undated[0].place.id,undated.id)
+  assert.equal(new Set(restored.map(event=>event.id)).size,7)
+  const matches=chartPlaceFilter(readChartSettings({visibleIds:[current.id],categoryFilter:'changed',filter:'high'}))
+  assert.deepEqual(restored.filter(event=>matches(event.place)).map(event=>[event.kind,event.place.score,event.place.note]),[
+    ['added',9,''],['removed',9,''],
+  ])
+})
+
+test('workspaces restore only their own journal and legacy backups infer additions only',()=>{
+  const values=new Map<string,string>()
+  const local:Storage={get length(){return values.size},key:index=>[...values.keys()][index]??null,clear:()=>values.clear(),
+    getItem:key=>values.get(key)??null,setItem:(key,value)=>{values.set(key,value)},removeItem:key=>{values.delete(key)}}
+  const first=createWorkspaceStorage(local,'main'), second=createWorkspaceStorage(local,'ws-12345678-1234-1234-1234-123456789abc')
+  const journal=recordPlaceActivity([],[places[0]],[],{id:'remove',at:'2026-11-19T09:00:00Z'})
+  first.setItem('world-atlas-v1',JSON.stringify({places:[],placeActivity:journal}))
+  second.setItem('world-atlas-v1',JSON.stringify({places:[places[1]]}))
+  const restore=(raw:string)=>{const payload=JSON.parse(raw);return completePlaceActivity(readPlaceActivity(payload.placeActivity,name=>name),payload.places)}
+  assert.deepEqual(restore(first.getItem('world-atlas-v1')!).map(event=>event.kind),['added','removed'])
+  assert.deepEqual(restore(second.getItem('world-atlas-v1')!).map(event=>[event.kind,event.place.id]),[['added',places[1].id]])
 })
