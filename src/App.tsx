@@ -31,7 +31,7 @@ import { completePlaceActivity, readPlaceActivity, recordPlaceActivity, type Pla
 import type { ChartPlace } from './chartModel'
 import { inlineLegacyNoteTitle, notesDockOrder } from './countryNotes'
 import { exportNoteAudio, importNoteAudio } from './noteAudioStorage'
-import { getCountryNames, UN_STATE_CODES } from './countryCatalog'
+import { countryCodeFromName, getCountryNames, lookupCountry, normalizeSearchText, placeNameLabel, UN_STATE_CODES } from './countryCatalog'
 import CountrySheet, { type CountryMark } from './CountrySheet'
 import MapSearch from './MapSearch'
 import MapDrawing from './MapDrawing'
@@ -354,7 +354,6 @@ export default function App() {
   countrySelectionRef.current = countrySelection
   const countrySheetRef = useRef<HTMLElement>(null)
   const dockRef = useRef<HTMLDivElement>(null)
-  const [compareRequest, setCompareRequest] = useState<string | null>(null)
   const activeMapRef = useRef<MapLibreMap | null>(null)
   const [mapReady, setMapReady] = useState(false)
   useEffect(() => {
@@ -1081,6 +1080,16 @@ export default function App() {
     }
     revealSelection({code,lon:place.lon,lat:place.lat,placeId:place.id,placeName},navigate && !placeName,navigate && Boolean(placeName))
   }
+  async function openComparisonCountry(code: string) {
+    const place=data.places.find(item=>!placeNameLabel(item)&&countryFlagCode(item.country||item.name)===code)
+    if(place){openSavedPlace(place);return}
+    const previous=countrySelectionRef.current
+    const feature=(await countryFeatures().catch(()=>[])).find(item=>item.properties.iso_a2===code)
+    if(!feature||countrySelectionRef.current!==previous)return
+    const [lon,lat]=coordinatesCenter(feature.geometry)
+    if(dockMaximized)toggleDockMaximized()
+    openCountry(code,lon,lat,true)
+  }
   function revealSelection(target:CountrySelection, fit:boolean, zoomToPlace=false) {
     setSelectedConflict(null); setResults([]); setQuery('')
     const selection = {...target,lon:normalizeLongitude(target.lon)}
@@ -1475,7 +1484,7 @@ export default function App() {
   <div className="table-scroll" onPointerDown={beginTableRange} onPointerMove={extendTableRange} onPointerUp={endTableRange} onPointerCancel={endTableRange}>
     <table><thead><tr>{visibleTableColumns.map(column=><th key={column.key} draggable onDragStart={()=>setDraggedTableColumn(column.key)} onDragOver={event=>event.preventDefault()} onDrop={()=>reorderTableColumn(column.key)} onDragEnd={()=>setDraggedTableColumn(null)} title={t('Перетащите, чтобы изменить порядок','Drag to reorder')}>{tableColumnLabel(column)}</th>)}</tr></thead><tbody>{tableRows.map(place=><tr key={place.id} data-place-id={place.id} className={tableSelectedIds.includes(place.id)?'table-row-selected':''} onClick={event=>{if((event.target as HTMLElement).closest('input,button,select,textarea'))return;if(skipTableClick.current){skipTableClick.current=false;return}openSavedPlace(place)}}>{visibleTableColumns.map(column=><td key={column.key}>{column.key==='name'?(placeNameLabel(place)||'—'):column.key==='country'?(localizedCountryName(place.country,data.language)||'—'):column.key==='category'?categoryInlineEditing===place.category&&categoryEditPlaceId===place.id?<input className="table-category-edit" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(place.category,categoryDraft.trim()||place.category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(place.category);setCategoryInlineEditing(null);setCategoryEditPlaceId(null)}}}/>:<button type="button" className="table-tag table-category-button" style={{color:colorForCategory(place.category,data.categoryColors)}} onClick={event=>{event.stopPropagation();setCategoryDraft(categoryLabel(place.category));setCategoryInlineEditing(place.category);setCategoryEditPlaceId(place.id)}}>{categoryLabel(place.category)}</button>:column.key==='score'?<>{formatRating(place.score,data.language)}/10</>:column.key==='coordinates'?<>{place.lat.toFixed(4)}°, {place.lon.toFixed(4)}°</>:<input className="table-cell-input" aria-label={tableColumnLabel(column) + ': ' + placeDisplayName(place,data.language)} value={place.customFields?.[column.key]||''} onChange={event=>updateCustomTableValue(place,column.key,event.target.value)}/>}</td>)}</tr>)}</tbody></table>{!tableRows.length && <div className="table-empty">{data.places.length?t('По этим фильтрам ничего не найдено','No places match these filters'):t('Добавьте место на карте, чтобы увидеть его здесь','Add a place on the map to see it here')}</div>}
   </div>
-  </div> : data.dockTab === '\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430' ? <WorkspacesPanel language={data.language} dark={data.dark}/> : data.dockTab === 'Сравнение' ? <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} requestedCountry={compareRequest} onRequestHandled={()=>setCompareRequest(null)}/></Suspense> : <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ChartsPanel places={data.places} placeActivity={data.placeActivity} markedCountryCount={markedCountryCount} categories={availableCategories} language={data.language} lightMode={!data.dark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={openSavedPlace}/></Suspense>}
+  </div> : data.dockTab === '\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430' ? <WorkspacesPanel language={data.language} dark={data.dark}/> : data.dockTab === 'Сравнение' ? <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ComparisonPanel candidates={comparisonCandidates} categories={availableCategories} language={data.language} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} lightMode={!data.dark} onHoverCountry={highlightComparisonCountry} onOpenCountry={openComparisonCountry}/></Suspense> : <Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}><ChartsPanel places={data.places} placeActivity={data.placeActivity} markedCountryCount={markedCountryCount} categories={availableCategories} language={data.language} lightMode={!data.dark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={openSavedPlace}/></Suspense>}
     </div>
     </div>
 
@@ -1485,14 +1494,6 @@ export default function App() {
 }
 
 
-let countryLookup: Map<string, ReturnType<typeof getCountryNames>[number]> | undefined
-function lookupCountry(value: string) {
-  if (!countryLookup) {
-    countryLookup = new Map()
-    for (const country of getCountryNames()) for (const name of [country.code, country.ru, country.en]) countryLookup.set(normalizeSearchText(name), country)
-  }
-  return countryLookup.get(normalizeSearchText(value))
-}
 function countryFlagCode(country:string){
   const normalized=normalizeSearchText(country)
   const aliases:Record<string,string>={'usa':'US','united states of america':'US','uk':'GB','united kingdom':'GB','south korea':'KR','north korea':'KP','czechia':'CZ','czech republic':'CZ','turkiye':'TR','uae':'AE','united arab emirates':'AE'}
@@ -1504,25 +1505,9 @@ function countryFlagCode(country:string){
 }
 
 type GeoSuggestion = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, any> }
-function normalizeSearchText(value: string) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u0451/g,'\u0435').toLocaleLowerCase().trim() }
-function countryCodeFromName(value: string) {
-  const normalized=normalizeSearchText(value)
-  if(/^[a-z]{2}$/i.test(value.trim()))return value.trim().toUpperCase()
-  const aliases:Record<string,string>={'китайская народная республика':'CN','people\'s republic of china':'CN'}
-  if(aliases[normalized])return aliases[normalized]
-  const alias=countryFlagAliases[normalized as keyof typeof countryFlagAliases]
-  if(alias)return alias
-  return lookupCountry(value)?.code||''
-}
 function localizedCountryName(value: string, language: 'ru' | 'en') {
   const code=countryCodeFromName(value)
   return localizedCountryFromCode(code,language)||value
-}
-function placeNameLabel(place: Pick<Place, 'name' | 'country'>) {
-  if(!place.name)return ''
-  if(normalizeSearchText(place.name)===normalizeSearchText(place.country||''))return ''
-  const nameCode=countryCodeFromName(place.name),countryCode=countryCodeFromName(place.country||'')
-  return nameCode&&(!countryCode||nameCode===countryCode)?'':place.name
 }
 function placeDisplayName(place: Pick<Place, 'name' | 'country'>, language?: 'ru' | 'en') {
   const label=placeNameLabel(place)

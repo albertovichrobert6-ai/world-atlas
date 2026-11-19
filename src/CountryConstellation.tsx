@@ -16,7 +16,7 @@ import { constellationArrival, constellationEntrance, constellationEntrancePlan,
 import { reconcileConstellation } from './constellationReconcile'
 import { placeConstellationCaptions } from './constellationLabels'
 import { boundConstellationPointer, constrainConstellationCamera, easeConstellationCamera } from './constellationCamera'
-import { constellationCenters, constellationDepth, constellationEdges, constellationForce, graphPhase, resizeConstellation, constellationRingPosition, type ConstellationFootprint } from './constellationPhysics'
+import { constellationCenters, constellationEdges, constellationForce, constellationStartPosition, graphPhase, resizeConstellation, type ConstellationFootprint } from './constellationPhysics'
 
 type AtlasGraphNode = SimulationNodeDatum & { id:string; place:Place; radius:number; pulse?:number; out?:number; bornAt?:number; arrivalAt?:number; layoutCategory:string; entranceParentId?:string; entranceOrigin?:{x:number;y:number} }
 type AtlasGraphLink = SimulationLinkDatum<AtlasGraphNode> & { category:string }
@@ -46,7 +46,15 @@ export default function CountryConstellation({ places, categories, categoryCount
   const graphNodesRef=useRef<AtlasGraphNode[]>([])
   const ringOrdersRef=useRef(savedOrders.get(layoutPositions) ?? new Map<string,string[]>())
   const stageSizeRef=useRef<{width:number;height:number}|null>(null)
-  const transformRef=useRef<ZoomTransform>((()=>{const camera=readWorkspaceJson<{k:number;x:number;y:number}|null>(storage,'world-atlas-graph-camera',null);return camera&&[camera.k,camera.x,camera.y].every(Number.isFinite)&&camera.k>=MIN_ATLAS_GRAPH_SCALE&&camera.k<=4?zoomIdentity.translate(camera.x,camera.y).scale(camera.k):zoomIdentity.scale(DEFAULT_ATLAS_GRAPH_SCALE)})())
+  const [initialCamera]=useState(()=>{
+    const camera=readWorkspaceJson<{k:number;x:number;y:number}|null>(storage,'world-atlas-graph-camera',null)
+    if(!camera||![camera.k,camera.x,camera.y].every(Number.isFinite)||camera.k<MIN_ATLAS_GRAPH_SCALE||camera.k>4)return zoomIdentity.scale(DEFAULT_ATLAS_GRAPH_SCALE)
+    // A heavily zoomed-out saved view makes crowded captions overlap on reload.
+    // Keep the user's current zoom when returning from another tab.
+    if(!savedOrders.has(layoutPositions)&&places.length>64&&camera.k<DEFAULT_ATLAS_GRAPH_SCALE*.75)return zoomIdentity.scale(DEFAULT_ATLAS_GRAPH_SCALE)
+    return zoomIdentity.translate(camera.x,camera.y).scale(camera.k)
+  })
+  const transformRef=useRef<ZoomTransform>(initialCamera)
   const hoveredRef=useRef<AtlasGraphNode|null>(null)
   const drawRef=useRef<()=>void>(()=>{})
   const mapMoveRef=useRef<()=>void>(()=>{})
@@ -124,8 +132,7 @@ export default function CountryConstellation({ places, categories, categoryCount
       categoryIndexes.set(place.category,groupIndex+1)
       const groupCount=groupSizes.get(place.category)!
       const center=categoryCenters.get(place.category)??{x:width*.5,y:height*.5,width,height}
-      const depth = constellationDepth(graphPhase(place.id), groupCount, height)
-      const {x,y}=constellationRingPosition(groupIndex,groupCount,place.category,center,Math.max(40,graphSettings.dist*DEFAULT_ATLAS_GRAPH_SCALE),depth)
+      const {x,y}=constellationStartPosition(place.id,groupIndex,groupCount,place.category,center,Math.max(40,graphSettings.dist*DEFAULT_ATLAS_GRAPH_SCALE))
       const seedX=(saved?saved.x*width:x)/DEFAULT_ATLAS_GRAPH_SCALE
       const seedY=(saved?saved.y*height:y)/DEFAULT_ATLAS_GRAPH_SCALE
       return {

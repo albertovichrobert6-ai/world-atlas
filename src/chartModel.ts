@@ -67,7 +67,7 @@ export function additionMosaic<T extends TimelineEntry>(entries: T[], columns: n
   const ordered = [...categories.values()].flat()
   const occupiedColumns = Math.max(1,Math.min(columns,Math.ceil(entries.length/3)))
   const depth = Math.ceil(entries.length/occupiedColumns)
-  const rows = Math.max(5,depth+2)
+  const rows = Math.max(4,depth+1)
   const tiles = ordered.map((entry,index)=>{
     const band = Math.floor(index/depth)
     const shift = Math.sin(band*1.74+phase)*.29
@@ -76,6 +76,20 @@ export function additionMosaic<T extends TimelineEntry>(entries: T[], columns: n
     return {...entry,column,row:offset+(index%depth)+1}
   })
   return {rows,tiles}
+}
+
+export function additionTimelineLayout(width: number, height: number) {
+  const pitch = Math.round(Math.max(8, Math.min(25, height / 18, width / 34)))
+  const growth = pitch - 8
+  const dateWidth = 134 + growth * 3
+  const inset = 8 + Math.round(growth / 5)
+  const columns = Math.max(1, Math.floor((width - dateWidth - 2 * inset - 16) / (pitch * 1.25)))
+  return {
+    columns, dateWidth, inset, pitch,
+    tileSize: pitch - Math.max(1, Math.round(pitch * .16)),
+    rowInset: 2 + Math.round(growth / 5),
+    fontSize: 9 + Math.round(growth / 4),
+  }
 }
 export function chartPlaceFilter(settings: ChartSettings) {
   const ids = settings.visibleIds === null ? null : new Set(settings.visibleIds)
@@ -90,10 +104,12 @@ export function selectChartPlaces(places: ChartPlace[], settings: ChartSettings)
 }
 export function cartesianLayout(count: number, viewportWidth: number, viewportHeight: number, names: boolean) {
   const width = Math.max(1, viewportWidth), height = Math.max(1, viewportHeight)
-  const labelHeight = names ? 38 : 24
+  const compact = height < 150
+  const labelHeight = names ? (compact ? 30 : 38) : (compact ? 20 : 24)
   const slot = Math.max(names ? 116 : 64, width / Math.max(1,count))
   const svgHeight = Math.max(32, height - labelHeight)
-  const top = 20, bottom = Math.max(top + 4, svgHeight - 8)
+  const top = compact ? 17 : 20
+  const bottom = Math.max(top + 4, svgHeight - (compact ? 4 : 8))
   return { slot, width: Math.max(width,count * slot), svgHeight, labelHeight, top, bottom, plotHeight: bottom - top, ticks: svgHeight < 140 ? [0,5,10] : [0,2,4,6,8,10] }
 }
 export function ratingRing(places: ChartPlace[]) {

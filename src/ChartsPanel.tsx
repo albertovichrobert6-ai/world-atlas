@@ -6,9 +6,11 @@ import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useSt
 import { createPortal } from 'react-dom'
 import { arc, area, curveMonotoneX, line } from 'd3'
 import { ChevronLeft, ChevronRight, Search, Settings2, Star, X } from 'lucide-react'
-import { CHART_TYPES, cartesianLayout, chartPlaceFilter, ratingRing, readChartSettings, selectChartPlaces, type ChartPlace, type ChartSettings } from './chartModel'
+import { CHART_TYPES, cartesianLayout, chartPlaceFilter, groupTimeline, ratingRing, readChartSettings, selectChartPlaces, type ChartPlace, type ChartSettings } from './chartModel'
 import { ChartsIcon } from './ChartsIcon'
 import AdditionTimeline from './AdditionTimeline'
+import TimelineCalendar from './TimelineCalendar'
+import { activityBalances, activityCounts, type TimelinePeriod } from './timelinePeriod'
 import { completePlaceActivity, type PlaceActivity } from './placeActivity'
 import { useWorkspace } from './WorkspaceContext'
 import { ringMusicBands, useRingMusic } from './useRingMusic'
@@ -45,7 +47,7 @@ const waveSeries = [
 ]
 const waveLine = line<PlotPoint>().x(point=>point.x).y(point=>point.y).curve(curveMonotoneX)
 
-function RatingWaves({points,bottom,width}:{points:PlotPoint[];bottom:number;width:number}) {
+function RatingWaves({points,top,bottom,width}:{points:PlotPoint[];top:number;bottom:number;width:number}) {
   const id = useId()
   const waveArea = area<PlotPoint>().x(point=>point.x).y0(bottom).y1(point=>point.y).curve(curveMonotoneX)
   return waveSeries.map(({radius})=>{
@@ -62,7 +64,7 @@ function RatingWaves({points,bottom,width}:{points:PlotPoint[];bottom:number;wid
     ] : series
     const gradient = `wave-${id}-${radius}`
     return <g key={radius} className="ac-wave-series" data-radius={radius}>
-      <defs><linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="20" y2={bottom}>
+      <defs><linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={top} y2={bottom}>
         <stop offset="0%" stopColor="currentColor" stopOpacity=".3"/>
         <stop offset="100%" stopColor="currentColor" stopOpacity="0"/>
       </linearGradient></defs>
@@ -189,7 +191,7 @@ function LineChart({places,settings,props,color,number}:ViewProps) {
   const box = useBox(viewport)
   const [scroll,setScroll] = useState(0)
   const layout = cartesianLayout(places.length,box.width,box.height,settings.showNames)
-  const {slot,width,svgHeight,labelHeight,bottom,plotHeight,ticks} = layout
+  const {slot,width,svgHeight,labelHeight,top,bottom,plotHeight,ticks} = layout
   const point = (place:ChartPlace,index:number) => ({x:(index+.5)*slot,y:bottom-Math.max(0,Math.min(10,place.score))/10*plotHeight})
   const points = places.map(point)
   const overflow = width > box.width + 1
@@ -197,13 +199,18 @@ function LineChart({places,settings,props,color,number}:ViewProps) {
   const move = (direction:number) => viewport.current?.scrollBy({left:direction*Math.max(slot,Math.floor(box.width/slot)*slot),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
   useEffect(() => { if (viewport.current) { viewport.current.scrollLeft=0; setScroll(0) } },[places])
   return <div className="ac-cartesian">
+    <div className="ac-chart-navigation">
+      <div className="ac-wave-legend">{waveSeries.filter(({radius})=>!radius||places.length>=3).reverse().map(series=><span key={series.radius} data-radius={series.radius}>{series[props.language]}</span>)}</div>
+      <span>{start}–{Math.max(start,end)} / {places.length}</span>
+      {overflow && <><button type="button" onClick={()=>move(-1)} disabled={scroll<1} aria-label={props.language==='ru'?'Предыдущие страны':'Previous countries'}><ChevronLeft size={14}/></button><button type="button" onClick={()=>move(1)} disabled={scroll+box.width>=width-2} aria-label={props.language==='ru'?'Следующие страны':'Next countries'}><ChevronRight size={14}/></button></>}
+    </div>
     <div className="ac-cartesian-main">
       <svg className="ac-axis" width="30" height={svgHeight} aria-hidden="true">{ticks.map(tick=><text key={tick} x="24" y={bottom-tick/10*plotHeight+4} textAnchor="end">{tick}</text>)}</svg>
       <div ref={viewport} className="ac-plot-scroll" data-chart-scroll="horizontal" onScroll={event=>setScroll(event.currentTarget.scrollLeft)}>
         <div className="ac-plot-content" style={{width}}>
           <svg className="ac-plot" width={width} height={svgHeight} viewBox={`0 0 ${width} ${svgHeight}`} aria-hidden="true">
             {ticks.map(tick=><line className="ac-grid-line" key={tick} x1="0" x2={width} y1={bottom-tick/10*plotHeight} y2={bottom-tick/10*plotHeight}/>)}
-            <RatingWaves points={points} bottom={bottom} width={width}/>
+            <RatingWaves points={points} top={top} bottom={bottom} width={width}/>
             {places.map((place,index)=>{
               const {x,y}=points[index], height=bottom-y
               const hue = color(place)
@@ -220,11 +227,6 @@ function LineChart({places,settings,props,color,number}:ViewProps) {
           <div className="ac-label-rail" style={{height:labelHeight,gridTemplateColumns:`repeat(${places.length},${slot}px)`}}>{places.map(place=><button type="button" key={place.id} onClick={()=>props.onSelect(place)} aria-label={`${props.getLabel(place)} · ${number(place.score)}/10`}><CountryName place={place} props={props} names={settings.showNames} favorite={false}/></button>)}</div>
         </div>
       </div>
-    </div>
-    <div className="ac-chart-navigation">
-      <div className="ac-wave-legend">{waveSeries.filter(({radius})=>!radius||places.length>=3).reverse().map(series=><span key={series.radius} data-radius={series.radius}>{series[props.language]}</span>)}</div>
-      <span>{start}–{Math.max(start,end)} / {places.length}</span>
-      {overflow && <><button type="button" onClick={()=>move(-1)} disabled={scroll<1} aria-label={props.language==='ru'?'Предыдущие страны':'Previous countries'}><ChevronLeft size={14}/></button><button type="button" onClick={()=>move(1)} disabled={scroll+box.width>=width-2} aria-label={props.language==='ru'?'Следующие страны':'Next countries'}><ChevronRight size={14}/></button></>}
     </div>
   </div>
 }
@@ -323,6 +325,7 @@ export default function ChartsPanel(props:Props) {
   const [settings,setSettings]=useState<ChartSettings>(()=>{try{return readChartSettings(JSON.parse(storage.getItem('world-atlas-chart-settings')||'{}'))}catch{return readChartSettings(null)}})
   const chartSettings=useDeferredValue(settings)
   const timeline=settings.type==='bar'
+  const [period,setPeriod]=useState<TimelinePeriod|null>(null)
   const [settingsOpen,setSettingsOpen]=useState(false), [query,setQuery]=useState('')
   const root=useRef<HTMLElement>(null), stage=useRef<HTMLDivElement>(null), toggle=useRef<HTMLButtonElement>(null), popup=useRef<HTMLElement>(null)
   const dimensions=useBox(root), compact=dimensions.height>0&&dimensions.height<260
@@ -334,6 +337,9 @@ export default function ChartsPanel(props:Props) {
     const matches=chartPlaceFilter(chartSettings)
     return activity.filter(event=>matches(event.place))
   },[activity,chartSettings.type,chartSettings.visibleIds,chartSettings.filter,chartSettings.categoryFilter])
+  const timelineDays=useMemo(()=>groupTimeline(timelineEvents,chartSettings.timelineOrder),[timelineEvents,chartSettings.timelineOrder])
+  const calendarDays=useMemo(()=>new Map(timelineDays.days.map(day=>[day.date.getTime(),activityCounts(day.entries)])),[timelineDays])
+  const balanceAt=useMemo(()=>activityBalances(activity,places.length),[activity,places.length])
   const chartCategories=useMemo(()=>timeline
     ? [...new Set([...availableCategories,...activity.map(event=>event.place.category)])]
     : availableCategories,[timeline,availableCategories,activity])
@@ -411,7 +417,7 @@ export default function ChartsPanel(props:Props) {
     return {...previous,visibleIds:selectionPlaces.every(place=>ids.has(place.id))?null:[...ids]}
   })
   const {disc,track,deviceAudio}=music
-  const hasChartData=chartSettings.type==='bar'?timelineEvents.length>0:shown.length>0
+  const hasChartData=chartSettings.type==='bar'?timelineEvents.length>0||period!==null:shown.length>0
   const hasSourceData=chartSettings.type==='bar'?activity.length>0:places.length>0
   // Keep the committed plot intact while the controls accept the next choice.
   const chart=useMemo(()=>{
@@ -419,7 +425,7 @@ export default function ChartsPanel(props:Props) {
     const view:ViewProps={places:shown,settings:chartSettings,props,color,number}
     switch(chartSettings.type) {
       case 'bar':
-        return <AdditionTimeline {...props} events={timelineEvents} settings={chartSettings} width={stageBox.width} color={color} number={number}/>
+        return <AdditionTimeline {...props} timeline={timelineDays} period={period} balanceAt={balanceAt} settings={chartSettings} width={stageBox.width} height={stageBox.height} color={color} number={number}/>
       case 'donut':
         return <RingChart {...view} bounds={stageBox} disc={disc} musicActive={Boolean(track||deviceAudio)} coverUrl={chartSettings.ringEqualizer?coverUrl:''}/>
       case 'column3d':
@@ -427,7 +433,7 @@ export default function ChartsPanel(props:Props) {
       default:
         return <LineChart {...view}/>
     }
-  },[stageBox,shown,hasChartData,timelineEvents,chartSettings,props,color,number,disc,track,deviceAudio,coverUrl])
+  },[stageBox,shown,hasChartData,timelineDays,period,balanceAt,chartSettings,props,color,number,disc,track,deviceAudio,coverUrl])
   return <section className="ac-root" ref={root} data-compact={compact} data-chart-type={chartSettings.type}>
     <header className="ac-header"><div className="ac-heading"><CountTooltip text={text('Отмеченные государства из 195: члены ООН и государства-наблюдатели. Территории не учитываются.','Saved states out of 195: UN members and observer states. Territories are excluded.')}><CountryCountIcon size={17}/><span className="ac-country-count">{props.markedCountryCount}/{UN_STATE_CODES.size}</span></CountTooltip></div>
       {shown.length>0&&<div className="ac-legend" aria-label={text('Категории показанных мест','Categories of displayed places')}>{categoryCounts.map(([category,count])=><span key={category}><i style={{background:settings.categoryColors?getCategoryColor(category):neutralColor}}/>{getCategoryLabel(category)} <small>{count}</small></span>)}</div>}
@@ -442,6 +448,7 @@ export default function ChartsPanel(props:Props) {
           {timeline?<><option value="newest">{text('Сначала новые','Newest first')}</option><option value="oldest">{text('Сначала старые','Oldest first')}</option></>:<><option value="saved">{text('Порядок атласа','Atlas order')}</option><option value="high">{text('Сначала лучшие','Highest ratings')}</option><option value="low">{text('Сначала низкие','Lowest ratings')}</option></>}
           <optgroup label={text('Категории','Categories')}>{chartCategories.map(category=><option key={category} value={`category:${category}`}>{getCategoryLabel(category)}</option>)}</optgroup>
         </select>
+        {timeline&&<TimelineCalendar period={period} onChange={setPeriod} days={calendarDays} balanceAt={balanceAt} language={language} lightMode={lightMode} number={number}/>}
         <button type="button" className="ac-settings-toggle" ref={toggle} aria-label={text('Настройки графика','Chart settings')} aria-expanded={settingsOpen} aria-haspopup="dialog" onClick={()=>setSettingsOpen(open=>!open)}><Settings2 size={15}/>{text('Настройки','Settings')}</button>
       </div>
     </header>

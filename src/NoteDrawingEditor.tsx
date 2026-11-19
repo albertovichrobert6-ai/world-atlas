@@ -150,7 +150,7 @@ export default function NoteDrawingEditor({initial,initialTool='pen',initialText
     event.stopPropagation()
     if((event.target as HTMLElement).closest('input,textarea,select'))return
     if(event.code==='Space'){event.preventDefault();setSpace(true);return}
-    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();return}
+    if((event.ctrlKey||event.metaKey)&&(event.code==='KeyZ'||event.key.toLowerCase()==='z')){event.preventDefault();event.shiftKey?redo():undo();return}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();return}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='d'){event.preventDefault();duplicate();return}
     if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();remove();return}

@@ -79,7 +79,7 @@ function comparison(selected: string[]) {
   const rows = scoresFromSeries(selected, series, options)
   const countries: CompareCountry[] = selected.map(code => ({ code, name: code, category: '', experience: 'never' }))
   const basis = comparisonBasis(countries, rows)
-  return { codes: selected, commonCriteria: basis.indexCriterionIds.size, coveredGroups: basis.coveredGroups, sufficient: basis.sufficient, totals: calculateTotals(countries, rows, {}, .7), rows }
+  return { codes: selected, commonCriteria: basis.indexCriterionIds.size, coveredGroups: basis.coveredGroups, sufficient: basis.sufficient, totals: calculateTotals(countries, rows, {}, 1), rows }
 }
 const sample = comparison(['DZ', 'BD', 'BB', 'BA', 'BH', 'GE'])
 const emptyTerritory = comparison(['IO', 'ES', 'TO', 'YE', 'ZA', 'PG'])

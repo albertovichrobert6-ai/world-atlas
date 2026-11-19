@@ -60,7 +60,6 @@ export default function CountrySheet({
   const [profile, setProfile] = useState<CountryProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [retry, setRetry] = useState(0)
-  const [automaticMode, setAutomaticMode] = useState<CardMode>('full')
   const [chosenMode, setChosenMode] = useState<CardMode | null>(() => {
     try {
       const value = storage.getItem('world-atlas-country-card-mode')
@@ -75,13 +74,20 @@ export default function CountrySheet({
   const interactionCleanup = useRef<(()=>void)|null>(null)
   const [sourceOpen, setSourceOpen] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
+  const [summaryClipped,setSummaryClipped] = useState(false)
+  const summaryNode=useRef<HTMLParagraphElement>(null)
   const [feedback, setFeedback] = useState<MarkFeedback | null>(null)
   const [favoriteFeedback, setFavoriteFeedback] = useState(0)
   const feedbackSequence = useRef(0)
   const lastSavedId = useRef(saved?.id)
   const categoryMenu = useRef<HTMLDivElement>(null)
   const categoryTrigger = useRef<HTMLButtonElement>(null)
-  const mode = chosenMode || automaticMode
+  const mode = chosenMode || (viewport.height<350?'mini':viewport.height<530?'compact':'full')
+  const changeMode=(nextMode:CardMode)=>{
+    setCategoryOpen(false)
+    setChosenMode(nextMode)
+    try { storage.setItem('world-atlas-country-card-mode',nextMode) } catch {}
+  }
 
   useEffect(()=>()=>interactionCleanup.current?.(),[])
   useLayoutEffect(()=>{
@@ -112,7 +118,11 @@ export default function CountrySheet({
       setLayout(next)
     }
     const cleanup=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',finish);window.removeEventListener('pointercancel',finish);interactionCleanup.current=null}
-    const finish=(e:PointerEvent)=>{if(e.pointerId!==pointer)return;cleanup();setInteraction(null);try{storage.setItem(layoutKey,JSON.stringify(next))}catch{}}
+    const finish=(e:PointerEvent)=>{
+      if(e.pointerId!==pointer)return
+      cleanup();setInteraction(null)
+      try{storage.setItem(layoutKey,JSON.stringify(next))}catch{}
+    }
     interactionCleanup.current=cleanup;window.addEventListener('pointermove',move);window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',finish)
   }
 
@@ -139,10 +149,6 @@ export default function CountrySheet({
     if (!map || !sheet) return
 
     const update = () => {
-      const height = map.getBoundingClientRect().height
-      if (height > 0) {
-        setAutomaticMode(height < 350 ? 'mini' : height < 530 ? 'compact' : 'full')
-      }
       if (header) {
         sheet.style.setProperty('--country-head-height', header.getBoundingClientRect().height + 'px')
       }
@@ -153,6 +159,17 @@ export default function CountrySheet({
     update()
     return () => observer.disconnect()
   }, [sheetRef])
+
+  useLayoutEffect(()=>{
+    const paragraph=summaryNode.current
+    if(!paragraph||summaryOpen)return
+    const measure=()=>setSummaryClipped(paragraph.scrollHeight>paragraph.clientHeight+1)
+    const observer=new ResizeObserver(measure)
+    observer.observe(paragraph)
+    measure()
+    return ()=>observer.disconnect()
+  },[mode,profile?.summary,summaryOpen])
+
 
   useEffect(() => {
     if (!code) return
@@ -245,13 +262,12 @@ export default function CountrySheet({
   const categoryAction = saved
     ? text('Изменить категорию отметки', 'Change mark category')
     : text('Добавить страну в отметки', 'Add country to a category')
-  const markAction = saved ? text('Удалить отметку', 'Remove mark') : categoryAction
 
   return <aside
     ref={sheetRef}
     className={`country-sheet${interaction==='move'?' is-moving':interaction==='resize'?' is-resizing':''}`}
     data-mode={mode}
-    style={{ '--country-category': getCategoryColor(mark.category),left,top,width,height:layout.sizes[mode]?.height,maxHeight } as CSSProperties}
+    style={{ '--country-category': getCategoryColor(mark.category),left,top,width,height:layout.sizes[mode]&&Math.min(layout.sizes[mode]!.height,mode==='mini'?110:mode==='compact'?200:Infinity),maxHeight } as CSSProperties}
     aria-label={text('Карточка страны', 'Country details')}
     onKeyDown={event => {
       if (event.key === 'Escape' && categoryOpen) {
@@ -273,11 +289,11 @@ export default function CountrySheet({
           data-feedback={feedback?.kind}
           data-country-category-trigger
           aria-pressed={Boolean(saved)}
-          aria-expanded={saved ? undefined : categoryOpen}
-          aria-haspopup={saved ? undefined : 'listbox'}
-          aria-label={markAction}
-          title={markAction}
-          onClick={() => saved ? removeMark() : setCategoryOpen(open => !open)}
+          aria-expanded={categoryOpen}
+          aria-haspopup="listbox"
+          aria-label={categoryAction}
+          title={categoryAction}
+          onClick={() => setCategoryOpen(open => !open)}
         >
           <span className="country-mark-icon">
             <CirclePlus size={21}/>
@@ -298,10 +314,9 @@ export default function CountrySheet({
             {favoriteFeedback > 0 && <span key={favoriteFeedback} className="country-favorite-feedback" data-active={Boolean(mark.favorite)}/>}
           </span>
         </button>
-        <button
+        {saved&&<button
           type="button"
           className={'country-remove' + (feedback?.kind === 'removed' ? ' is-removing' : '')}
-          disabled={!saved}
           aria-label={text('Удалить отметку', 'Remove mark')}
           title={text('Удалить отметку', 'Remove mark')}
           onClick={removeMark}
@@ -313,7 +328,7 @@ export default function CountrySheet({
               <g className="country-trash-content"><path d="M10 10v7M14 10v7"/></g>
             </svg>
           </span>
-        </button>
+        </button>}
         <button type="button" className="country-close" onClick={onClose} aria-label={text('Закрыть карточку страны', 'Close country details')}>
           <X size={21}/>
         </button>
@@ -324,7 +339,7 @@ export default function CountrySheet({
       <div className="country-personal-rating">
         {renderRating(mark.score, score => update({ score }))}
       </div>
-      {saved && <button
+      <button
         type="button"
         className="country-category-chip"
         data-country-category-trigger
@@ -333,7 +348,7 @@ export default function CountrySheet({
         aria-haspopup="listbox"
         aria-expanded={categoryOpen}
         onClick={() => setCategoryOpen(open => !open)}
-      ><i/><span>{categoryLabel(mark.category)}</span></button>}
+      ><i/><span>{categoryLabel(mark.category)}</span></button>
     </div>
 
     {categoryOpen && <div
@@ -394,12 +409,6 @@ export default function CountrySheet({
               <dt>{text('Население', 'Population')}</dt><dd>{compactNumber(profile.population.value)}</dd>
             </div>}
           </dl>
-          {mode === 'full' && profile?.summary && <div className={'country-summary' + (summaryOpen || profile.summary.length < 180 ? ' is-expanded' : '')}>
-            <p lang={profile.article?.language}>{profile.summary}</p>
-            {profile.summary.length >= 180 && <button type="button" aria-expanded={summaryOpen} onClick={() => setSummaryOpen(open => !open)}>
-              {summaryOpen ? text('Свернуть текст', 'Less') : text('Ещё', 'More')}
-            </button>}
-          </div>}
           {(!profile || profile.partial) && <small className="country-facts-unavailable">
             {profile?.summary || profile?.capitals?.length || profile?.areaKm2
               ? text('Не удалось обновить часть источников.', 'Some sources could not be refreshed.')
@@ -407,6 +416,12 @@ export default function CountrySheet({
             <button type="button" onClick={() => setRetry(value => value + 1)}>{text('Повторить', 'Retry')}</button>
           </small>}
         </>}
+        {mode==='full'&&profile?.summary&&<div className={'country-summary'+(summaryOpen?' is-expanded':'')}>
+          <p ref={summaryNode} lang={profile.article?.language}>{profile.summary}</p>
+          {(summaryOpen||summaryClipped)&&<button type="button" aria-expanded={summaryOpen} onClick={()=>setSummaryOpen(open=>!open)}>
+            {summaryOpen?text('Свернуть текст','Less'):text('Ещё','More')}
+          </button>}
+        </div>}
         {mode === 'full' && (profile?.article || profile?.entityUrl || profile?.population) && <div className="country-card-footer">
             <button
               type="button"
@@ -430,16 +445,10 @@ export default function CountrySheet({
       <span key={feedback?.id || 0} className="country-mark-feedback" data-kind={feedback?.kind} role="status">
         {feedback ? feedback.message : saved ? <><Check size={11}/>{text('Сохранено', 'Saved')}</> : null}
       </span>
-      <nav className="country-sheet-modes" aria-label={text('Вид карточки', 'Card view')}>
-        {(['mini', 'compact', 'full'] as const).map(option => <button
-          key={option}
-          type="button"
-          aria-pressed={mode === option}
-          onClick={() => {
-            setChosenMode(option)
-            try { storage.setItem('world-atlas-country-card-mode', option) } catch {}
-          }}
-        >{option === 'mini' ? 'Mini' : option === 'compact' ? 'Compact' : 'Full'}</button>)}
+      <nav className="country-sheet-modes" aria-label={text('Вид карточки','Card view')}>
+        <button type="button" aria-pressed={mode==='mini'} onClick={()=>changeMode('mini')}>{text('Мини','Mini')}</button>
+        <button type="button" aria-pressed={mode==='compact'} onClick={()=>changeMode('compact')}>{text('Компактная','Compact')}</button>
+        <button type="button" aria-pressed={mode==='full'} onClick={()=>changeMode('full')}>{text('Полная','Full')}</button>
       </nav>
     </div>
     <button type="button" className="country-sheet-resize" aria-label={text('Изменить размер карточки', 'Resize country card')} title={text('Изменить размер карточки', 'Resize country card')} onPointerDown={event=>beginInteraction('resize',event)} onKeyDown={event=>{

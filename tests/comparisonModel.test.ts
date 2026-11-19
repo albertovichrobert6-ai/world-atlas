@@ -21,7 +21,7 @@ test('empty data and user scores produce no total or rank', () => {
 test('data-only totals remain usable when a country has no personal ratings', () => {
   const country={code:'AA',name:'A',category:'',experience:'never' as const}
   const data:CompareScore[]=CRITERION_GROUPS.flatMap(group=>group.criteria.map(criterion=>({countryCode:'AA',criterionId:criterion.id,data:{value:6,year:2025,sources:[]}})))
-  const [total]=calculateTotals([country],data,{},0.3)
+  const [total]=calculateTotals([country],data,{},1)
   assert.equal(total.dataTotal,6)
   assert.equal(total.userTotal,null)
   assert.equal(total.final,6)
@@ -32,7 +32,7 @@ test('data-only totals remain usable when a country has no personal ratings', ()
 test('equal totals receive stable sequential ranks in comparison order', () => {
   const countries=['AA','BB'].map(code=>({code,name:code,category:'',experience:'never' as const}))
   const data:CompareScore[]=countries.flatMap(country=>CRITERION_GROUPS.flatMap(group=>group.criteria.map(criterion=>({countryCode:country.code,criterionId:criterion.id,data:{value:5,year:2025,sources:[]}}))))
-  assert.deepEqual(calculateTotals(countries,data,{},0.5).map(total=>total.rank),[1,2])
+  assert.deepEqual(calculateTotals(countries,data,{AA:{crime:5},BB:{crime:5}},0.5).map(total=>total.rank),[1,2])
 })
 
 test('top discrepancies are sorted by absolute gap', () => {
@@ -50,7 +50,7 @@ const row=(countryCode:string,criterionId:string,value:number,year=2025):Compare
 
 test('different individual coverage cannot improve a country total; sections have equal weight',()=>{
   const data=[row('AA','a1',2),row('AA','a2',10),row('AA','b1',8),row('BB','a1',2),row('BB','b1',8)]
-  const totals=calculateTotals(pair,data,{},.7,smallGroups)
+  const totals=calculateTotals(pair,data,{},1,smallGroups)
   assert.deepEqual(totals.map(total=>total.dataTotal),[5,5])
   assert.deepEqual(totals.map(total=>total.dataCount),[3,2])
   assert.deepEqual(totals.map(total=>total.indexCount),[2,2])
@@ -64,7 +64,7 @@ test('insufficient shared years retain independent preliminary totals without pl
   const basis=comparisonBasis(pair,data,smallGroups)
   assert.deepEqual([...basis.criterionIds],['a1'])
   assert.equal(basis.sufficient,false)
-  const totals=calculateTotals(pair,data,{},.7,smallGroups)
+  const totals=calculateTotals(pair,data,{},1,smallGroups)
   assert.deepEqual(totals.map(total=>[total.dataTotal,total.rank,total.rankProvisional,total.warning]),[[6.5,null,true,'low-shared-data'],[6.5,null,true,'low-shared-data']])
 })
 
@@ -74,7 +74,7 @@ test('a country below the coverage threshold cannot shrink the sufficient partic
   const data=[row('AA','a1',0),row('AA','a2',10),row('AA','b1',8),row('BB','a1',0),row('BB','b1',8)]
   const basis=comparisonBasis(pair,data,groups)
   assert.deepEqual([...basis.indexCriterionIds],['a1','a2','b1'])
-  assert.deepEqual(calculateTotals(pair,data,{},.7,groups).map(total=>[total.dataTotal,total.rank,total.warning]),[[6.5,1,null],[4,null,'low-data']])
+  assert.deepEqual(calculateTotals(pair,data,{},1,groups).map(total=>[total.dataTotal,total.rank,total.warning]),[[6.5,1,null],[4,null,'low-data']])
   const summary=groupAverages(pair[1],groups[0],data,{})
   assert.deepEqual([summary.dataTotal,summary.dataCount,summary.eligibleCount,summary.lowCoverage],[0,1,3,true])
 })
@@ -83,15 +83,27 @@ test('sections without shared years show available country values and preliminar
   const data=[row('AA','a1',4),row('BB','a1',8,2018)]
   const groups=[smallGroups[0]],basis=comparisonBasis(pair,data,groups)
   assert.equal(basis.criterionIds.size,0)
-  assert.deepEqual(calculateTotals(pair,data,{},.7,groups).map(total=>[total.dataTotal,total.final,total.rank]),[[4,4,null],[8,8,null]])
+  assert.deepEqual(calculateTotals(pair,data,{},1,groups).map(total=>[total.dataTotal,total.final,total.rank]),[[4,4,null],[8,8,null]])
   const summary=groupAverages(pair[0],groups[0],data,{},basis.criterionIds)
   assert.deepEqual([summary.dataTotal,summary.dataCount,summary.dataBasis],[4,1,'available'])
   assert.equal(groupAverages(pair[0],groups[0],[],{},basis.criterionIds).dataTotal,null)
 })
 
-test('personal-only totals remain visible without statistical places',()=>{
-  const totals=calculateTotals(pair,[],{AA:{a1:8},BB:{a1:4}},.7,smallGroups)
-  assert.deepEqual(totals.map(total=>[total.dataTotal,total.final,total.rank,total.warning]),[[null,8,null,'personal-only'],[null,4,null,'personal-only']])
+test('personal rankings use entered ratings without requiring statistical coverage',()=>{
+  const totals=calculateTotals(pair,[],{AA:{a1:0},BB:{a1:4}},0,smallGroups)
+  assert.deepEqual(totals.map(total=>[total.dataTotal,total.final,total.rank,total.warning]),[[null,0,2,null],[null,4,1,null]])
+})
+
+test('Data ignores personal ratings and Equal computes a fifty-fifty score only with both inputs',()=>{
+  const data=pair.flatMap(country=>[row(country.code,'a1',4),row(country.code,'a2',8),row(country.code,'b1',6)])
+  const users={AA:{a1:2}}
+  const original=calculateTotals(pair,data,{},1,smallGroups)
+  const rated=calculateTotals(pair,data,users,1,smallGroups)
+  assert.deepEqual(rated.map(total=>[total.final,total.rank,total.warning]),original.map(total=>[total.final,total.rank,total.warning]))
+  assert.deepEqual(calculateTotals(pair,data,users,0,smallGroups).map(total=>[total.final,total.rank]),[[2,1],[null,null]])
+  assert.deepEqual(calculateTotals(pair,data,users,0.5,smallGroups).map(total=>[total.final,total.rank]),[[4,1],[null,null]])
+  assert.deepEqual(calculateTotals(pair,[],users,0.5,smallGroups).map(total=>total.final),[null,null])
+  assert.deepEqual(calculateTotals(pair,[],users,1,smallGroups).map(total=>total.final),[null,null])
 })
 
 test('context-only sources do not change the common index but count as available raw information',()=>{
@@ -111,15 +123,16 @@ test('matching scores do not consume space in the discrepancy strip', () => {
 test('adding a territory without observations preserves other countries totals and medals',()=>{
   const territory={code:'IO',name:'British Indian Ocean Territory',category:'',experience:'never' as const}
   const data=pair.flatMap(country=>[row(country.code,'a1',4),row(country.code,'a2',8),row(country.code,'b1',6)])
-  const before=calculateTotals(pair,data,{},.7,smallGroups)
-  const after=calculateTotals([territory,...pair],data,{},.7,smallGroups)
+  const before=calculateTotals(pair,data,{},1,smallGroups)
+  const after=calculateTotals([territory,...pair],data,{},1,smallGroups)
   assert.deepEqual(after.slice(1),before)
   assert.equal(after[0].dataTotal,null)
   assert.equal(after[0].indexCount,0)
   assert.equal(after[0].rank,null)
-  const withPersonal=calculateTotals([territory,...pair],data,{IO:{a1:10}},.7,smallGroups)
+  const withPersonal=calculateTotals([territory,...pair],data,{IO:{a1:10}},1,smallGroups)
   assert.equal(withPersonal[0].userTotal,10)
-  assert.equal(withPersonal[0].rank,null,'personal-only territory cannot outrank countries on a different basis')
+  assert.equal(withPersonal[0].final,null)
+  assert.equal(withPersonal[0].rank,null)
 })
 
 test('standard coverage requires seventeen criteria and six half-covered sections',()=>{
@@ -137,8 +150,8 @@ test('one observation gives a preliminary figure and cannot erase other countrie
   const full=pair.flatMap(country=>CRITERION_GROUPS.flatMap(group=>group.criteria.map(criterion=>row(country.code,criterion.id,country.code==='AA'?6:8))))
   const sparse={code:'AX',name:'Åland Islands',category:'',experience:'never' as const}
   const empty={...sparse,code:'AQ',name:'Antarctica'}
-  const after=calculateTotals([...pair,sparse,empty],[...full,row('AX','life_expectancy',9.6)],{},.7)
-  assert.deepEqual(after.slice(0,2),calculateTotals(pair,full,{},.7))
+  const after=calculateTotals([...pair,sparse,empty],[...full,row('AX','life_expectancy',9.6)],{},1)
+  assert.deepEqual(after.slice(0,2),calculateTotals(pair,full,{},1))
   assert.deepEqual([after[2].final,after[2].rank,after[2].warning],[9.6,null,'low-data'])
   assert.deepEqual([after[3].final,after[3].rank,after[3].warning],[null,null,'no-current-data'])
   const blended=calculateTotals([sparse],[row('AX','life_expectancy',8)],{AX:{life_expectancy:4}},.7)[0]

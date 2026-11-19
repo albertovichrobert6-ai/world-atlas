@@ -21,7 +21,7 @@ export function ComparisonObservationDetails({ observation, sources, score, lang
   const differentLatest = latest && !shown.has(observationKey(latest))
   if (differentLatest) shown.add(observationKey(latest))
   const context = (observation?.contextObservations || []).filter(source => !shown.has(observationKey(source)))
-  if (!status && !differentLatest && !context.length && !sources.length) return null
+  if (!status && !differentLatest && !context.length && !sources.length && !observation?.checkedSources?.length) return null
 
   const reasons = {
     outdated: text(`Предельный возраст для этого раздела — ${observation?.maxAgeYears} лет. Опубликованное значение сохранено для справки.`, `This section accepts observations up to ${observation?.maxAgeYears} years old. The published value remains available for reference.`),
@@ -45,8 +45,8 @@ export function ComparisonObservationDetails({ observation, sources, score, lang
     {source.license && <small>{source.license}</small>}
   </p>
 
-  return <details className="compare-observation-details">
-    <summary>{status || text('Данные и источник', 'Data and source')}</summary>
+  return <div className="compare-observation-details">
+    {status&&<b>{status}</b>}
     {availability && availability !== 'available' && <p>{reasons[availability]}</p>}
     {sources.map(source => describe(source, score != null ? text('Использовано', 'Used observation') : text('Опубликовано', 'Published observation')))}
     {differentLatest && describe(latest, text('Последняя публикация', 'Latest publication'))}
@@ -57,5 +57,5 @@ export function ComparisonObservationDetails({ observation, sources, score, lang
         {['unavailable', 'loading'].includes(source.status) && ` · ${text('недоступен', 'unavailable')}`}
       </li>)}
     </ul>}
-  </details>
+  </div>
 }

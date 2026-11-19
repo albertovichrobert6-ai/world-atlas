@@ -9,6 +9,7 @@ const clamp=(value:number,low:number,high:number)=>Math.max(low,Math.min(high,va
 export function graphPhase(id:string) { let hash=2166136261;for(const char of id)hash=Math.imul(hash^char.charCodeAt(0),16777619);return (hash>>>0)/4294967296*Math.PI*2 }
 
 type CategoryRegion = { x: number; y: number; width: number; height: number }
+const DENSE_CATEGORY_SIZE = 18
 
 function splitCategoryRegions(
   groups: { category: string; weight: number }[], area: CategoryRegion, regions: Map<string, CategoryRegion>, horizontal = true,
@@ -92,14 +93,11 @@ export function resizeConstellation<N extends ConstellationBody>(nodes:N[],from:
   for(const node of nodes){
     const category=node.place.category
     const before=previous.get(category)!,after=next.get(category)!
-    const phase=graphPhase(node.id),count=populations.get(category)!
-    const depth=clamp(constellationDepth(phase,count,to.height)/constellationDepth(phase,count,from.height),.5,1.65)
     const project=(x:number,y:number)=>{
       const oldX=x*from.k+from.x,oldY=y*from.k+from.y
       const dx=(oldX-before.x)/Math.max(1,before.width)
       const dy=(oldY-before.y)/Math.max(1,before.height)
-      const interior=Math.abs(dx)<.58&&Math.abs(dy)<.58?depth:1
-      const newX=after.x+dx*after.width*interior,newY=after.y+dy*after.height*interior
+      const newX=after.x+dx*after.width,newY=after.y+dy*after.height
       const visibleX=oldX>=0&&oldX<=from.width?fitAfterResize(newX,to.width):newX
       const visibleY=oldY>=0&&oldY<=from.height?fitAfterResize(newY,to.height):newY
       return {x:(visibleX-to.x)/to.k,y:(visibleY-to.y)/to.k}
@@ -113,17 +111,31 @@ export function resizeConstellation<N extends ConstellationBody>(nodes:N[],from:
   }
 }
 
-export function constellationDepth(phase: number, count: number, height: number) {
-  const room = clamp((height - 260) / 220, 0, 1) * clamp((count - 18) / 12, 0, 1)
-  const interior = Math.sqrt(.10 + .90 * phase / (Math.PI * 2))
-  return 1 - room * (1 - interior)
-}
-
-export function constellationRingPosition(index:number,count:number,category:string,center:{x:number;y:number;width:number;height:number},spacing:number,depth=1) {
+export function constellationRingPosition(index:number,count:number,category:string,center:CategoryRegion,spacing:number) {
   if(count<2)return {x:center.x,y:center.y}
   const angle=(count===2?0:-Math.PI/2)+graphPhase(category)*.12+index*Math.PI*2/count
   const radius=spacing/(2*Math.sin(Math.PI/count))
-  return {x:center.x+Math.cos(angle)*Math.min(center.width*.48,radius)*depth,y:center.y+Math.sin(angle)*Math.min(center.height*.47,radius)*depth}
+  return {x:center.x+Math.cos(angle)*Math.min(center.width*.48,radius),y:center.y+Math.sin(angle)*Math.min(center.height*.47,radius)}
+}
+
+export function constellationStartPosition(id:string,index:number,count:number,category:string,center:CategoryRegion,spacing:number) {
+  if(count<DENSE_CATEGORY_SIZE)return constellationRingPosition(index,count,category,center,spacing)
+  // Lay out the ring in alternating rows through the region's interior.
+  // The rows preserve category order while leaving room for country captions.
+  const rows=clamp(Math.round(Math.sqrt(count*center.height*2/Math.max(1,center.width))),1,
+    Math.min(count,Math.max(1,Math.floor(center.height/24))))
+  const row=Math.floor(index*rows/count)
+  const first=Math.ceil(row*count/rows)
+  const length=Math.ceil((row+1)*count/rows)-first
+  const indexInRow=index-first
+  const column=row%2===0?indexInRow:length-1-indexInRow
+  const phase=graphPhase(id)
+  const stepX=center.width/length
+  const stepY=center.height/rows
+  return {
+    x:center.x+((column+.5)/length-.5)*center.width+Math.sin(phase)*Math.min(6,stepX*.10),
+    y:center.y+((row+.5)/rows-.5)*center.height+Math.cos(phase)*Math.min(3,stepY*.10),
+  }
 }
 
 /** A category grows into a closed elastic ring as countries are added. */
@@ -227,7 +239,7 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
       const phase = phases.get(node.id) ?? 0
       const idleX = quiet || warming ? 0 : Math.sin(time * .69 + phase) * .095
       const idleY = quiet || warming ? 0 : Math.cos(time * .56 + phase * 1.7) * .085
-      const anchor = following ? 0 : .0009 * k
+      const anchor = following ? 0 : ((groups.get(node.place.category)?.length ?? 0)>=DENSE_CATEGORY_SIZE ? .003 : .0009) * k
       const screenX=x*k+v.x, screenY=y*k+v.y
       let edgeX = following ? 0 : edgeForce(screenX,area.left,area.right)
       let edgeY = following ? 0 : edgeForce(screenY,area.top,area.bottom)

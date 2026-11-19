@@ -1,4 +1,5 @@
 import type { ChartPlace } from './chartModel'
+import { countryCodeFromName, normalizeCountryCode, placeNameLabel } from './countryCatalog'
 import { readPlaceAddedAt } from './placeAddedAt'
 
 export type PlaceActivity = {
@@ -13,6 +14,53 @@ function snapshot({id,name,country,lon,lat,category,score,favorite,addedAt,added
 
 function originalAddition(place:ChartPlace):PlaceActivity {
   return {id:`original:${place.id}`,kind:'added',place:snapshot(place)}
+}
+
+function activityKey(place:ChartPlace, day:string) {
+  const code = !placeNameLabel(place) && normalizeCountryCode(countryCodeFromName(place.country || place.name))
+  return JSON.stringify([day,code ? 'country' : 'place',code || place.id])
+}
+
+function cancelSameDayActivity(history:PlaceActivity[]) {
+  const additions = new Map<string,number>()
+  const removals = new Map<string,{addition:number;removal:number}[]>()
+  const cancelled = new Set<number>()
+  const returnedPlaces = new Map<number,ChartPlace>()
+  for (const [index,event] of history.entries()) {
+    const id = event.place.id
+    const day = event.place.addedAtEstimated ? undefined : readPlaceAddedAt(event.place.addedAt)?.toDateString()
+    const key = day ? activityKey(event.place,day) : undefined
+    if (event.kind==='added') {
+      const prior = key ? removals.get(key)?.pop() : undefined
+      if (prior) {
+        // Carry the original addition forward to the new record's ID.
+        cancelled.add(prior.removal)
+        cancelled.add(index)
+        returnedPlaces.set(prior.addition,event.place)
+      }
+      additions.set(id,prior?.addition??index)
+      continue
+    }
+    const previous = additions.get(id)
+    additions.delete(id)
+    if (previous===undefined || !key) continue
+    const added = history[previous].place
+    if (!added.addedAtEstimated && readPlaceAddedAt(added.addedAt)?.toDateString()===day) {
+      cancelled.add(previous)
+      cancelled.add(index)
+    } else {
+      const removal = {addition:previous,removal:index}
+      const candidates = removals.get(key)
+      if (candidates) candidates.push(removal)
+      else removals.set(key,[removal])
+    }
+  }
+  if (!cancelled.size) return history
+  return history.flatMap((event,index)=>{
+    if (cancelled.has(index)) return []
+    const place = returnedPlaces.get(index)
+    return [place ? {...event,place:snapshot({...place,addedAt:event.place.addedAt,addedAtEstimated:event.place.addedAtEstimated})} : event]
+  })
 }
 
 // The latest addition of a saved place reflects its current chart values.
@@ -40,7 +88,8 @@ export function recordPlaceActivity(history:PlaceActivity[], before:ChartPlace[]
     return {id:`${operation.id}:${kind}:${place.id}`,kind,place:snapshot({...place,addedAt:operation.at,addedAtEstimated:false})}
   }
 
-  return [...completePlaceActivity(history,removed),...added.map(place=>event(place,'added')),...removed.map(place=>event(place,'removed'))]
+  const next = [...completePlaceActivity(history,removed),...added.map(place=>event(place,'added')),...removed.map(place=>event(place,'removed'))]
+  return cancelSameDayActivity(next)
 }
 
 export function readPlaceActivity(value:unknown, normalizeCategory:(name:string)=>string):PlaceActivity[] {
@@ -58,5 +107,5 @@ export function readPlaceActivity(value:unknown, normalizeCategory:(name:string)
       addedAt:date?.toISOString(),addedAtEstimated:Boolean(date && item.kind==='added' && place.addedAtEstimated===true),
     })})
   }
-  return [...result.values()]
+  return cancelSameDayActivity([...result.values()])
 }

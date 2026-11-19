@@ -56,7 +56,9 @@
 .record-editor-status{position:absolute;right:16px;bottom:4px;margin:0;padding:0;border:0;background:none;color:var(--muted);font-size:9px;line-height:14px;white-space:nowrap;pointer-events:none;user-select:none;z-index:1}
 .records-rich-editor[data-preview=true] .record-edit-surface{cursor:default}
 .records-panel:has(.records-rich-editor[data-focus=true]){grid-template-columns:minmax(0,1fr)}
-.records-panel:has(.records-rich-editor[data-focus=true])>.records-sidebar{display:none}
+.records-panel:has(.records-rich-editor[data-focus=true])>.records-sidebar{position:absolute;z-index:2;inset:0 auto 0 0;width:0;border:0;padding:0}
+.records-panel:has(.records-rich-editor[data-focus=true])>.records-sidebar>.records-country-list{display:none}
+.records-panel:has(.records-rich-editor[data-focus=true]) .records-sidebar-resizer{inset-inline:0 auto}
 .records-rich-editor[data-focus=true] .record-editor-content{padding-inline:0}
 .record-editor-popover{--rp-bg:#192129;--rp-surface:#243039;--rp-text:#edf1f3;--rp-muted:#9badb8;--rp-line:#dce8ed26;position:fixed;z-index:1200;display:flex;flex-direction:column;gap:12px;padding:13px;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--rp-line);border-radius:10px;background:var(--rp-bg);color:var(--rp-text);box-shadow:0 15px 40px #0005;font-family:inherit;font-size:12px;line-height:1.5;color-scheme:dark}
 .record-editor-popover.is-light{--rp-bg:#f9fbfb;--rp-surface:#edf3f4;--rp-text:#24333b;--rp-muted:#657985;--rp-line:#24333b25;color-scheme:light}

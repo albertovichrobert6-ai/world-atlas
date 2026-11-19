@@ -1,8 +1,34 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
-import { moveById, replaceComparisonCountries, transferCriterion } from '../src/comparisonEditing.ts'
+import { comparisonRatingActions, moveById, replaceComparisonCountries, resetComparisonRatings, restoreComparisonRatings, transferCriterion, updateComparisonRating, type RatingReset } from '../src/comparisonEditing.ts'
 import { MAX_COMPARISON_COUNTRIES } from '../src/comparisonLimits.ts'
-import { calculateTotals, CRITERION_GROUPS, type CompareScore, type CompareCountry } from '../src/comparisonModel.ts'
+import { calculateTotals, CRITERION_GROUPS, type CompareScore, type CompareCountry, type UserScore } from '../src/comparisonModel.ts'
+
+test('section and full resets are reversible independently, preserving notes and zero ratings',()=>{
+  const countries:CompareCountry[]=['AT','US'].map(code=>({code,name:code,category:'',experience:'never'}))
+  const economyCriterion=CRITERION_GROUPS.find(group=>group.id==='economy')!.criteria[0].id
+  const state={
+    countries,groups:CRITERION_GROUPS,trust:.7,
+    users:{AT:{crime:{value:0,note:'Keep this note',updatedAt:'before'},[economyCriterion]:6},US:{crime:9}} as Record<string,Record<string,UserScore|number>>,
+    ratingResets:[] as RatingReset[],
+  }
+  const section=resetComparisonRatings(state,'institutions','reset')
+  assert.deepEqual(section.users.AT.crime,{value:null,note:'Keep this note',updatedAt:'reset'})
+  assert.equal(section.users.US,undefined)
+  assert.equal(section.users.AT[economyCriterion],6)
+  assert.deepEqual(comparisonRatingActions(section,'institutions'),{canReset:false,canRestore:true})
+  const full=resetComparisonRatings(section,null,'reset')
+  assert.equal(full.users.AT[economyCriterion],undefined)
+  const restored=restoreComparisonRatings(full,null,'restored')
+  assert.equal(restored.users.AT.crime?.value,null)
+  assert.deepEqual(restored.users.AT[economyCriterion],{value:6,note:undefined,updatedAt:'restored'})
+  const revised=updateComparisonRating(restored,'US','crime',7,'New note','edited')
+  const final=restoreComparisonRatings(revised,'institutions','restored')
+  assert.deepEqual(final.users.AT.crime,{value:0,note:'Keep this note',updatedAt:'restored'})
+  assert.deepEqual(final.users.US.crime,{value:7,note:'New note',updatedAt:'edited'})
+  assert.deepEqual(final.ratingResets,[])
+  assert.equal(final.trust,.7)
+})
 
 test('comparison admits six distinct countries and drops excluded ratings beyond the limit', () => {
   const countries: CompareCountry[] = ['AT','US','BR','FR','KZ','CA','AU'].map(code=>({code,name:code,category:'',experience:'visited'}))

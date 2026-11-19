@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { forceLink, forceSimulation, type SimulationLinkDatum } from 'd3'
-import { constellationCenters, constellationDepth, constellationEdges, constellationForce, resizeConstellation, type ConstellationBody, type ConstellationView } from '../src/constellationPhysics.ts'
+import { constellationCenters, constellationEdges, constellationForce, constellationStartPosition, resizeConstellation, type ConstellationBody, type ConstellationView } from '../src/constellationPhysics.ts'
 import { constellationEntrance, CONSTELLATION_ENTRANCE_DURATION } from '../src/constellationEntrance.ts'
 
 type Node=ConstellationBody
@@ -232,12 +232,21 @@ test('single and paired countries do not create duplicate or self links',()=>{
   assert.equal(constellationEdges(s.nodes.slice(0,1)).length,0)
 })
 
-test('large groups use the interior of taller panels while short panels keep their span',()=>{
-  assert.equal(constellationDepth(0, 60, 190),1)
-  assert.equal(constellationDepth(0, 8, 800),1)
-  assert.ok(constellationDepth(0, 60, 800)<.45)
-  assert.ok(constellationDepth(Math.PI, 60, 800)>constellationDepth(0, 60, 800))
-  assert.ok(Math.abs(constellationDepth(0, 60, 400)-constellationDepth(0, 60, 401))<.01)
+test('crowded groups start in spaced rows across the available height and expand on resize',()=>{
+  const count=105,width=920,height=130
+  const compact:ConstellationView={width,height,k:1,x:0,y:0}
+  const tall={...compact,height:340}
+  const center=constellationCenters(['a'],width,height).get('a')!
+  const nodes=Array.from({length:count},(_,index)=>{
+    const id=`node-${index}`
+    return {id,place:{category:'a'},radius:4,...constellationStartPosition(id,index,count,'a',center,40)}
+  })
+  const span=()=>Math.max(...nodes.map(node=>node.y))-Math.min(...nodes.map(node=>node.y))
+  assert.ok(span()>height*.7)
+  assert.ok(nodes.some(node=>node.x<width*.1&&node.y<height*.2))
+  assert.ok(nodes.some(node=>node.x>width*.9&&node.y>height*.8))
+  resizeConstellation(nodes,compact,tall)
+  assert.ok(span()>tall.height*.7)
 })
 
 test('crowded contacts remain calm frame by frame in compact and expanded panels',()=>{
