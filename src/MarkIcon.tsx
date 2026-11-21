@@ -8,15 +8,18 @@ export function MarkIcon({size=16,className='',...props}:SVGProps<SVGSVGElement>
   return <svg width={size} height={size} viewBox="0 0 24 26" fill="currentColor" aria-hidden="true" className={`atlas-mark-icon ${className}`.trim()} {...props}><path d={markPath} fillRule="evenodd"/></svg>
 }
 
-let canvasPath:Path2D|undefined
-export function mapMarkImage(map:MapLibreMap,color:string,selected:boolean) {
-  const id=`atlas-pin-${encodeURIComponent(color.toLowerCase())}-${selected?'selected':'normal'}`
+const starPath='M12 2l3 7 7.6.7-5.8 5 1.8 7.3-6.6-4-6.6 4 1.8-7.3-5.8-5L9 9Z'
+const paths = new Map<string, Path2D>()
+export function mapMarkImage(map:MapLibreMap,color:string,selected:boolean,favorite=false) {
+  const id=`atlas-pin-${favorite?'star-':''}${encodeURIComponent(color.toLowerCase())}-${selected?'selected':'normal'}`
   if(map.hasImage(id))return id
   const canvas=document.createElement('canvas')
   canvas.width=64;canvas.height=64
   const context=canvas.getContext('2d')
   if(!context)return id
-  canvasPath??=new Path2D(markPath)
+  const shape = favorite ? starPath : markPath
+  let path = paths.get(shape)
+  if (!path) { path = new Path2D(shape); paths.set(shape, path) }
   const scale=24/26
   context.scale(2,2)
   context.translate(16,16)
@@ -26,9 +29,9 @@ export function mapMarkImage(map:MapLibreMap,color:string,selected:boolean) {
   context.lineCap='round'
   context.strokeStyle=selected?'#e9fff5':'#10151b'
   context.lineWidth=(selected?2.5:1.5)/scale
-  context.stroke(canvasPath)
+  context.stroke(path)
   context.fillStyle=color
-  context.fill(canvasPath,'evenodd')
+  context.fill(path,'evenodd')
   map.addImage(id,context.getImageData(0,0,64,64),{pixelRatio:2})
   return id
 }

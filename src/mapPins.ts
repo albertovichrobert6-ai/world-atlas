@@ -14,8 +14,8 @@ const point = (pin: Pin): Point => ({ type: 'Point', coordinates: [pin.lon, pin.
 function properties(map: AtlasMap, pin: Pin): PinProperties {
   return {
     id: pin.id, color: pin.color, favorite: pin.favorite,
-    markIcon: pin.favorite ? '' : mapMarkImage(map, pin.color, false),
-    selectedMarkIcon: pin.favorite ? '' : mapMarkImage(map, pin.color, true),
+    markIcon: mapMarkImage(map, pin.color, false, pin.favorite),
+    selectedMarkIcon: mapMarkImage(map, pin.color, true, pin.favorite),
   }
 }
 

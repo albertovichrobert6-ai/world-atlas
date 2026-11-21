@@ -1,26 +1,43 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CompareScore } from './comparisonModel'
 import { fetchComparisonSnapshot, readComparisonCache, writeComparisonCache } from './comparisonClient'
 import { mergeComparisonSnapshot } from './comparisonSnapshot'
 
+type ComparisonState = {
+  scores: CompareScore[]; checkedAt: string | null; sourceStatus: string | null
+  restoring: boolean; loading: boolean; cacheError: boolean; refreshedAt?: number
+}
+const sessions = new Map<string, ComparisonState>()
+function remember(key: string, state: ComparisonState) {
+  sessions.delete(key)
+  sessions.set(key, state)
+  if (sessions.size > 24) sessions.delete(sessions.keys().next().value!)
+}
+
 export function useComparisonData(countries: readonly string[], workspaceId: string) {
   const key = [...countries].sort().join(',')
-  const lastScores = useRef<CompareScore[]>([])
-  const [state, setState] = useState({ scores: [] as CompareScore[], checkedAt: null as string | null, sourceStatus: null as string | null, restoring: true, loading: false, cacheError: false })
+  const sessionKey = JSON.stringify([workspaceId, key])
+  const [state, setState] = useState<ComparisonState>(() => sessions.get(sessionKey) ?? {
+    scores: [], checkedAt: null, sourceStatus: null, restoring: Boolean(key), loading: false, cacheError: false,
+  })
   useEffect(() => {
     const codes = key ? key.split(',') : []
     let live = true
-    let current = lastScores.current.filter(row => codes.includes(row.countryCode))
+    const cached = sessions.get(sessionKey)
+    let current = cached?.scores ?? []
+    let latest: ComparisonState = cached ?? { scores: current, checkedAt: null, sourceStatus: null, restoring: Boolean(codes.length), loading: false, cacheError: false }
     let request: Promise<void> | null = null
     let controller: AbortController | null = null
     const patch = (value: Partial<typeof state>) => {
       if (!live) return
-      if (value.scores) lastScores.current = value.scores
-      setState(previous => ({ ...previous, ...value }))
+      latest = { ...latest, ...value }
+      remember(sessionKey, latest)
+      setState(latest)
     }
-    patch({ scores: current, checkedAt: null, sourceStatus: null, restoring: Boolean(codes.length), loading: false, cacheError: false })
+    patch({ ...latest, restoring: (!cached || cached.restoring) && Boolean(codes.length), loading: false })
     const refresh = () => {
       if (!live || !codes.length || request) return request
+      if (latest.refreshedAt && Date.now() - latest.refreshedAt < 30_000) return
       controller = new AbortController()
       const signal = controller.signal
       const timeout = window.setTimeout(() => controller?.abort(), 30_000)
@@ -31,7 +48,7 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
           if (!live || signal.aborted) return
           const merged = mergeComparisonSnapshot(current, snapshot)
           current = merged.scores
-          patch({ scores: current, checkedAt: merged.meta.checkedAt, sourceStatus: merged.meta.status })
+          patch({ scores: current, checkedAt: merged.meta.checkedAt, sourceStatus: merged.meta.status, refreshedAt: Date.now() })
           try { await writeComparisonCache(merged); patch({ cacheError: false }) }
           catch { patch({ cacheError: true }) }
         } catch { patch({ sourceStatus: 'offline' }) }
@@ -41,7 +58,7 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
     }
     const restore = (async () => {
       if (!codes.length) { patch({ restoring: false }); return }
-      try {
+      if (!cached || cached.restoring) try {
         const snapshots = await readComparisonCache(codes)
         if (!live) return
         current = [...new Map([...snapshots.flatMap(snapshot => snapshot.scores), ...current].map(row => [`${row.countryCode}:${row.criterionId}`, row])).values()]
@@ -62,6 +79,6 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
       window.removeEventListener('focus', refreshWhenVisible)
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
-  }, [key, workspaceId])
+  }, [key, workspaceId, sessionKey])
   return state
 }

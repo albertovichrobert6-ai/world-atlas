@@ -3,7 +3,7 @@ import { ComparisonObservationDetails } from './ComparisonObservationDetails'
 import { ComparisonCoverageDetails } from './ComparisonCoverageDetails'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { BookOpen, ChevronDown, ChevronRight, Eraser, Medal, MessageSquarePlus, Plus, Settings2, Star, Undo2, X } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronRight, Eraser, Medal, Plus, Settings2, Star, Undo2, X } from 'lucide-react'
 import { buildCountryCandidates, normalizeCountryCode, type CountryCandidate } from './countryCatalog'
 import ComparisonManager from './ComparisonManager'
 
@@ -26,9 +26,9 @@ type GroupEditor = { kind:'group'|'criterion'; groupId?:string; criterionId?:str
 const STORAGE_KEY = 'world-atlas-comparison-v1'
 const DEFAULT_OPEN_GROUPS = { institutions:true,economy:true,health:false,education_access:false,digital:false,basic_services:false,environment_food:false }
 const trustModes = {
-  data: { value: 1, ru: 'Данным', en: 'Data' },
-  equal: { value: 0.5, ru: 'Поровну', en: 'Equal' },
   you: { value: 0, ru: 'Себе', en: 'You' },
+  equal: { value: 0.5, ru: 'Поровну', en: 'Equal' },
+  data: { value: 1, ru: 'Данным', en: 'Data' },
 }
 
 function readTrustMode(value: number | undefined) {
@@ -155,14 +155,11 @@ function CompareCell({ country, criterionId, criterionLabel, data, dataYear, dat
 }) {
   const userValue = typeof user === 'number' ? user : user?.value ?? null
   const userNote = typeof user === 'object' && user ? user.note || '' : ''
-  const [noteOpen,setNoteOpen] = useState(false)
-  const [note,setNote] = useState(userNote)
   const [ratingDraft,setRatingDraft] = useState<string|null>(null)
   const [sliderDraft,setSliderDraft] = useState<number|null>(null)
   const drag=useRef<{value:number}|null>(null)
   const dragCleanup=useRef<(()=>void)|null>(null)
   const ratingButton = useRef<HTMLInputElement>(null)
-  useEffect(()=>{ if(!noteOpen) setNote(userNote) },[noteOpen,userNote])
   useEffect(()=>()=>dragCleanup.current?.(),[])
   const text = (ru:string,en:string) => language === 'ru' ? ru : en
   const displayedRating=sliderDraft??userValue
@@ -175,7 +172,6 @@ function CompareCell({ country, criterionId, criterionLabel, data, dataYear, dat
   const editRating = text('Ввести оценку от 0 до 10','Enter a rating from 0 to 10')
   const ratingLabel = `${country.name} · ${criterionLabel} · ${editRating}`
   const focusRatingButton = () => requestAnimationFrame(()=>ratingButton.current?.focus({preventScroll:true}))
-  const saveNote = () => { onSave(userValue,note); setNoteOpen(false) }
   function startSlide(event:React.PointerEvent<HTMLInputElement>) {
     if(!event.isPrimary||event.button!==0||drag.current)return
     const pointerId=event.pointerId
@@ -220,12 +216,12 @@ function CompareCell({ country, criterionId, criterionLabel, data, dataYear, dat
       </span>:!personalOnly&&<span className="compare-no-data">{data==null?text('Нет данных','No data'):text('По данным','Data')}</span>}
       <span className="compare-observation-meta">
         {(observation?.year||dataYear)&&<time>{observation?.year||dataYear}</time>}
-        <button type="button" className="compare-note-action" data-has-note={Boolean(userNote)}
-          onClick={()=>setNoteOpen(open=>!open)} aria-expanded={noteOpen}
-          aria-label={text('Заметка к оценке','Rating note')} title={userNote||text('Заметка к оценке','Rating note')}>
-          <MessageSquarePlus size={13}/>
-        </button>
       </span>
+      {userValue!=null&&<button type="button" className="compare-rating-pill"
+        aria-label={`${text('Сбросить мою оценку','Reset my rating')} · ${formatScore(displayedRating,language)}`}
+        title={text('Сбросить мою оценку','Reset my rating')} onClick={()=>{onSave(null,userNote);focusRatingButton()}}>
+        {formatScore(displayedRating,language)} <span aria-hidden="true">×</span>
+      </button>}
       {gap!==null&&<span className="compare-delta" aria-label={`${deltaLabel} · ${formatScore(tone==='equal'?0:Math.abs(gap),language)}`} title={deltaLabel}>
         <span aria-hidden="true">{tone==='higher'?'▲':tone==='lower'?'▼':'='}</span>
         <span className="compare-delta-value">{formatScore(tone==='equal'?0:Math.abs(gap),language)}</span>
@@ -262,9 +258,6 @@ function CompareCell({ country, criterionId, criterionLabel, data, dataYear, dat
             if(value!==userValue)onSave(value,userNote)
           }}/>
       </div>
-      {!personalOnly&&<span className={data==null?'compare-no-data':'compare-data-value'} title={text('Оценка по данным','Data score')}>
-        {data==null?(observation?text('Справочно','Reference only'):'—'):<>{formatScore(data,language)}{userValue==null&&<small> /10</small>}</>}
-      </span>}
       {ratingDraft!==null?<input className="compare-rating-entry" type="text" inputMode="decimal" aria-label={ratingLabel} autoFocus value={ratingDraft}
         onFocus={event=>event.currentTarget.select()}
         onChange={event=>{event.currentTarget.setCustomValidity('');setRatingDraft(event.currentTarget.value)}}
@@ -284,14 +277,12 @@ function CompareCell({ country, criterionId, criterionLabel, data, dataYear, dat
             field.blur()
           }
           focusRatingButton()
-        }}/>:userValue!=null&&<button type="button" className="compare-rating-pill"
-          aria-label={`${text('Сбросить мою оценку','Reset my rating')} · ${formatScore(displayedRating,language)}`}
-          title={text('Сбросить мою оценку','Reset my rating')} onClick={()=>{onSave(null,userNote);focusRatingButton()}}>
-          {formatScore(displayedRating,language)} <span aria-hidden="true">×</span>
-        </button>}
+        }}/>:null}
+      {!personalOnly&&<span className={data==null?'compare-no-data':'compare-data-value'} title={text('Оценка по данным','Data score')}>
+        {data==null?(observation?text('Справочно','Reference only'):'—'):<>{formatScore(data,language)}{userValue==null&&<small> /10</small>}</>}
+      </span>}
     </div>
 
-    {noteOpen&&<div className="compare-inline-note"><textarea autoFocus value={note} maxLength={240} onChange={event=>setNote(event.target.value)} onBlur={saveNote} onKeyDown={event=>{event.stopPropagation();if(event.key==='Escape'){setNote(userNote);setNoteOpen(false)}if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))saveNote()}} placeholder={text('Заметка · сохранится при выходе','Note · saved when you leave')}/></div>}
   </div>
 }
 
@@ -304,14 +295,13 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     const pane=root?.closest<HTMLElement>('.dock-body')
     if(!root||!pane)return
     const update=()=>{
-      const compact=pane.clientHeight<=240||pane.scrollTop>(root.dataset.compactHeader==='true'?4:16)
+      const compact=pane.clientHeight<=240
       if(root.dataset.compactHeader!==String(compact))root.dataset.compactHeader=String(compact)
     }
     const observer=new ResizeObserver(update)
     observer.observe(pane)
-    pane.addEventListener('scroll',update,{passive:true})
     update()
-    return ()=>{observer.disconnect();pane.removeEventListener('scroll',update)}
+    return ()=>observer.disconnect()
   },[])
   const {storage}=useWorkspace()
   const [saved,setSaved]=useState<SavedComparison>(()=>readSavedComparison(candidates,storage))

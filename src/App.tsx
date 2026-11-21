@@ -3,12 +3,19 @@ import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import marineLabels from './data/marine-labels.json'
 import countryFlagAliases from './data/country-flag-aliases.json'
-const ComparisonPanel = lazy(() => import('./ComparisonPanel'))
+const loadComparisonPanel = () => import('./ComparisonPanel')
+const ComparisonPanel = lazy(loadComparisonPanel)
 const loadChartsPanel = () => import('./ChartsPanel')
 const ChartsPanel = lazy(loadChartsPanel)
-const preloadChartsPanel = () => { void loadChartsPanel().catch(() => {}) }
-const RecordsPanel = lazy(() => import('./RecordsPanel'))
-const CountryConstellation = lazy(() => import('./CountryConstellation'))
+const loadRecordsPanel = () => Promise.all([import('./RecordsPanel'), import('./RecordEditor')]).then(([panel]) => panel)
+const RecordsPanel = lazy(loadRecordsPanel)
+const loadOverviewPanel = () => import('./CountryConstellation')
+const CountryConstellation = lazy(loadOverviewPanel)
+const panelLoaders: Record<string, () => Promise<unknown>> = {
+  'Сравнение': loadComparisonPanel, 'Графики': loadChartsPanel,
+  'Записи': loadRecordsPanel, 'Обзор': loadOverviewPanel,
+}
+const preloadPanel = (key: string) => { void panelLoaders[key]?.().catch(() => {}) }
 const CountrySizeTool = lazy(() => import('./CountrySizeTool'))
 import { NoteIcon } from './NoteIcon'
 import { ChartsIcon } from './ChartsIcon'
@@ -16,6 +23,7 @@ import { AtlasIcon } from './AtlasIcon'
 import { OverviewIcon } from './OverviewIcon'
 import { MarkIcon } from './MarkIcon'
 import { syncMapPins } from './mapPins'
+import { loadBasemap, localCountryLayers } from './mapBasemap'
 import { FavoritesTimeline } from './FavoritesTimeline'
 import { FavoriteIcon } from './FavoriteIcon'
 import { CompareIcon } from './CompareIcon'
@@ -358,12 +366,26 @@ export default function App() {
   const [mapReady, setMapReady] = useState(false)
   useEffect(() => {
     if (!mapReady) return
-    if (typeof window.requestIdleCallback === 'function') {
-      const task = window.requestIdleCallback(preloadChartsPanel)
-      return () => window.cancelIdleCallback(task)
+    let cancelled = false
+    let idle: number | undefined
+    let timer: number | undefined
+    const queue = Object.keys(panelLoaders)
+    const next = () => {
+      const key = queue.shift()
+      if (cancelled || !key) return
+      void panelLoaders[key]().catch(() => {}).finally(schedule)
     }
-    const task = window.setTimeout(preloadChartsPanel, 500)
-    return () => window.clearTimeout(task)
+    function schedule() {
+      if (cancelled || !queue.length) return
+      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(next)
+      else timer = window.setTimeout(next, 500)
+    }
+    schedule()
+    return () => {
+      cancelled = true
+      if (idle !== undefined) window.cancelIdleCallback(idle)
+      window.clearTimeout(timer)
+    }
   }, [mapReady])
   const [drawingActive, setDrawingActive] = useState(false)
   const [countrySizeActive, setCountrySizeActive] = useState(false)
@@ -376,7 +398,8 @@ export default function App() {
   const [mapSelectionMode, setMapSelectionMode] = useState(false)
   const [mapSelectionIds, setMapSelectionIds] = useState<string[]>([])
   const [mapSelectionBox, setMapSelectionBox] = useState<{left:number;top:number;width:number;height:number}|null>(null)
-  const [mapError, setMapError] = useState('')
+  const [localBasemap, setLocalBasemap] = useState(false)
+  const [mapRetry, setMapRetry] = useState(0)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<any[]>([])
   const [searching, setSearching] = useState(false)
@@ -651,6 +674,8 @@ export default function App() {
     window.addEventListener('world-atlas:workspace-data',refresh)
     return()=>window.removeEventListener('world-atlas:workspace-data',refresh)
   },[])
+  const layersRef = useRef(layers)
+  layersRef.current = layers
   useEffect(() => { storage.setItem('world-atlas-map-layers', JSON.stringify(layers)) }, [layers])
   useEffect(() => {
     void refreshConflicts()
@@ -667,9 +692,6 @@ export default function App() {
     if (!mapNode.current) return
     const instance = new maplibregl.Map({
       container: mapNode.current,
-      style: data.theme === 'Тёмная'
-        ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
-        : 'https://tiles.openfreemap.org/styles/liberty',
       center: mapView.current?.center || [33.6, -0.9], zoom: mapView.current?.zoom ?? 2.2, bearing: mapView.current?.bearing || 0, pitch: mapView.current?.pitch || 0,
       attributionControl: false, renderWorldCopies: data.worldWrap !== false, maxPitch: 70,
       minZoom: 0, clickTolerance: 5, dragPan: { maxSpeed: 0 },
@@ -720,23 +742,25 @@ export default function App() {
       marineRefreshTimer = window.setTimeout(refreshMarineLabels, 140)
     })
     instance.on('error', e => {
-      const message = e.error?.message || 'Не удалось загрузить слой карты'
-      setMapError(message)
       console.error('[World Atlas map]', e.error || e)
     })
     instance.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right')
+    let styleGeneration = 0
+    let usingLocalStyle = false
     instance.on('style.load', () => {
-      try { instance.setProjection({ type: data.projection as any }) } catch {}
-      applyMapLanguage(instance, data.language)
-    })
-    instance.on('load', () => {
-      setMapReady(true)
-      setMapError('')
+      const generation = styleGeneration
+      const current = dataRef.current
+      try { instance.setProjection({ type: current.projection as any }) } catch {}
+      applyMapLanguage(instance, current.language)
       try {
         void import('./data/country-boundaries.json').then(({default: world}) => {
-          if (activeMapRef.current !== instance || !instance.getStyle() || instance.getSource('atlas-country-hover')) return
+          if (activeMapRef.current !== instance || generation !== styleGeneration) return
           instance.addSource('atlas-country-hover', { type: 'geojson', data: world as any, promoteId: 'iso_a2' })
           const firstSymbol = instance.getStyle().layers.find(layer => layer.type === 'symbol')?.id
+          if (usingLocalStyle) {
+            const { borders, labels } = layersRef.current
+            for (const layer of localCountryLayers(data.theme, languageRef.current, borders, labels)) instance.addLayer(layer, firstSymbol)
+          }
           instance.addLayer({ id: 'atlas-country-hit', type: 'fill', source: 'atlas-country-hover', paint: { 'fill-color': '#65d9ac', 'fill-opacity': 0.001 } }, firstSymbol)
           instance.addLayer({ id: 'atlas-country-hover-fill', type: 'fill', source: 'atlas-country-hover', paint: {
             'fill-color': '#65d9ac',
@@ -751,11 +775,11 @@ export default function App() {
           } }, firstSymbol)
           const selected = countrySelectionRef.current
           if (selected?.code) instance.setFeatureState({source:'atlas-country-hover', id:selected.code}, {selected:true})
-        }).catch(() => {})
+        }).catch(error => console.error('[World Atlas country boundaries]', error))
         instance.addSource('atlas-pins', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-pin-dots', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false], layout: { 'icon-image': ['get', 'markIcon'], 'icon-size': 0.8, 'icon-anchor': 'bottom', 'icon-offset': [0,4], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] } })
-        instance.addLayer({ id: 'atlas-pin-selected', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false], layout: { 'icon-image': ['get', 'selectedMarkIcon'], 'icon-size': 0.88, 'icon-anchor': 'bottom', 'icon-offset': [0,4], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0] } })
-        instance.addLayer({ id: 'atlas-pin-favorites', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], true], layout: { 'text-field': '★', 'text-size': 18, 'text-font': ['Noto Sans Regular'], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': ['get', 'color'], 'text-halo-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#e9fff5', '#10151b'], 'text-halo-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1.5] } })
+        instance.addLayer({ id: 'atlas-pin-favorites', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], true], layout: { 'icon-image': ['get', 'markIcon'], 'icon-size': 0.9, 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] } })
+        instance.addLayer({ id: 'atlas-pin-selected', type: 'symbol', source: 'atlas-pins', layout: { 'icon-image': ['get', 'selectedMarkIcon'], 'icon-size': 0.88, 'icon-anchor': ['case', ['get', 'favorite'], 'center', 'bottom'], 'icon-offset': ['case', ['get', 'favorite'], ['literal', [0,0]], ['literal', [0,4]]], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0] } })
         instance.addSource('atlas-measurement', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-measurement-line', type: 'line', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#67e3b5', 'line-width': 2.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 } })
         createMeasureFlagIcon(instance)
@@ -800,9 +824,9 @@ export default function App() {
         ] } })
         instance.addLayer({ id: 'atlas-current-lines', type: 'line', source: 'atlas-currents', paint: { 'line-color': ['match', ['get','kind'], 'warm', '#ec8b93', '#62b8ed'], 'line-width': 2, 'line-opacity': 0.8, 'line-dasharray': [2,1.5] }, layout: { visibility: layers.currents ? 'visible' : 'none', 'line-cap': 'round' } })
         instance.addLayer({ id: 'atlas-current-labels', type: 'symbol', source: 'atlas-currents', layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'name_ru'], 'text-size': 10, 'text-font': ['Noto Sans Regular'], visibility: layers.currents ? 'visible' : 'none' }, paint: { 'text-color': '#e4e8e7', 'text-halo-color': '#101820', 'text-halo-width': 1.5 } })
-      } catch { /* style can be temporarily unavailable offline */ }
-      const current = dataRef.current
+      } catch (error) { console.error('[World Atlas overlays]', error) }
       syncMapPins(instance, current.places, category => colorForCategory(category, current.categoryColors))
+      setMapReady(true)
     })
     let hoverFrame=0
     let latestHover: maplibregl.MapMouseEvent | null=null
@@ -848,7 +872,7 @@ export default function App() {
       cancelClick()
       if (e.originalEvent.detail > 1) return
       clickTimer = window.setTimeout(() => {
-      if (activeMapRef.current !== instance || mapDragActive.current) return
+      if (activeMapRef.current !== instance || mapDragActive.current || !instance.getStyle()) return
       const cluster = instance.getLayer('atlas-conflict-clusters') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-clusters'] })[0] : undefined
       if (cluster?.properties?.cluster_id !== undefined) {
         const source = instance.getSource('atlas-conflicts') as maplibregl.GeoJSONSource
@@ -857,7 +881,7 @@ export default function App() {
       }
       const conflict = instance.getLayer('atlas-conflict-points') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-points'] })[0] : undefined
       if (conflict?.properties) { setSelectedConflict(conflict.properties); return }
-      const found = instance.queryRenderedFeatures(e.point, { layers: ['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] })[0]
+      const found = instance.getLayer('atlas-pin-dots') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] })[0] : undefined
       if (found?.properties?.id) {
         const place = dataRef.current.places.find(item => item.id === String(found.properties.id))
         if (place) openSavedPlace(place,false)
@@ -879,10 +903,16 @@ export default function App() {
       }, 240)
     })
     setMap(instance)
-    setMapReady(false)
-    return () => { removePanGestures(); cancelClick(); cancelMarineRefresh(); cancelAnimationFrame(hoverFrame); if (instance.loaded()) rememberCamera(); if (activeMapRef.current === instance) activeMapRef.current = null; instance.remove(); setMap(null); setMapReady(false) }
-    // map is recreated only when base style changes
-  }, [data.theme])
+    const cancelBasemap = loadBasemap(instance, data.theme, local => {
+      styleGeneration++
+      usingLocalStyle = local
+      hoveredCountryCode.current = null
+      lastMarineDedupeKey = ''
+      setLocalBasemap(local)
+      setMapReady(false)
+    })
+    return () => { cancelBasemap(); removePanGestures(); cancelClick(); cancelMarineRefresh(); cancelAnimationFrame(hoverFrame); if (instance.getStyle()) rememberCamera(); if (activeMapRef.current === instance) activeMapRef.current = null; instance.remove(); setMap(null); setMapReady(false) }
+  }, [data.theme, mapRetry])
 
   useEffect(() => { if (map && mapReady) applyMapLanguage(map, data.language) }, [map, mapReady, data.language])
   useEffect(() => {
@@ -1376,7 +1406,7 @@ export default function App() {
     <MapDrawing key={drawingVersion} map={map} storage={storage} language={data.language} active={drawingActive} onClose={()=>setDrawingActive(false)} bottom={data.dockOpen?data.dockHeight+20:75}/>
     {mapSelectionBox && <div className="map-selection-box" style={{ left:mapSelectionBox.left, top:mapSelectionBox.top, width:mapSelectionBox.width, height:mapSelectionBox.height }}/>}
     <div className="map-vignette" />
-    {mapError && <div className="map-problem"><b>Не загрузилась подложка карты</b><span>{mapError}</span></div>}
+    {localBasemap && <div className="map-problem" role="status"><b>{t('Резервная карта','Offline map')}</b><span>{t('Детальная подложка недоступна.','The detailed basemap is unavailable.')}</span><button type="button" onClick={() => setMapRetry(retry => retry + 1)}>{t('Повторить загрузку','Retry loading')}</button></div>}
     <header className="topbar map-topbar">
       <MapSearch query={query} onQueryChange={setQuery} results={results} searching={searching} failed={searchError} activeResult={activeResult} onActiveResult={setActiveResult} onChoose={chooseResult} language={data.language}/>
       <div className="header-actions"><ProjectionToggle projection={data.projection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(open=>!open)}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19M12 12l-3.4-5.9M12 12l6.8.1M12 12l-3.4 5.9"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></button></div>
@@ -1401,7 +1431,7 @@ export default function App() {
       </section>}
     </header>
 
-    {showMapCredits && <section className="map-credits-panel"><button className="map-credits-close" aria-label="Close" onClick={() => setShowMapCredits(false)}><X size={15}/></button><b>Map credits</b><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">&copy; OpenMapTiles</a><a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></section>}
+    {showMapCredits && <section className="map-credits-panel"><button className="map-credits-close" aria-label="Close" onClick={() => setShowMapCredits(false)}><X size={15}/></button><b>Map credits</b><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">&copy; OpenMapTiles</a><a href="https://carto.com/about-carto/" target="_blank" rel="noreferrer">&copy; CARTO</a><a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></section>}
 
 
 
@@ -1451,7 +1481,7 @@ export default function App() {
       <div className="dock-head">
         <div className="dock-heading"><span className="dock-icon"><AtlasIcon size={40}/></span><div><b>Ваш атлас</b><small>{visitedCount ? t(`${visitedCount} мест сохранено`,`${visitedCount} places saved`) : t('Ваши места и идеи','Your places and ideas')}</small></div></div>
         <nav className="dock-tabs" aria-label={t('Разделы атласа','Atlas sections')}>
-          {data.dockOrder.map(key=><button key={key} type="button" draggable onPointerEnter={key==='Графики'?preloadChartsPanel:undefined} onFocus={key==='Графики'?preloadChartsPanel:undefined} onDragStart={event=>{setDraggedDockTab(key);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',key)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockTab(event.dataTransfer.getData('text/plain')||draggedDockTab||'',key);setDraggedDockTab(null)}} onDragEnd={()=>setDraggedDockTab(null)} onClick={()=>save({dockTab:key,dockOpen:true})} className={data.dockTab===key?'active':''} data-dragging={draggedDockTab===key||undefined}>{key==='Обзор'?<OverviewIcon size={16}/>:key==='Избранное'?<FavoriteIcon size={16}/>:key==='Записи'?<NoteIcon size={14}/>:key==='Легенда'?<MarkIcon size={16}/>:key==='Таблица'?<TableIcon size={16}/>:key==='Сравнение'?<CompareIcon size={16}/>:key==='\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430'?<WorkspaceIcon size={18}/>:<ChartsIcon size={14}/>}<span>{tabLabel(key)}</span></button>)}
+          {data.dockOrder.map(key=><button key={key} type="button" draggable onPointerEnter={()=>preloadPanel(key)} onFocus={()=>preloadPanel(key)} onDragStart={event=>{setDraggedDockTab(key);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',key)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockTab(event.dataTransfer.getData('text/plain')||draggedDockTab||'',key);setDraggedDockTab(null)}} onDragEnd={()=>setDraggedDockTab(null)} onClick={()=>save({dockTab:key,dockOpen:true})} className={data.dockTab===key?'active':''} data-dragging={draggedDockTab===key||undefined}>{key==='Обзор'?<OverviewIcon size={16}/>:key==='Избранное'?<FavoriteIcon size={16}/>:key==='Записи'?<NoteIcon size={14}/>:key==='Легенда'?<MarkIcon size={16}/>:key==='Таблица'?<TableIcon size={16}/>:key==='Сравнение'?<CompareIcon size={16}/>:key==='\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430'?<WorkspaceIcon size={18}/>:<ChartsIcon size={14}/>}<span>{tabLabel(key)}</span></button>)}
         </nav>
         <div className="dock-actions" aria-label={t('Инструменты атласа','Atlas tools')}>
           {orderedDockActions.filter(action=>!['pin','favorites','compare','layers','import','export'].includes(action)).map(action=><button key={action} type="button" draggable onDragStart={event=>{setDraggedDockAction(action);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',action)}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect='move'}} onDrop={event=>{event.preventDefault();reorderDockAction(event.dataTransfer.getData('text/plain')||draggedDockAction||'',action);setDraggedDockAction(null);skipDockActionClick.current=true;window.setTimeout(()=>{skipDockActionClick.current=false},250)}} onDragEnd={()=>setDraggedDockAction(null)} onClick={event=>{if(skipDockActionClick.current){event.preventDefault();skipDockActionClick.current=false;return}activateDockAction(action)}} title={action==='country-size'?t('Размер стран','Country size'):action==='draw'?t('Рисовать на карте','Draw on map'):action==='select'?t('Выделение мест','Select places'):action==='measure'?t('Измерить расстояние','Measure distance'):action==='import'?t('Импортировать данные','Import data'):action==='export'?(data.dockTab==='Таблица'?t('Экспортировать таблицу в CSV','Export table to CSV'):t('Скачать резервную копию','Download backup')):action==='pin'?(data.pinned?t('Открепить панель','Unpin panel'):t('Закрепить панель','Pin panel')):action==='expand'?t('Изменить размер панели','Resize panel'):action==='collapse'?(dockExpanded?t('Свернуть панель','Collapse panel'):t('Развернуть панель','Expand panel')):action==='favorites'?t('Открыть избранное','Open favorites'):action==='compare'?t('Открыть сравнение','Open comparison'):action==='layers'?t('Настройки слоёв','Layer settings'):action==='locate'?t('Показать весь мир','Show the whole world'):fullscreenLabel} className={[action==='country-size'&&countrySizeActive?'selected':'',action==='draw'&&drawingActive?'selected':'',action==='select'&&mapSelectionMode?'selected':'',action==='measure'&&measureActive?'selected':'',action==='fullscreen'&&dockMaximized?'selected':'',action==='pin'&&data.pinned?'selected':'',action==='favorites'&&data.dockTab==='Избранное'?'selected':'',action==='compare'&&data.dockTab==='Сравнение'?'selected':''].filter(Boolean).join(' ')} data-dock-action={action} aria-controls={action==='fullscreen'?'atlas-dock':undefined} aria-pressed={action==='fullscreen'?dockMaximized:action==='country-size'?countrySizeActive:undefined} aria-label={action==='fullscreen'?fullscreenLabel:undefined} data-dragging={draggedDockAction===action||undefined}>
