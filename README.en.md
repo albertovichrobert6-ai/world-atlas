@@ -1,6 +1,6 @@
 # World Atlas
 
-[Русский](README.md) · **English**
+[Русский](README.md) · **English** · [Français](README.fr.md) · [Español](README.es.md)
 
 **A personal atlas for exploring countries, comparing living conditions, and keeping notes.** World Atlas runs in a desktop browser and has English and Russian interfaces.
 
@@ -26,15 +26,19 @@ World Atlas brings saved places, country statistics, and the notes behind your d
 
 ## Screenshots
 
-These screenshots show the map with a country card and workspaces, the saved-place graph, personal ratings, the country comparison view, and the notes editor. Select any screenshot to open it at full resolution.
+Select an image to open it at full resolution.
 
-| Country comparison | Personal ratings |
+| Country comparison | Ratings ring |
 | --- | --- |
-| [![Six countries with published indicators and final scores](docs/screenshots/comparison.png)](docs/screenshots/comparison.png) | [![Personal country ratings in a horizontal bar chart](docs/screenshots/charts.png)](docs/screenshots/charts.png) |
+| [![Country comparison](docs/screenshots/comparison-current.png)](docs/screenshots/comparison-current.png) | [![Ratings ring](docs/screenshots/charts-ring.png)](docs/screenshots/charts-ring.png) |
 
-| Notes editor | Overview graph |
+| Notes editor | Addition timeline |
 | --- | --- |
-| [![Country notes list and rich-text editor toolbar](docs/screenshots/notes.png)](docs/screenshots/notes.png) | [![Saved countries and territories grouped in the Overview graph](docs/screenshots/overview.png)](docs/screenshots/overview.png) |
+| [![Notes editor](docs/screenshots/notes-current.png)](docs/screenshots/notes-current.png) | [![Addition timeline](docs/screenshots/charts-addition-timeline.png)](docs/screenshots/charts-addition-timeline.png) |
+
+| Overview graph | Ratings by country |
+| --- | --- |
+| [![Overview graph](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Ratings by country](docs/screenshots/charts.png)](docs/screenshots/charts.png) |
 
 ## How it works
 
@@ -59,31 +63,30 @@ These screenshots show the map with a country card and workspaces, the saved-pla
 - **Country counts.** Overview counts saved entries for countries and territories. Charts counts how many of the 195 states have been saved at least once. That set includes 193 UN member states and two observer states. Multiple entries for the same state count once in Charts.
 - **Overview node motion.** The updated graph uses the available panel space, and connected nodes respond to the direction of dragging. The Overview screenshot shows this version.
 
+Recent updates include a date filter in the addition timeline, a redesigned ratings ring, and a compact notes sidebar with flags. Compare has separate data and personal rankings, a 50/50 mode, and controls to reset and restore ratings. When the main basemap fails, the app can switch to a backup provider and then to bundled country outlines.
+
 ## Development history
 
-Work on World Atlas began about a month before this update. The earliest surviving commit is dated **October 21, 2026**. The `main` branch on GitHub had **61 commits** before the commit that added this update.
+The earliest surviving commit is dated **October 21, 2026**. On **November 22, 2026**, `main` had **73 commits** before this documentation update.
 
-The surviving logs for **November 4–17, 2026** show approximately **14 hours and 35 minutes of Codex activity on the project**. The estimate uses event timestamps within completed or stopped tasks. Overlapping intervals count once, and gaps longer than 15 minutes are excluded. Total development time since October, including manual work and work in deleted chats, is unknown. The contractor budget below uses a separate estimate of the work required.
+Logs for **November 4–21** record approximately **19 hours and 48 minutes of Codex activity**. The new period adds about 5 hours and 13 minutes to the previous 14 hours and 35 minutes. Overlapping intervals count once and gaps longer than 15 minutes are excluded. Manual work and time in unavailable chats were not measured.
 
 ## Models and tokens
 
-OpenAI Codex was used to develop World Atlas. The surviving logs for **November 4–17, 2026** confirm **at least 603,311,514 tokens** across six models. The count covers main project sessions and individual agent tasks with available records. Some chats were deleted, so total usage over the life of the project may be higher. The API cost in the table applies to the confirmed usage.
+Surviving logs for **November 4–21, 2026** confirm **at least 924,771,545 tokens** across seven models, including 321,460,031 added on November 18–21. Input includes cached tokens and output includes reasoning tokens. The new period uses changes in cumulative counters with duplicate snapshots excluded.
 
-| Codex model | Input | Of which cached | Output | Of which reasoning | Total tokens | Estimated API cost, USD |
+| Model | Input | Cached | Output | Reasoning | Total | API estimate, USD |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `gpt-6.2-sol` | 381,986,992 | 376,881,792 | 685,976 | 169,821 | 382,672,968 | 88.64 |
 | `gpt-6.1-sol` | 345,613,374 | 338,555,008 | 1,286,244 | 571,626 | 346,899,618 | 89.93 |
 | `gpt-6.1-terra` | 154,409,180 | 151,439,232 | 140,612 | 22,127 | 154,549,792 | 17.84 |
-| `gpt-6.2-sol` | 72,992,286 | 71,980,288 | 137,975 | 47,873 | 73,130,261 | 18.20 |
-| `gpt-6-astra` | 19,497,563 | 17,943,552 | 34,804 | 4,947 | 19,532,367 | 35.22 |
+| `gpt-6-astra` | 25,560,153 | 23,577,344 | 40,538 | 5,183 | 25,600,691 | 45.43 |
 | `gpt-6-sol` | 7,578,422 | 7,296,768 | 19,886 | 7,881 | 7,598,308 | 2.22 |
-| `gpt-6-luna` | 1,596,661 | 1,460,096 | 4,507 | 2,502 | 1,601,168 | 0.03 |
-| **Logged total** | **601,687,486** | **588,674,944** | **1,624,028** | **656,956** | **603,311,514** | **163.44** |
+| `gpt-6-luna` | 7,028,788 | 6,619,648 | 10,173 | 3,504 | 7,038,961 | 0.07 |
+| `gpt-6.2-astra` | 410,246 | 320,384 | 961 | 94 | 411,207 | 0.89 |
+| **Logged total** | **922,587,155** | **904,690,176** | **2,184,390** | **780,236** | **924,771,545** | **245.01** |
 
-Total tokens are input plus output. Input includes cached tokens, and output includes reasoning tokens. The count uses changes in cumulative counters verified against individual responses and the model recorded for each turn. Duplicate snapshots and counts carried over when a session resumed were counted once.
-
-The recorded calls would cost **$163.44** at OpenAI's Standard API rates. The estimate applies each model's rates for uncached input, cached input, and output, with long-context pricing for calls above 272,000 input tokens. Actual Codex charges are unknown. The estimate covers token usage and excludes subscriptions, paid tool calls, and taxes. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) · [GPT-6 Sol rates](https://developers.openai.com/api/docs/models/gpt-6-sol)
-
-Whisper Small handles local dictation inside the app. The table covers models used during development.
+The estimated API equivalent is **$245.01**, combining the previous $163.44 estimate and $81.57 for November 18–21. The new estimate applies Standard rates for uncached input, cached input, and output, with model-specific pricing for long contexts. Actual Codex charges and subscription costs are unknown. Whisper Small runs locally for dictation and is outside the table. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) · [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
 
 ## What it would cost to build
 
@@ -98,21 +101,25 @@ Whisper Small handles local dictation inside the app. The table covers models us
 | Interface design, build setup, testing, and fixes | 80–150 |
 | **Total** | **500–900** |
 
-Paying separately for the same model calls would bring the combined estimate to **about $12,700–$44,300**. The estimate covers development of the current feature set. Hosting and ongoing maintenance are separate costs.
+Paying separately for the same model calls would bring the combined estimate to **about $12,750–$44,350**. The estimate covers development of the current feature set. Hosting and ongoing maintenance are separate costs.
 
 ## Getting started
 
-On Windows, install Git, Node.js 24, and npm, then run these commands in PowerShell.
+Use the steps below for a GitHub ZIP. The older `Start World Atlas.bat` is for a prepared local installation with a `.tools` directory, which the source archive omits.
 
-```powershell
-git clone https://github.com/albertovichrobert6-ai/world-atlas.git
-cd world-atlas
-npm ci
-npm run dev
+1. Download the [GitHub ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/main.zip) and use Extract All, or clone the repository.
+2. Install [Node.js 24 LTS](https://nodejs.org/en/download/) using the official Windows installer (.msi) with npm.
+3. Open the folder containing `package.json`, type `cmd` in File Explorer’s address bar, and press Enter.
+
+```bat
+npm.cmd ci
+npm.cmd run dev
 ```
 
-Open `http://127.0.0.1:5173/`. The API runs on port `4174`. If PostgreSQL is unavailable, the atlas can use browser storage. To connect PostgreSQL, set `DATABASE_URL` before starting the app. Map tiles and external data refreshes require a network connection.
+Open [the atlas in your browser](http://127.0.0.1:5173/) and keep the terminal open. For later launches, run `npm.cmd run dev`. The extracted folder also contains [Start Here.html](Start%20Here.html) with setup instructions.
 
-If you already have a Windows setup with local tools in `.tools`, launch [Start World Atlas.bat](Start%20World%20Atlas.bat). It starts the servers, opens the browser, and sets up local dictation as needed. You can install dictation separately on Windows x64 with `npm run setup:speech`.
+The API runs on port 4174. Set `DATABASE_URL` to use PostgreSQL. Without it, the app can use browser storage. Detailed maps and external data refreshes need an internet connection. Install optional local dictation on Windows x64 with `npm.cmd run setup:speech`.
 
-Build with `npm run build`. Checks are available through `npm run test:map`, `npm run test:graph`, `npm run test:comparison`, `npm run test:charts`, `npm run test:notes`, and `npm run test:workspaces`.
+Build with `npm.cmd run build`.
+
+Checks are available through `npm run test:map`, `npm run test:graph`, `npm run test:comparison`, `npm run test:charts`, `npm run test:notes`, and `npm run test:workspaces`.

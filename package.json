@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 127.0.0.1\"",
+    "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 127.0.0.1 --strictPort\"",
     "build": "tsc --noEmit && vite build",
     "setup:speech": "node scripts/setup-speech.mjs",
     "test:comparison": "node --import tsx --test tests/comparisonModel.test.ts tests/comparisonSnapshot.test.ts tests/comparisonIndicators.test.ts tests/comparisonRefresh.test.ts tests/comparisonAvailability.test.ts tests/comparisonEditing.test.ts tests/comparisonMigration.test.ts tests/undpEducation.test.ts tests/flagAssets.test.ts",
