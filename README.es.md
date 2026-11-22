@@ -74,7 +74,7 @@ Crear una aplicación comparable llevaría **entre 500 y 900 horas**, con un cos
 
 ## Inicio rápido
 
-Para el ZIP de GitHub, sigue estos pasos. El antiguo archivo `Start World Atlas.bat` requiere una instalación local preparada con la carpeta `.tools`, ausente en el ZIP.
+Si Windows permite ejecutar `Start World Atlas.bat`, ábrelo después de instalar Node.js. Instala las dependencias la primera vez y abre el atlas en el navegador. Si Smart App Control bloquea el archivo descargado, usa los comandos de abajo.
 
 1. Descarga y extrae por completo el [ZIP de GitHub](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/main.zip) o clona el repositorio.
 2. Instala [Node.js 24 LTS](https://nodejs.org/en/download/) con npm mediante el instalador oficial de Windows (.msi).

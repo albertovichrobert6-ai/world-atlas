@@ -105,7 +105,7 @@ Paying separately for the same model calls would bring the combined estimate to 
 
 ## Getting started
 
-Use the steps below for a GitHub ZIP. The older `Start World Atlas.bat` is for a prepared local installation with a `.tools` directory, which the source archive omits.
+If Windows allows `Start World Atlas.bat` to run, double-click it after installing Node.js. It installs dependencies on first launch and opens the atlas in your browser. If Smart App Control blocks the downloaded file, use the commands below.
 
 1. Download the [GitHub ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/main.zip) and use Extract All, or clone the repository.
 2. Install [Node.js 24 LTS](https://nodejs.org/en/download/) using the official Windows installer (.msi) with npm.

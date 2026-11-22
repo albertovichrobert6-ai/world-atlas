@@ -105,7 +105,7 @@
 
 ## Запуск
 
-Для ZIP с GitHub используйте шаги ниже. Старый `Start World Atlas.bat` рассчитан на отдельную локальную сборку с папкой `.tools`, которой нет в архиве.
+Если Windows разрешает запуск `Start World Atlas.bat`, после установки Node.js запустите его двойным щелчком. Он установит зависимости при первом запуске и откроет атлас в браузере. Если Smart App Control блокирует скачанный файл, используйте команды ниже.
 
 1. Скачайте [ZIP с GitHub](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/main.zip) и полностью распакуйте его через «Извлечь всё». Можно также клонировать репозиторий.
 2. Установите [Node.js 24 LTS](https://nodejs.org/en/download/) официальным установщиком Windows (.msi) с npm.
