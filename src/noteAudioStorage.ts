@@ -64,7 +64,7 @@ export async function exportNoteAudio(places:Array<{noteHtml?:string}>){
     return {id,data}
   }))
 }
-export async function importNoteAudio(value:unknown,places:Array<{noteHtml?:string}>){
+export async function importNoteAudio(value:unknown,places:Array<{noteHtml?:string}>,{preserveExisting=false}={}){
   if(value===undefined)return
   if(!Array.isArray(value)||value.length>10_000)throw new Error('Invalid audio backup')
   const referenced=new Set(noteRecordingIds(places)),validated:Array<{id:string;blob:Blob}>=[]
@@ -76,5 +76,5 @@ export async function importNoteAudio(value:unknown,places:Array<{noteHtml?:stri
     if(!blob.size||blob.size>MAX_NOTE_AUDIO_BYTES||!referenced.has(item.id))throw new Error('Invalid audio reference')
     validated.push({id:item.id,blob})
   }
-  for(const item of validated)await saveNoteAudio(item.id,item.blob)
+  for(const item of validated)if(!preserveExisting||!await read(item.id))await saveNoteAudio(item.id,item.blob)
 }

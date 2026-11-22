@@ -4,11 +4,14 @@ import { useWorkspace } from './WorkspaceContext'
 import { createWorkspaceStorage, MAX_WORKSPACES, workspaceSummary, workspaceDisplayName } from './workspaceModel'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { NoteIcon } from './NoteIcon'
+import { exportAtlasBackup, importAtlasBackup, MAX_ATLAS_BACKUP_BYTES, readAtlasBackup } from './atlasBackup'
 import './workspaces.css'
 
 export default function WorkspacesPanel({language,dark}:{language:'ru'|'en';dark:boolean}){
   const workspace=useWorkspace(),[draft,setDraft]=useState(''),[deleting,setDeleting]=useState<string|null>(null)
   const root=useRef<HTMLElement>(null),[compact,setCompact]=useState(false)
+  const input=useRef<HTMLInputElement>(null)
+  const [backupBusy,setBackupBusy]=useState(false),[backupMessage,setBackupMessage]=useState('')
   useEffect(()=>{
     const body=root.current?.parentElement
     if(!body)return
@@ -17,6 +20,29 @@ export default function WorkspacesPanel({language,dark}:{language:'ru'|'en';dark
     return()=>observer.disconnect()
   },[])
   const t=(ru:string,en:string)=>language==='ru'?ru:en
+  async function exportBackup(){
+    setBackupBusy(true);setBackupMessage('')
+    try{
+      window.dispatchEvent(new Event('world-atlas:flush'))
+      const backup=await exportAtlasBackup(localStorage)
+      const url=URL.createObjectURL(new Blob([backup],{type:'application/json'}))
+      const link=document.createElement('a');link.href=url;link.download='world-atlas-full-backup.json';link.click()
+      window.setTimeout(()=>URL.revokeObjectURL(url),1000)
+    }catch{setBackupMessage(t('Не удалось собрать резервную копию. Проверьте доступность записей.','Could not create the backup. Check that your recordings are available.'))}
+    finally{setBackupBusy(false)}
+  }
+  async function importBackup(file?:File){
+    if(!file)return
+    setBackupBusy(true);setBackupMessage('')
+    try{
+      if(file.size>MAX_ATLAS_BACKUP_BYTES)throw new Error('Backup too large')
+      const backup=readAtlasBackup(await file.text())
+      if(!window.confirm(t('Заменить список рабочих пространств данными из копии? Перед заменой можно сохранить текущий атлас.','Replace the workspace list with the backup? You can export the current atlas first.')))return
+      await importAtlasBackup(localStorage,backup)
+      window.location.reload()
+    }catch{setBackupMessage(t('Не удалось открыть копию. Проверьте формат и свободное место.','Could not restore the backup. Check its format and available storage.'))}
+    finally{setBackupBusy(false)}
+  }
   const full=workspace.items.length>=MAX_WORKSPACES
   return <section ref={root} className={`workspaces-panel${compact?' is-compact':''}`} aria-label={t('Рабочие пространства','Workspaces')}>
 
@@ -31,5 +57,11 @@ export default function WorkspacesPanel({language,dark}:{language:'ru'|'en';dark
         {deleting===item.id?<div className="workspace-confirm" role="alert"><p>{t('Удалить пространство и все его данные?','Delete this workspace and all its data?')}</p><div><button type="button" onClick={()=>setDeleting(null)}>{t('Отмена','Cancel')}</button><button type="button" className="workspace-delete-confirm" onClick={()=>workspace.remove(item.id)}>{t('Удалить','Delete')}</button></div></div>:<div className="workspace-card-actions"><button type="button" className="workspace-open" disabled={active} onClick={()=>workspace.activate(item.id)}>{active?t('Вы здесь','You are here'):t('Открыть','Open')}</button><button type="button" className="workspace-delete" disabled={workspace.items.length===1} aria-label={t(`Удалить пространство ${item.name}`,`Delete workspace ${item.name}`)} title={workspace.items.length===1?t('Нужно оставить хотя бы одно пространство','Keep at least one workspace'):t('Удалить пространство','Delete workspace')} onClick={()=>setDeleting(item.id)}><Trash2 size={14}/></button></div>}
       </article>
     })}</div>
+    <div className="workspace-backup">
+      <button type="button" disabled={backupBusy} onClick={()=>void exportBackup()}>{t('Скачать копию атласа','Export atlas backup')}</button>
+      <button type="button" disabled={backupBusy} onClick={()=>input.current?.click()}>{t('Открыть копию','Import backup')}</button>
+      <input ref={input} type="file" accept="application/json,.json" hidden onChange={event=>{void importBackup(event.currentTarget.files?.[0]);event.currentTarget.value=''}}/>
+      {backupMessage&&<p className="workspace-error" role="alert">{backupMessage}</p>}
+    </div>
   </section>
 }

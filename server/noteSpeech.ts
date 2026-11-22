@@ -18,6 +18,8 @@ export function dictationSignal(input:Buffer){
   return {rms:Math.sqrt(sum/(bytes/2)),peak,duration:bytes/32000}
 }
 let queue=Promise.resolve(),pending=0
+const lifetime = new AbortController()
+export const stopNoteSpeech = () => lifetime.abort()
 export async function transcribeNoteAudio(input:Buffer,language:'ru'|'en'){
   const signal=dictationSignal(input)
   if(signal.rms<0.00015||signal.peak<0.0005)return {text:'',silent:true}
@@ -28,11 +30,12 @@ export async function transcribeNoteAudio(input:Buffer,language:'ru'|'en'){
   await previous
   let directory:string|undefined
   try{
+    lifetime.signal.throwIfAborted()
     directory=await mkdtemp(path.join(tmpdir(),'world-atlas-speech-'))
     const file=path.join(directory,'speech.wav'),output=path.join(directory,'transcript'),normalized=Buffer.from(input),gain=Math.min(8,.85/Math.max(signal.peak,.01))
     if(gain>1.1)for(let offset=44;offset<normalized.length;offset+=2)normalized.writeInt16LE(Math.max(-32768,Math.min(32767,Math.round(normalized.readInt16LE(offset)*gain))),offset)
     await writeFile(file,normalized)
-    await run(executable,['-m',model,'-f',file,'-l',language,'-t',String(Math.min(8,Math.max(2,availableParallelism()-1))),'-bo','1','-bs','1','-nf','-sns','-nt','-np','-otxt','-of',output],{windowsHide:true,timeout:90_000,maxBuffer:1024*1024})
+    await run(executable,['-m',model,'-f',file,'-l',language,'-t',String(Math.min(8,Math.max(2,availableParallelism()-1))),'-bo','1','-bs','1','-nf','-sns','-nt','-np','-otxt','-of',output],{windowsHide:true,timeout:90_000,maxBuffer:1024*1024,signal:lifetime.signal})
     const result=(await readFile(output+'.txt','utf8')).replace(/\[(?:BLANK_AUDIO|SILENCE|MUSIC|NO_SPEECH)\]/gi,'').trim()
     return {text:result,silent:false}
   }finally{try{if(directory&&path.dirname(path.resolve(directory))===path.resolve(tmpdir())&&path.basename(directory).startsWith('world-atlas-speech-'))await rm(directory,{recursive:true,force:true})}finally{pending--;release()}}

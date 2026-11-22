@@ -1,0 +1,27 @@
+appId: org.worldatlas.desktop
+productName: World Atlas
+executableName: WorldAtlas
+directories:
+  output: release
+files:
+  - dist/**/*
+  - desktop/main.mjs
+  - desktop/profile-backup.mjs
+  - desktop/generated/api.mjs
+  - scripts/setup-speech.mjs
+asar: true
+npmRebuild: false
+win:
+  target:
+    - portable
+    - nsis
+portable:
+  artifactName: WorldAtlas.exe
+nsis:
+  artifactName: WorldAtlas-Setup.exe
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+  runAfterFinish: false

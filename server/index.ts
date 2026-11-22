@@ -1,9 +1,11 @@
 import express from 'express'
 import { registerNoteAudio } from './noteAudio.ts'
 import { registerNoteSpeech } from './noteSpeech.ts'
+export { stopNoteSpeech } from './noteSpeech.ts'
 import { registerWorkspaces, workspaceSchema } from './workspaces.ts'
 import { Pool } from 'pg'
 import { inflateRawSync } from 'node:zlib'
+import { timingSafeEqual } from 'node:crypto'
 import { comparisonMeta, comparisonScores, comparisonSnapshot } from './comparisonData.ts'
 import { countryProfile } from './countryProfile.ts'
 import { normalizeCountryCode } from '../src/countryCatalog.ts'
@@ -53,6 +55,19 @@ await pool.query(workspaceSchema)
 }
 
 const app = express()
+app.disable('x-powered-by')
+const desktopToken = process.env.ATLAS_DESKTOP_TOKEN
+if (desktopToken) {
+  const expected = Buffer.from(desktopToken)
+  app.use((req, res, next) => {
+    const supplied = Buffer.from(req.get('X-Atlas-Desktop-Token') ?? '')
+    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+      res.status(403).end()
+      return
+    }
+    next()
+  })
+}
 if (!privateDatabaseUrl) {
   app.use(['/api/places', '/api/workspaces', '/api/search', '/api/note-audio', '/api/status'], (_req, res) => {
     res.setHeader('Cache-Control', 'no-store')
@@ -205,4 +220,7 @@ app.get('/api/search', async (req, res) => {
   catch { res.json([]) }
 })
 const port = Number(process.env.PORT||4174)
-app.listen(port,'127.0.0.1',()=>console.log(`World Atlas API listening on http://127.0.0.1:${port}`))
+export const server = app.listen(port,'127.0.0.1',()=>{
+  const address = server.address()
+  if (address && typeof address !== 'string') console.log(`World Atlas API listening on http://127.0.0.1:${address.port}`)
+})

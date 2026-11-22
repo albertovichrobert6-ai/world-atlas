@@ -1,5 +1,7 @@
 # World Atlas
 
+**Windows edition.** Published builds will be available as `WorldAtlas.exe` and `WorldAtlas-Setup.exe` on [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases). Both include the runtime. [Windows build and data migration guide (Russian)](docs/windows-desktop.md)
+
 [Русский](README.md) · **English** · [Français](README.fr.md) · [Español](README.es.md)
 
 **A personal atlas for exploring countries, comparing living conditions, and keeping notes.** World Atlas runs in a desktop browser and has English and Russian interfaces.

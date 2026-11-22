@@ -1,5 +1,7 @@
 # World Atlas
 
+**Версия Windows.** Готовые файлы `WorldAtlas.exe` и `WorldAtlas-Setup.exe` будут доступны в [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases) после выпуска. Для запуска готовой сборки не нужен Node.js. [Сборка Windows, хранение и перенос данных](docs/windows-desktop.md)
+
 **Русский** · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)
 
 **Личный атлас для исследования стран, сравнения условий жизни и ведения заметок.** Приложение работает в браузере на компьютере. Интерфейс доступен на русском и английском.
