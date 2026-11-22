@@ -24,6 +24,7 @@ import { OverviewIcon } from './OverviewIcon'
 import { MarkIcon } from './MarkIcon'
 import { syncMapPins } from './mapPins'
 import { loadBasemap, localCountryLayers } from './mapBasemap'
+import { DEFAULT_MAP_THEME, MAP_THEMES, normalizeMapTheme, type MapTheme } from './mapThemes'
 import { FavoritesTimeline } from './FavoritesTimeline'
 import { FavoriteIcon } from './FavoriteIcon'
 import { CompareIcon } from './CompareIcon'
@@ -62,12 +63,12 @@ import {
 export type Place = PlaceAddition & { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; noteHtml?:string; noteTitle?:string; score: number; favorite?: boolean; customFields?: Record<string,string> }
 type CountrySelection = {code:string;lon:number;lat:number;placeId?:string;placeName?:string}
 type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
-type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: string; projection: string; worldWrap?: boolean; mapInertia: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
+type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: MapTheme; projection: string; worldWrap?: boolean; mapInertia: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
 const keys = ['Обзор', 'Графики', 'Сравнение', 'Легенда', 'Записи', 'Таблица', 'Избранное', 'Рабочие пространства']
 const dockActions = ['locate', 'select', 'draw', 'measure', 'country-size', 'expand', 'collapse', 'fullscreen', 'layers', 'import', 'export', 'pin', 'favorites', 'compare']
 const previousDockOrder = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
 const previousDockActions = ['locate', 'select', 'measure', 'country-size', 'draw', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
-const defaults: AtlasData = { places: [], placeActivity: [], category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', mapInertia: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
+const defaults: AtlasData = { places: [], placeActivity: [], category: 'Рассматриваю', theme: DEFAULT_MAP_THEME, projection: 'globe', mapInertia: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
 const categories = ['Хочу переехать', 'Рассматриваю', 'Отпало', 'Был', 'Свои']
 function normalizeCategoryName(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) return defaults.category
@@ -181,7 +182,7 @@ function load(storage:WorkspaceStorage): AtlasData {
     const savedCategory = normalizeCategory(saved.category ?? defaults.category)
     const savedDockHeight=saved.dockHeight===226?defaults.dockHeight:Number(saved.dockHeight??defaults.dockHeight)
     const dockHeight=Math.max(57,Math.min(window.innerHeight,savedDockHeight))
-    return { ...defaults, ...saved, dockHeight, category: activeCategories.includes(savedCategory) ? savedCategory : activeCategories[0] || defaults.category, places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategory), categoryColors, dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, categories: activeCategories, lockedCategories, deletedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
+    return { ...defaults, ...saved, theme: normalizeMapTheme(saved.theme), dockHeight, category: activeCategories.includes(savedCategory) ? savedCategory : activeCategories[0] || defaults.category, places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategory), categoryColors, dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, categories: activeCategories, lockedCategories, deletedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -813,7 +814,7 @@ export default function App() {
             paint: { 'text-color': '#56798d', 'text-halo-color': '#dcebf0', 'text-halo-width': 1.1, 'text-opacity': 0.92 },
           })
         }
-        if (data.theme === 'Политическая') {
+        if (data.theme === DEFAULT_MAP_THEME) {
           instance.addSource('atlas-conflicts', { type: 'geojson', data: { type: 'FeatureCollection', features: conflicts.features }, cluster: true, clusterMaxZoom: 3, clusterRadius: 42 })
           instance.addLayer({ id: 'atlas-conflict-clusters', type: 'circle', source: 'atlas-conflicts', filter: ['has', 'point_count'], paint: { 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22], 'circle-color': '#e85e66', 'circle-opacity': 0.82, 'circle-stroke-color': '#fff0e9', 'circle-stroke-width': 1.3 } })
           instance.addLayer({ id: 'atlas-conflict-cluster-count', type: 'symbol', source: 'atlas-conflicts', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 10, 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#fff', 'text-halo-color': '#6b2228', 'text-halo-width': 0.8 } })
@@ -1048,7 +1049,7 @@ export default function App() {
     if (map.getLayer('atlas-graticule-lines')) map.setLayoutProperty('atlas-graticule-lines', 'visibility', layers.grid ? 'visible' : 'none')
   }, [map, mapReady, layers.markers, layers.grid])
   useEffect(() => {
-    if (!map || !mapReady || data.theme !== 'Политическая' || !map.getSource('atlas-conflicts')) return
+    if (!map || !mapReady || data.theme !== DEFAULT_MAP_THEME || !map.getSource('atlas-conflicts')) return
     ;(map.getSource('atlas-conflicts') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: conflicts.features })
     for (const id of ['atlas-conflict-points', 'atlas-conflict-clusters', 'atlas-conflict-cluster-count']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.conflicts && conflicts.features.length ? 'visible' : 'none')
   }, [map, mapReady, conflicts.features, data.theme, layers.conflicts])
@@ -1397,7 +1398,7 @@ export default function App() {
       if(patch.language!==undefined&&!['ru','en'].includes(String(patch.language)))throw Error('invalid')
       for(const [key,value] of Object.entries(parsed.extras))if(extraSettingKeys.includes(key)&&typeof value!=='string')throw Error('invalid')
       if(!window.confirm(t('Применить настройки из файла? Данные стран сохранятся.','Apply the settings from this file? Country data will be preserved.')))return
-      const next={...dataRef.current,...patch} as AtlasData
+      const next={...dataRef.current,...patch,theme:normalizeMapTheme(patch.theme ?? dataRef.current.theme)} as AtlasData
       dataRef.current=next;storage.setItem('world-atlas-v1',JSON.stringify(next))
       for(const [key,value] of Object.entries(parsed.extras))if(extraSettingKeys.includes(key))storage.setItem(key,value as string)
       window.location.reload()
@@ -1425,13 +1426,13 @@ export default function App() {
         </div> : <div className="app-settings-body">
           <label><span>{t('Язык','Language')}</span><select value={data.language} onChange={event=>save({language:event.target.value as 'ru'|'en'})}><option value="ru">Русский</option><option value="en">English</option></select></label>
           <label><span>{t('Оформление','Appearance')}</span><select value={data.dark?'dark':'light'} onChange={event=>save({dark:event.target.value==='dark'})}><option value="dark">{t('Тёмное','Dark')}</option><option value="light">{t('Светлое','Light')}</option></select></label>
-          <label className="app-settings-wrap"><span>{t('Повторять карту за 180°','Repeat map beyond 180°')}</span><input type="checkbox" checked={data.worldWrap !== false} onChange={event=>save({worldWrap:event.target.checked})}/></label>
-          <label className="app-settings-wrap"><span>{t('Инерция движения карты','Map movement inertia')}</span><input type="checkbox" checked={data.mapInertia} onChange={event=>save({mapInertia:event.target.checked})}/></label>
-          <details className="app-settings-layers"><summary>{t('Тема карты и слои','Map style and layers')}</summary><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{[['Политическая','Political'],['Физическая','Physical'],['Регионы','Regions'],['Категории','Categories'],['Тёмная','Dark']].map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}</details>
-          <details className="app-settings-transfer"><summary>{t('Настройки: резервная копия','Settings backup')}</summary><div><button type="button" onClick={exportSettings}>{t('Скачать','Download')}</button><button type="button" onClick={()=>settingsImportNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
-          <details className="app-settings-transfer"><summary>{t('Данные стран: резервная копия','Country data backup')}</summary><div><button type="button" onClick={()=>void exportAtlas()}>{t('Скачать','Download')}</button><button type="button" onClick={()=>importNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
+          <label className="app-settings-wrap"><span>{t('Повтор карты за 180°','Repeat map past 180°')}</span><input type="checkbox" checked={data.worldWrap !== false} onChange={event=>save({worldWrap:event.target.checked})}/></label>
+          <label className="app-settings-wrap"><span>{t('Инерция карты','Map inertia')}</span><input type="checkbox" checked={data.mapInertia} onChange={event=>save({mapInertia:event.target.checked})}/></label>
+          <details className="app-settings-layers"><summary>{t('Карта и слои','Map & layers')}</summary><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{MAP_THEMES.map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}</details>
+          <details className="app-settings-transfer"><summary>{t('Копия настроек','Settings backup')}</summary><div><button type="button" onClick={exportSettings}>{t('Скачать','Download')}</button><button type="button" onClick={()=>settingsImportNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
+          <details className="app-settings-transfer"><summary>{t('Копия данных стран','Country data backup')}</summary><div><button type="button" onClick={()=>void exportAtlas()}>{t('Скачать','Download')}</button><button type="button" onClick={()=>importNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
           <input ref={settingsImportNode} type="file" accept="application/json,.json" hidden onChange={e=>{void importSettings(e.target.files?.[0]);e.currentTarget.value=''}}/>
-          <button type="button" onClick={()=>setSettingsHelp(true)}><CircleHelp size={16}/>{t('О приложении и разделах','About and sections')}</button>
+          <button type="button" onClick={()=>setSettingsHelp(true)}><CircleHelp size={16}/>{t('О приложении','About')}</button>
         </div>}
       </section>}
     </header>
@@ -1674,7 +1675,7 @@ const englishUi: Record<string, string> = {
   'Сравните кандидатов':'Compare places','Добавьте несколько мест в атлас, чтобы сопоставить их оценки и заметки рядом.':'Add places to compare their ratings and notes side by side.','Добавить место для сравнения':'Add a place to compare',
   'Оценки мест':'Place ratings','Ваша оценка от 0 до 10':'Your rating from 0 to 10','Добавьте места, чтобы построить график оценок':'Add places to create a rating chart',
   'НОВОЕ МЕСТО':'NEW PLACE','Добавить в атлас':'Add to atlas','Название':'Name','Страна или регион':'Country or region','Категория':'Category','Заметка':'Note','Отмена':'Cancel','Сохранить место':'Save place',
-  'Место сохранено в атлас':'Place saved to atlas','Место удалено':'Place removed','Введите название места':'Enter a place name','Мир':'World','Тёмная':'Dark','Политическая':'Political','Физическая':'Physical','Регионы':'Regions','Категории':'Categories'
+  'Место сохранено в атлас':'Place saved to atlas','Место удалено':'Place removed','Введите название места':'Enter a place name','Мир':'World','Тёмная':'Dark','Физическая':'Physical','Регионы':'Regions','Категории':'Categories'
 }
 
 function translateTree(node: ReactNode): ReactNode {

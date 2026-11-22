@@ -3,6 +3,7 @@ import App from './App'
 import { WorkspaceContext } from './WorkspaceContext'
 import { createWorkspaceStorage, MAX_WORKSPACES, readWorkspaceRegistry, removeWorkspace, WORKSPACES_KEY, type WorkspaceRegistry } from './workspaceModel'
 import { deleteWorkspacePlaces } from './workspaceSync'
+import { DEFAULT_MAP_THEME } from './mapThemes'
 
 export default function WorkspaceApp(){
   const [registry,setRegistry]=useState(()=>readWorkspaceRegistry(localStorage)),[error,setError]=useState('')
@@ -25,7 +26,7 @@ export default function WorkspaceApp(){
       if(latest.items.length>=MAX_WORKSPACES)return
       const workspace={id:`ws-${crypto.randomUUID()}`,name:name.trim().slice(0,80)||`Workspace ${latest.items.length+1}`,createdAt:new Date().toISOString()}
       // A fresh workspace has no saved countries or comparison demo countries.
-      createWorkspaceStorage(localStorage,workspace.id).setItem('world-atlas-v1',JSON.stringify({places:[],dockTab:'Обзор',dockOpen:true,...preferences}))
+      createWorkspaceStorage(localStorage,workspace.id).setItem('world-atlas-v1',JSON.stringify({places:[],theme:DEFAULT_MAP_THEME,dockTab:'Обзор',dockOpen:true,...preferences}))
       persist({...latest,activeId:workspace.id,items:[...latest.items,workspace]})
     }),
     rename:(id,name)=>attempt(()=>{const latest=registryRef.current;if(name.trim())persist({...latest,items:latest.items.map(item=>item.id===id?{...item,name:name.trim().slice(0,80)}:item)})}),
