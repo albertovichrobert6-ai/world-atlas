@@ -10,8 +10,11 @@ import { normalizeCountryCode } from '../src/countryCatalog.ts'
 import { MAX_COMPARISON_COUNTRIES } from '../src/comparisonLimits.ts'
 import { readPlaceAddedAt } from '../src/placeAddedAt.ts'
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://world_atlas:AtlasLocal2026@127.0.0.1:5433/world_atlas' })
-try {
+// The legacy database is a single-user store. Never discover or mount it
+// automatically when a source checkout is used in another browser.
+const privateDatabaseUrl = process.env.ATLAS_SINGLE_USER_SYNC === '1' ? process.env.DATABASE_URL : undefined
+const pool = new Pool({ connectionString: privateDatabaseUrl })
+if (privateDatabaseUrl) try {
 await pool.query(`
   CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now());
   CREATE TABLE IF NOT EXISTS places (
@@ -50,6 +53,12 @@ await pool.query(workspaceSchema)
 }
 
 const app = express()
+if (!privateDatabaseUrl) {
+  app.use(['/api/places', '/api/workspaces', '/api/search', '/api/note-audio', '/api/status'], (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(503).json({ error: 'Private PostgreSQL sync is disabled. Atlas data stays in this browser.' })
+  })
+}
 app.use(express.json({ limit: '5mb' }))
 registerNoteAudio(app,pool)
 registerNoteSpeech(app)

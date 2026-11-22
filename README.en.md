@@ -118,7 +118,7 @@ npm.cmd run dev
 
 Open [the atlas in your browser](http://127.0.0.1:5173/) and keep the terminal open. For later launches, run `npm.cmd run dev`. The extracted folder also contains [Start Here.html](Start%20Here.html) with setup instructions.
 
-The API runs on port 4174. Set `DATABASE_URL` to use PostgreSQL. Without it, the app can use browser storage. Detailed maps and external data refreshes need an internet connection. Install optional local dictation on Windows x64 with `npm.cmd run setup:speech`.
+The API runs on port 4174. Places, notes, and settings stay in the current browser profile by default. A fresh profile starts with an empty atlas. Use backup export and import to move your data. The legacy PostgreSQL sync is for a single user and requires both `ATLAS_SINGLE_USER_SYNC=1` and `DATABASE_URL`. Detailed maps and external data refreshes need an internet connection. Install optional local dictation on Windows x64 with `npm.cmd run setup:speech`.
 
 Build with `npm.cmd run build`.
 

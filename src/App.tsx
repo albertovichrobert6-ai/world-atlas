@@ -63,8 +63,10 @@ export type Place = PlaceAddition & { id: string; name: string; country: string;
 type CountrySelection = {code:string;lon:number;lat:number;placeId?:string;placeName?:string}
 type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
 type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: string; projection: string; worldWrap?: boolean; mapInertia: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: 'ru' | 'en' }
-const keys = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
-const dockActions = ['locate', 'select', 'measure', 'country-size', 'draw', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
+const keys = ['Обзор', 'Графики', 'Сравнение', 'Легенда', 'Записи', 'Таблица', 'Избранное', 'Рабочие пространства']
+const dockActions = ['locate', 'select', 'draw', 'measure', 'country-size', 'expand', 'collapse', 'fullscreen', 'layers', 'import', 'export', 'pin', 'favorites', 'compare']
+const previousDockOrder = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
+const previousDockActions = ['locate', 'select', 'measure', 'country-size', 'draw', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
 const defaults: AtlasData = { places: [], placeActivity: [], category: 'Рассматриваю', theme: 'Политическая', projection: 'globe', mapInertia: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
 const categories = ['Хочу переехать', 'Рассматриваю', 'Отпало', 'Был', 'Свои']
 function normalizeCategoryName(value: unknown): string {
@@ -88,7 +90,7 @@ const defaultTableColumns: TableColumn[] = [
   { key: 'score', title: 'Оценка', visible: true },
   { key: 'coordinates', title: 'Координаты', visible: true },
 ]
-const categoryColors: Record<string, string> = { 'Хочу переехать': '#55d6a2', 'Рассматриваю': '#f3bd62', 'Отпало': '#f07575', 'Был': '#7ba9ff', 'Свои': '#ba8df4' }
+const categoryColors: Record<string, string> = { 'Хочу переехать': '#7bd2ad', 'Рассматриваю': '#edbf6c', 'Отпало': '#ec3422', 'Был': '#86a7f6', 'Свои': '#6514ed' }
 const extraCategoryColors = ['#f29f67', '#5bb8d2', '#d58bd9', '#b5c85c', '#ec7f9d', '#8fa5eb']
 type MeasurePoint = [number, number]
 function distanceKm(a: MeasurePoint, b: MeasurePoint) {
@@ -151,10 +153,11 @@ function load(storage:WorkspaceStorage): AtlasData {
     const rawCategories = Array.isArray(saved.categories) ? saved.categories.filter((value: unknown): value is string => typeof value === 'string' && Boolean(value.trim())) : []
     const normalizeCategory = normalizeCategoryName
     const savedOrder = Array.isArray(saved.dockOrder) ? saved.dockOrder.filter((key: unknown): key is string => typeof key === 'string' && keys.includes(key)) : []
-    const dockOrder = notesDockOrder(savedOrder,keys)
+    const dockOrder = savedOrder.join('|') === previousDockOrder.join('|') ? keys : notesDockOrder(savedOrder,keys)
     const savedActionOrder = Array.isArray(saved.dockActionOrder) ? saved.dockActionOrder.filter((key: unknown): key is string => typeof key === 'string' && dockActions.includes(key)) : []
     const legacyActionOrder = ['import', 'export', 'expand', 'collapse', 'measure', 'select', 'layers', 'locate', 'fullscreen']
-    const dockActionOrder = savedActionOrder.join('|') === legacyActionOrder.join('|') ? dockActions : [...savedActionOrder, ...dockActions.filter(key => !savedActionOrder.includes(key))]
+    const useDefaultActionOrder = [legacyActionOrder,previousDockActions].some(order=>savedActionOrder.join('|')===order.join('|'))
+    const dockActionOrder = useDefaultActionOrder ? dockActions : [...new Set([...savedActionOrder,...dockActions])]
     const places: Place[] = Array.isArray(saved.places) ? saved.places.filter((place: unknown) => Boolean(place && typeof place === 'object')).map((place: any) => inlineLegacyNoteTitle({ ...place, category: normalizeCategory(place.category) })) : []
     if (Array.isArray(saved.places) && saved.places.some((place:any) => typeof place?.noteTitle === 'string' && Boolean(place.noteTitle.trim()))) {
       try { storage.setItem('world-atlas-v1', JSON.stringify({ ...saved, places })) } catch { /* In-memory migration still keeps the text available. */ }
@@ -319,7 +322,7 @@ function RatingControl({ value, onChange, language }: { value: number; onChange:
 
 export default function App() {
   const workspace=useWorkspace(),storage=workspace.storage
-  const alive=useRef(true),apiReadyRef=useRef(false)
+  const alive=useRef(true),apiReadyRef=useRef(false),syncReady=useRef(false)
   const [data, setData] = useState<AtlasData>(()=>load(storage))
   const [recordPlaceId,setRecordPlaceId]=useState<string|null>(()=>{try{return storage.getItem('world-atlas-record-selection')}catch{return null}})
   const [dockMaximized, setDockMaximized] = useState(()=>storage.getItem('world-atlas-dock-maximized')==='true')
@@ -649,6 +652,8 @@ export default function App() {
     const controller=new AbortController()
     fetch(workspacePlacesUrl(workspace.current.id),{signal:controller.signal}).then(r => { if (!r.ok) throw new Error('API unavailable'); return r.json() }).then((remote: Place[]) => {
       if(controller.signal.aborted)return
+      if(!Array.isArray(remote))throw new Error('Invalid places response')
+      syncReady.current=true
       if (Array.isArray(remote) && remote.length > 0) {
         const restore = storage.getItem('world-atlas-v1')===null
         setData(current => {
@@ -665,7 +670,7 @@ export default function App() {
     alive.current=true
     return()=>{
       alive.current=false
-      if(apiReadyRef.current)void saveWorkspacePlaces(workspace.current.id,dataRef.current.places).catch(()=>{})
+      if(syncReady.current)void saveWorkspacePlaces(workspace.current.id,dataRef.current.places).catch(()=>{})
     }
   },[])
   useEffect(()=>{storage.setItem('world-atlas-dock-maximized',String(dockMaximized))},[dockMaximized])
@@ -683,7 +688,7 @@ export default function App() {
     return () => window.clearInterval(timer)
   }, [refreshConflicts])
   useEffect(() => {
-    if (!apiReady) return
+    if (!apiReady||!syncReady.current) return
     const timer = window.setTimeout(() => { void saveWorkspacePlaces(workspace.current.id,data.places).catch(()=>{}) }, 300)
     return () => window.clearTimeout(timer)
   }, [data.places, apiReady])
@@ -1177,7 +1182,7 @@ export default function App() {
     if(alive.current)setData(next)
     else {
       window.dispatchEvent(new CustomEvent('world-atlas:workspace-data',{detail:{id:workspace.current.id}}))
-      void saveWorkspacePlaces(workspace.current.id,next.places).catch(()=>{})
+      if(syncReady.current)void saveWorkspacePlaces(workspace.current.id,next.places).catch(()=>{})
     }
   }
   function saveCategory() {

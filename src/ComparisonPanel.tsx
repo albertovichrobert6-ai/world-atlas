@@ -41,7 +41,7 @@ function CountryFlag({ code, picker = false }: { code: string; picker?: boolean 
   return <span className={`compare-country-flag${picker ? ' is-picker' : ''}`} title={code} aria-hidden="true"><FlagImage code={code} loading="lazy"/></span>
 }
 
-function readSavedComparison(candidates: CountryCandidate[],storage:WorkspaceStorage): SavedComparison {
+function readSavedComparison(storage:WorkspaceStorage): SavedComparison {
   try {
     const saved = JSON.parse(storage.getItem(STORAGE_KEY) || 'null') as Partial<SavedComparison> | null
     if (saved && Array.isArray(saved.countries)) {
@@ -64,12 +64,8 @@ function readSavedComparison(candidates: CountryCandidate[],storage:WorkspaceSto
       groups: Array.isArray(saved.groups) ? saved.groups : CRITERION_GROUPS,
       catalogVersion:saved.catalogVersion||0,
     })}
-  } catch { /* Use the reference comparison when local storage is unavailable. */ }
-  const preferred = (storage.workspaceId==='main'?DEMO_COUNTRIES:[]).map(country => {
-    const candidate = candidates.find(item => item.code === country.code)
-    return candidate ? { ...country, name:candidate.name, category:candidate.category } : country
-  })
-  return { countries:preferred, users:{}, trust:0.5, openGroups:DEFAULT_OPEN_GROUPS, groups:structuredClone(CRITERION_GROUPS), catalogVersion:COMPARISON_CATALOG_VERSION }
+  } catch { /* Keep a fresh comparison when local storage is unavailable. */ }
+  return { countries:[], users:{}, trust:0.5, openGroups:DEFAULT_OPEN_GROUPS, groups:structuredClone(CRITERION_GROUPS), catalogVersion:COMPARISON_CATALOG_VERSION }
 }
 
 const categoryColor = (category: string) => ({
@@ -304,7 +300,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     return ()=>observer.disconnect()
   },[])
   const {storage}=useWorkspace()
-  const [saved,setSaved]=useState<SavedComparison>(()=>readSavedComparison(candidates,storage))
+  const [saved,setSaved]=useState<SavedComparison>(()=>readSavedComparison(storage))
   const [profiles,setProfiles]=useState<{id:string;name:string;data:SavedComparison}[]>(()=>{
     try {
       const bank=JSON.parse(storage.getItem('world-atlas-comparison-profiles')||'null')
@@ -320,7 +316,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     if(id===profileId)return
     if(personal)setProfiles(all=>all.map(item=>item.id===profileId?{...item,data:saved}:item))
     else storage.setItem(STORAGE_KEY,JSON.stringify(saved))
-    setSaved(id==='standard'?readSavedComparison(candidates,storage):profiles.find(item=>item.id===id)!.data)
+    setSaved(id==='standard'?readSavedComparison(storage):profiles.find(item=>item.id===id)!.data)
     setProfileId(id);setCoverageDetail(null)
   }
   const createProfile=()=>{
@@ -330,7 +326,7 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     const id=crypto.randomUUID(),data:SavedComparison={countries:[],groups:[],users:{},trust:0,openGroups:{},catalogVersion:COMPARISON_CATALOG_VERSION}
     setProfiles(all=>[...all.map(item=>item.id===profileId?{...item,data:saved}:item),{id,name,data}]);setSaved(data);setProfileId(id)
   }
-  const profileControls=<div className="compare-manager-tools compare-profile-controls"><select aria-label={language==='ru'?'Сравнение':'Comparison'} value={profileId} onChange={event=>switchProfile(event.target.value)}><option value="standard">{language==='ru'?'Стандартное сравнение':'Standard comparison'}</option>{profiles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="button" onClick={createProfile}><Plus size={14}/>{language==='ru'?'Новое личное сравнение':'New personal comparison'}</button>{personal&&<><button type="button" onClick={()=>{const name=window.prompt(language==='ru'?'Название сравнения':'Comparison name',profileName)?.trim();if(name)setProfiles(all=>all.map(item=>item.id===profileId?{...item,name}:item))}}>{language==='ru'?'Переименовать':'Rename'}</button><button type="button" onClick={()=>{if(window.confirm(language==='ru'?'Удалить сравнение и его оценки?':'Delete comparison and its ratings?')){setProfiles(all=>all.filter(item=>item.id!==profileId));setSaved(readSavedComparison(candidates,storage));setProfileId('standard')}}}>{language==='ru'?'Удалить':'Delete'}</button></>}</div>
+  const profileControls=<div className="compare-manager-tools compare-profile-controls"><select aria-label={language==='ru'?'Сравнение':'Comparison'} value={profileId} onChange={event=>switchProfile(event.target.value)}><option value="standard">{language==='ru'?'Стандартное сравнение':'Standard comparison'}</option>{profiles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="button" onClick={createProfile}><Plus size={14}/>{language==='ru'?'Новое личное сравнение':'New personal comparison'}</button>{personal&&<><button type="button" onClick={()=>{const name=window.prompt(language==='ru'?'Название сравнения':'Comparison name',profileName)?.trim();if(name)setProfiles(all=>all.map(item=>item.id===profileId?{...item,name}:item))}}>{language==='ru'?'Переименовать':'Rename'}</button><button type="button" onClick={()=>{if(window.confirm(language==='ru'?'Удалить сравнение и его оценки?':'Delete comparison and its ratings?')){setProfiles(all=>all.filter(item=>item.id!==profileId));setSaved(readSavedComparison(storage));setProfileId('standard')}}}>{language==='ru'?'Удалить':'Delete'}</button></>}</div>
 
   const [pickerOpen,setPickerOpen]=useState(false)
   const [groupEditor,setGroupEditor]=useState<GroupEditor|null>(null)

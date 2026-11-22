@@ -87,4 +87,4 @@ npm.cmd run dev
 
 Ouvrez [l’atlas dans le navigateur](http://127.0.0.1:5173/) et laissez le terminal ouvert. Aux prochains démarrages, `npm.cmd run dev` suffit. Le dossier extrait contient aussi [Start Here.html](Start%20Here.html).
 
-L’API écoute sur le port 4174. `DATABASE_URL` permet de connecter PostgreSQL. Le stockage navigateur reste disponible sans base de données. La carte détaillée et l’actualisation des sources nécessitent Internet. Sous Windows x64, `npm.cmd run setup:speech` installe la dictée locale. Pour compiler le projet, utilisez `npm.cmd run build`.
+L’API écoute sur le port 4174. Les lieux, les notes et les réglages restent dans le profil du navigateur. Un nouveau profil démarre avec un atlas vide. Pour déplacer les données, exportez puis importez une sauvegarde. La synchronisation PostgreSQL réservée à un seul utilisateur nécessite `ATLAS_SINGLE_USER_SYNC=1` et `DATABASE_URL`. La carte détaillée et l’actualisation des sources nécessitent Internet. Sous Windows x64, `npm.cmd run setup:speech` installe la dictée locale. Pour compiler le projet, utilisez `npm.cmd run build`.
