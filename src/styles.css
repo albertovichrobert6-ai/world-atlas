@@ -263,3 +263,29 @@
   background:currentColor;
   mask:url('./country-size-mark.svg') center / contain no-repeat;
 }
+
+.app-settings .app-settings-body > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 94px;
+  align-items: center;
+  min-height: 34px;
+  gap: 8px;
+}
+.app-settings .app-settings-body > label > select {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.app-settings .app-settings-body > label > input { justify-self: end; margin: 0 3px 0 0; }
+.app-settings .app-settings-body > details > summary,
+.app-settings .app-settings-body > button {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.app-settings .app-settings-body > details > summary,
+.app-settings .app-settings-body > button { padding: 8px 10px; }
+.app-settings .app-settings-body > .app-settings-transfer { padding: 0; }
+.app-settings .app-settings-transfer > div { margin: 0 8px 8px; }
+.app-settings .app-settings-transfer button { font-size: 12px; }

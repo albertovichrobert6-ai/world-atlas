@@ -1,12 +1,12 @@
 import type { ErrorEvent, ExpressionSpecification, LayerSpecification, Map as AtlasMap, MapSourceDataEvent, StyleSpecification } from 'maplibre-gl'
 import { mapNameExpression } from './mapInteractions'
+import { normalizeMapTheme, type MapTheme } from './mapThemes'
 
 const openFreeMap = 'https://tiles.openfreemap.org/styles/liberty'
 const carto = 'https://basemaps.cartocdn.com/gl'
 const loadTimeout = 7_000
 
-const palettes: Record<string, [water: string, land: string, border: string]> = {
-  'Политическая': ['#d4e5ed', '#f5efdf', '#858d94'],
+const palettes: Record<MapTheme, [water: string, land: string, border: string]> = {
   'Физическая': ['#dbeaf0', '#dce4cb', '#8b9c85'],
   'Регионы': ['#d5e4e8', '#e5ebe0', '#557f79'],
   'Категории': ['#dce7ea', '#eef0ec', '#929d9e'],
@@ -14,7 +14,7 @@ const palettes: Record<string, [water: string, land: string, border: string]> = 
 }
 
 function localBasemap(theme: string): StyleSpecification {
-  const [water] = palettes[theme] ?? palettes['Политическая']
+  const [water] = palettes[normalizeMapTheme(theme)]
   return {
     version: 8, sources: {},
     layers: [{ id: 'background', type: 'background', paint: { 'background-color': water } }],
@@ -22,7 +22,7 @@ function localBasemap(theme: string): StyleSpecification {
 }
 
 export function localCountryLayers(theme: string, language: 'ru' | 'en', borders: boolean, labels: boolean): LayerSpecification[] {
-  const [, land, border] = palettes[theme] ?? palettes['Политическая']
+  const [, land, border] = palettes[normalizeMapTheme(theme)]
   const source = 'atlas-country-hover'
   const dark = theme === 'Тёмная'
   return [
