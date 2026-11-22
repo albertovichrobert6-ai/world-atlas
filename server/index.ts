@@ -42,6 +42,7 @@ await pool.query(`
   ALTER TABLE places ALTER COLUMN score TYPE DOUBLE PRECISION;
   ALTER TABLE places ADD COLUMN IF NOT EXISTS note_html TEXT NOT NULL DEFAULT '';
   ALTER TABLE places ADD COLUMN IF NOT EXISTS note_title TEXT NOT NULL DEFAULT '';
+  ALTER TABLE places ADD COLUMN IF NOT EXISTS favorite BOOLEAN NOT NULL DEFAULT false;
   ALTER TABLE places ADD COLUMN IF NOT EXISTS added_at TIMESTAMPTZ;
   ALTER TABLE places ADD COLUMN IF NOT EXISTS added_at_estimated BOOLEAN NOT NULL DEFAULT false;
   CREATE TABLE IF NOT EXISTS note_audio (id UUID PRIMARY KEY, mime TEXT NOT NULL, content BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
@@ -167,7 +168,7 @@ app.get('/api/conflicts', async (_req, res) => {
   catch (e) { res.status(502).json({ error: 'Не удалось обновить ленту геопривязанных упоминаний GDELT', detail: String(e), source: 'GDELT GEO 2.0' }) }
 })
 app.get('/api/places', async (_req, res) => {
-  try { const { rows } = await pool.query('SELECT id,name,country,longitude AS lon,latitude AS lat,category,note,note_html AS "noteHtml",note_title AS "noteTitle",score,added_at AS "addedAt",added_at_estimated AS "addedAtEstimated" FROM places ORDER BY updated_at DESC'); res.json(rows) }
+  try { const { rows } = await pool.query('SELECT id,name,country,longitude AS lon,latitude AS lat,category,note,note_html AS "noteHtml",note_title AS "noteTitle",score,favorite,added_at AS "addedAt",added_at_estimated AS "addedAtEstimated" FROM places ORDER BY updated_at DESC'); res.json(rows) }
   catch (e) { res.status(503).json({ error:'Database unavailable', detail:String(e) }) }
 })
 app.put('/api/places', async (req, res) => {
@@ -180,10 +181,10 @@ app.put('/api/places', async (req, res) => {
     await db.query('BEGIN')
     for (const p of places) {
       const addedAt=readPlaceAddedAt(p.addedAt)
-      await db.query(`INSERT INTO places(id,name,country,longitude,latitude,category,note,note_html,score,note_title,added_at,added_at_estimated)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$11,$13,$14) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,country=EXCLUDED.country,longitude=EXCLUDED.longitude,latitude=EXCLUDED.latitude,category=EXCLUDED.category,note=EXCLUDED.note,note_html=CASE WHEN $10 OR places.note IS DISTINCT FROM EXCLUDED.note THEN EXCLUDED.note_html ELSE places.note_html END,note_title=CASE WHEN $12 THEN EXCLUDED.note_title ELSE places.note_title END,score=EXCLUDED.score,updated_at=now(),
+      await db.query(`INSERT INTO places(id,name,country,longitude,latitude,category,note,note_html,score,note_title,added_at,added_at_estimated,favorite)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$11,$13,$14,COALESCE($15,false)) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,country=EXCLUDED.country,longitude=EXCLUDED.longitude,latitude=EXCLUDED.latitude,category=EXCLUDED.category,note=EXCLUDED.note,note_html=CASE WHEN $10 OR places.note IS DISTINCT FROM EXCLUDED.note THEN EXCLUDED.note_html ELSE places.note_html END,note_title=CASE WHEN $12 THEN EXCLUDED.note_title ELSE places.note_title END,score=EXCLUDED.score,favorite=COALESCE($15,places.favorite),updated_at=now(),
         (added_at,added_at_estimated)=(SELECT CASE WHEN use_incoming THEN EXCLUDED.added_at ELSE places.added_at END, CASE WHEN use_incoming THEN EXCLUDED.added_at_estimated ELSE places.added_at_estimated END FROM (SELECT EXCLUDED.added_at IS NOT NULL AND (places.added_at IS NULL OR (places.added_at_estimated AND NOT EXCLUDED.added_at_estimated)) AS use_incoming) chosen)`,
-        [p.id,p.name,p.country||'',Number(p.lon),Number(p.lat),p.category,p.note||'',typeof p.noteHtml==='string'?p.noteHtml:'',Number.isFinite(Number(p.score)) ? Math.max(0,Math.min(10,Number(p.score))) : 5,typeof p.noteHtml==='string',typeof p.noteTitle==='string'?p.noteTitle:'',typeof p.noteTitle==='string',addedAt,!!addedAt&&p.addedAtEstimated===true])
+        [p.id,p.name,p.country||'',Number(p.lon),Number(p.lat),p.category,p.note||'',typeof p.noteHtml==='string'?p.noteHtml:'',Number.isFinite(Number(p.score)) ? Math.max(0,Math.min(10,Number(p.score))) : 5,typeof p.noteHtml==='string',typeof p.noteTitle==='string'?p.noteTitle:'',typeof p.noteTitle==='string',addedAt,!!addedAt&&p.addedAtEstimated===true,typeof p.favorite==='boolean'?p.favorite:null])
     }
     const ids = places.map((p:any)=>p.id)
     if (ids.length) await db.query('DELETE FROM places WHERE NOT (id = ANY($1::text[]))',[ids])

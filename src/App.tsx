@@ -1318,28 +1318,52 @@ export default function App() {
   }
   async function exportAtlas() {
     try {
-    const content = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), places: data.places, placeActivity: completePlaceActivity(data.placeActivity,data.places), recordings:await exportNoteAudio(data.places), drawings:readWorkspaceJson(storage,'world-atlas-map-drawings',[]), notePins:readWorkspaceJson(storage,'world-atlas-note-pins',[]) }, null, 2)
-    const file = new Blob([content], { type: 'application/json' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'world-atlas-countries.json'; a.click(); URL.revokeObjectURL(a.href)
-    setNotice(t('Копия данных стран скачана','Country data backup downloaded'))
+      const { places, placeActivity } = dataRef.current
+      const backup = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        places,
+        placeActivity: completePlaceActivity(placeActivity, places),
+        drawings: readWorkspaceJson(storage,'world-atlas-map-drawings',[]),
+        notePins: readWorkspaceJson(storage,'world-atlas-note-pins',[]),
+        recordings: await exportNoteAudio(places),
+      }
+      const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'world-atlas-countries.json'; a.click(); URL.revokeObjectURL(a.href)
+      setNotice(t('Копия данных стран скачана','Country data backup downloaded'))
     } catch { setNotice(t('Не удалось сохранить полную копию: проверьте доступность голосовых записей.','Could not save a complete backup: check that voice recordings are available.')) }
   }
   async function importAtlas(file?: File) {
     if (!file) return
     try {
       const parsed = JSON.parse(await file.text())
-      const places = Array.isArray(parsed) ? parsed : parsed.places
-      if (!Array.isArray(places) || places.some(p => (!p.name && !p.country) || !Number.isFinite(Number(p.lon)) || !Number.isFinite(Number(p.lat)))) throw new Error('invalid')
+      const places = Array.isArray(parsed) ? parsed : parsed?.places
+      if (!Array.isArray(places) || places.some(p => !p || (!p.name && !p.country) || !Number.isFinite(Number(p.lon)) || !Number.isFinite(Number(p.lat)))) throw new Error('invalid')
       if (parsed.drawings!==undefined&&!parseMapDrawings(parsed.drawings)) throw new Error('invalid drawings')
       if (parsed.notePins!==undefined&&(!Array.isArray(parsed.notePins)||parsed.notePins.some((id:unknown)=>typeof id!=='string'))) throw new Error('invalid pins')
-      if (!window.confirm(t('Заменить текущие данные стран данными из файла?','Replace the current country data with the contents of this file?'))) return
-      const normalizedPlaces = places.map((place: Place) => inlineLegacyNoteTitle({ ...place, category: normalizeCategoryName(place.category) }))
+      if (!alive.current || !window.confirm(t('Заменить страны, избранное и записи в этом пространстве данными из файла?','Replace countries, favorites and notes in this workspace with the backup?'))) return
+      const normalizedPlaces = places.map((place: Place) => {
+        const normalized = inlineLegacyNoteTitle({
+          ...place,
+          category: normalizeCategoryName(place.category),
+          favorite: place.favorite === true,
+          note: typeof place.note === 'string' ? place.note : '',
+          noteHtml: typeof place.noteHtml === 'string' ? place.noteHtml : '',
+        })
+        return { ...normalized, noteHtml: normalized.noteHtml ?? '', noteTitle: '' }
+      })
+      const nextActivity = readPlaceActivity(parsed.placeActivity, normalizeCategoryName)
       await importNoteAudio(parsed.recordings,normalizedPlaces)
+      if (!alive.current) return
       if(parsed.drawings!==undefined)storage.setItem('world-atlas-map-drawings',JSON.stringify(parsed.drawings))
       if(parsed.notePins!==undefined)storage.setItem('world-atlas-note-pins',JSON.stringify(parsed.notePins))
       if(parsed.drawings!==undefined||parsed.notePins!==undefined)setDrawingVersion(version=>version+1)
-      save({ places: normalizedPlaces, placeActivity: readPlaceActivity(parsed.placeActivity,normalizeCategoryName) }); setNotice(`Импортировано мест: ${places.length}`)
-    } catch { setNotice('Не удалось прочитать JSON атласа') }
+      const next = { ...dataRef.current, places: normalizedPlaces, placeActivity: nextActivity }
+      storage.setItem('world-atlas-v1', JSON.stringify(next))
+      dataRef.current = next
+      setData(next)
+      setNotice(t(`Импортировано мест: ${places.length}`,`Places imported: ${places.length}`))
+    } catch { setNotice(t('Не удалось загрузить копию данных стран','Could not import the country data backup')) }
   }
   const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
   const extraSettingKeys = ['world-atlas-map-layers','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-dock-maximized']
