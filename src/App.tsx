@@ -414,12 +414,9 @@ export default function App() {
   const [showMapCredits, setShowMapCredits] = useState(false)
   const [notice, setNotice] = useState('')
   const [layers, setLayers] = useState(() => {
-    try { return { borders: true, labels: true, currents: true, markers: true, grid: false, conflicts: true, ...JSON.parse(storage.getItem('world-atlas-map-layers') || '{}') } }
-    catch { return { borders: true, labels: true, currents: true, markers: true, grid: false, conflicts: true } }
+    try { return { borders: true, labels: true, currents: true, markers: true, grid: false, ...JSON.parse(storage.getItem('world-atlas-map-layers') || '{}') } }
+    catch { return { borders: true, labels: true, currents: true, markers: true, grid: false } }
   })
-  const [conflicts, setConflicts] = useState<{ updatedAt: string; features: any[]; error?: string }>({ updatedAt: '', features: [] })
-  const [conflictsBusy, setConflictsBusy] = useState(false)
-  const [selectedConflict, setSelectedConflict] = useState<any>(null)
   const mapNode = useRef<HTMLDivElement>(null)
   useMapViewport(map, mapNode, dockRef, countrySheetRef, Boolean(countrySelection))
   const importNode = useRef<HTMLInputElement>(null)
@@ -481,16 +478,6 @@ export default function App() {
     document.addEventListener('pointerdown', closeOnOutsideClick, true)
     return () => document.removeEventListener('pointerdown', closeOnOutsideClick, true)
   }, [categoryInlineEditing])
-  const refreshConflicts = useCallback(async () => {
-    setConflictsBusy(true)
-    try {
-      const response = await fetch('/api/conflicts', { cache: 'no-store' })
-      const json = await response.json()
-      if (!response.ok) throw new Error(json.detail || json.error || `HTTP ${response.status}`)
-      setConflicts(json)
-    } catch (error) { setConflicts(old => ({ ...old, error: String(error) })) }
-    finally { setConflictsBusy(false) }
-  }, [])
   const visitedCount = data.places.length
   const overviewPlaces = useMemo(() => data.places.filter(place => !placeNameLabel(place) && Boolean(place.country.trim())), [data.places])
   const overviewCount = overviewPlaces.length
@@ -617,7 +604,7 @@ export default function App() {
     if (countrySizeRef.current && ['draw','measure','select'].includes(action)) { countrySizeRef.current=false;setCountrySizeActive(false) }
     if (action === 'country-size') {
       const next=!countrySizeRef.current;countrySizeRef.current=next;setCountrySizeActive(next)
-      if(next){setCountrySizeRequested(true);setDrawingActive(false);measureActiveRef.current=false;setMeasureActive(false);setMeasurePoints([]);mapSelectionModeRef.current=false;setMapSelectionMode(false);setMapSelectionBox(null);setCountrySelection(null);setSelectedConflict(null)}
+      if(next){setCountrySizeRequested(true);setDrawingActive(false);measureActiveRef.current=false;setMeasureActive(false);setMeasurePoints([]);mapSelectionModeRef.current=false;setMapSelectionMode(false);setMapSelectionBox(null);setCountrySelection(null)}
       return
     }
     if (action === 'draw') { setDrawingActive(active=>!active); measureActiveRef.current=false; setMeasureActive(false); setMeasurePoints([]); mapSelectionModeRef.current=false; setMapSelectionMode(false); setMapSelectionBox(null) }
@@ -634,7 +621,7 @@ export default function App() {
       measureActiveRef.current = next
       setMeasureActive(next)
       if (next) { mapSelectionModeRef.current = false; setMapSelectionMode(false); setMapSelectionBox(null) }
-      if (next) { setMeasurePoints([]); setSelectedConflict(null) }
+      if (next) { setMeasurePoints([]) }
     }
     else if (action === 'select') {
       setDrawingActive(false)
@@ -683,11 +670,6 @@ export default function App() {
   const layersRef = useRef(layers)
   layersRef.current = layers
   useEffect(() => { storage.setItem('world-atlas-map-layers', JSON.stringify(layers)) }, [layers])
-  useEffect(() => {
-    void refreshConflicts()
-    const timer = window.setInterval(() => void refreshConflicts(), 15 * 60_000)
-    return () => window.clearInterval(timer)
-  }, [refreshConflicts])
   useEffect(() => {
     if (!apiReady||!syncReady.current) return
     const timer = window.setTimeout(() => { void saveWorkspacePlaces(workspace.current.id,data.places).catch(()=>{}) }, 300)
@@ -814,12 +796,6 @@ export default function App() {
             paint: { 'text-color': '#56798d', 'text-halo-color': '#dcebf0', 'text-halo-width': 1.1, 'text-opacity': 0.92 },
           })
         }
-        if (data.theme === DEFAULT_MAP_THEME) {
-          instance.addSource('atlas-conflicts', { type: 'geojson', data: { type: 'FeatureCollection', features: conflicts.features }, cluster: true, clusterMaxZoom: 3, clusterRadius: 42 })
-          instance.addLayer({ id: 'atlas-conflict-clusters', type: 'circle', source: 'atlas-conflicts', filter: ['has', 'point_count'], paint: { 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22], 'circle-color': '#e85e66', 'circle-opacity': 0.82, 'circle-stroke-color': '#fff0e9', 'circle-stroke-width': 1.3 } })
-          instance.addLayer({ id: 'atlas-conflict-cluster-count', type: 'symbol', source: 'atlas-conflicts', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 10, 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#fff', 'text-halo-color': '#6b2228', 'text-halo-width': 0.8 } })
-          instance.addLayer({ id: 'atlas-conflict-points', type: 'circle', source: 'atlas-conflicts', filter: ['!', ['has', 'point_count']], paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'count'], 1, 4, 20, 8], 'circle-color': '#f07171', 'circle-opacity': 0.88, 'circle-stroke-color': '#fff0e9', 'circle-stroke-width': 1.2 } })
-        }
         instance.addSource('atlas-terrain', { type: 'raster-dem', tiles: ['https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 15 })
         instance.addLayer({ id: 'atlas-hillshade', type: 'hillshade', source: 'atlas-terrain', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#263a32', 'hillshade-highlight-color': '#e6d5a8' }, layout: { visibility: data.theme === 'Физическая' ? 'visible' : 'none' } })
         instance.addSource('atlas-currents', { type: 'geojson', data: { type: 'FeatureCollection', features: [
@@ -872,21 +848,12 @@ export default function App() {
       if (measureActiveRef.current) {
         const point: MeasurePoint = [normalizeLongitude(e.lngLat.lng), e.lngLat.lat]
         setMeasurePoints(points => [...points, point])
-        setSelectedConflict(null)
         return
       }
       cancelClick()
       if (e.originalEvent.detail > 1) return
       clickTimer = window.setTimeout(() => {
       if (activeMapRef.current !== instance || mapDragActive.current || !instance.getStyle()) return
-      const cluster = instance.getLayer('atlas-conflict-clusters') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-clusters'] })[0] : undefined
-      if (cluster?.properties?.cluster_id !== undefined) {
-        const source = instance.getSource('atlas-conflicts') as maplibregl.GeoJSONSource
-        void source.getClusterExpansionZoom(Number(cluster.properties.cluster_id)).then(zoom => instance.easeTo({ center: (cluster.geometry as any).coordinates, zoom, duration: 500 })).catch(() => {})
-        return
-      }
-      const conflict = instance.getLayer('atlas-conflict-points') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-conflict-points'] })[0] : undefined
-      if (conflict?.properties) { setSelectedConflict(conflict.properties); return }
       const found = instance.getLayer('atlas-pin-dots') ? instance.queryRenderedFeatures(e.point, { layers: ['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] })[0] : undefined
       if (found?.properties?.id) {
         const place = dataRef.current.places.find(item => item.id === String(found.properties.id))
@@ -1048,11 +1015,6 @@ export default function App() {
     for (const id of ['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.markers ? 'visible' : 'none')
     if (map.getLayer('atlas-graticule-lines')) map.setLayoutProperty('atlas-graticule-lines', 'visibility', layers.grid ? 'visible' : 'none')
   }, [map, mapReady, layers.markers, layers.grid])
-  useEffect(() => {
-    if (!map || !mapReady || data.theme !== DEFAULT_MAP_THEME || !map.getSource('atlas-conflicts')) return
-    ;(map.getSource('atlas-conflicts') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: conflicts.features })
-    for (const id of ['atlas-conflict-points', 'atlas-conflict-clusters', 'atlas-conflict-cluster-count']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.conflicts && conflicts.features.length ? 'visible' : 'none')
-  }, [map, mapReady, conflicts.features, data.theme, layers.conflicts])
   useEffect(() => { if (map && mapReady && map.getLayer('atlas-hillshade')) map.setLayoutProperty('atlas-hillshade', 'visibility', data.theme === 'Физическая' ? 'visible' : 'none') }, [map, mapReady, data.theme])
   useEffect(() => { if (map && mapReady) for (const id of ['atlas-current-lines','atlas-current-labels']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.currents && data.theme === 'Физическая' ? 'visible' : 'none') }, [map, mapReady, layers.currents, data.theme])
   useEffect(() => {
@@ -1127,7 +1089,7 @@ export default function App() {
     openCountry(code,lon,lat,true)
   }
   function revealSelection(target:CountrySelection, fit:boolean, zoomToPlace=false) {
-    setSelectedConflict(null); setResults([]); setQuery('')
+    setResults([]); setQuery('')
     const selection = {...target,lon:normalizeLongitude(target.lon)}
     countrySelectionRef.current = selection
     setCountrySelection(selection)
@@ -1428,7 +1390,7 @@ export default function App() {
           <label><span>{t('Оформление','Appearance')}</span><select value={data.dark?'dark':'light'} onChange={event=>save({dark:event.target.value==='dark'})}><option value="dark">{t('Тёмное','Dark')}</option><option value="light">{t('Светлое','Light')}</option></select></label>
           <label className="app-settings-wrap"><span>{t('Повтор карты за 180°','Repeat map past 180°')}</span><input type="checkbox" checked={data.worldWrap !== false} onChange={event=>save({worldWrap:event.target.checked})}/></label>
           <label className="app-settings-wrap"><span>{t('Инерция карты','Map inertia')}</span><input type="checkbox" checked={data.mapInertia} onChange={event=>save({mapInertia:event.target.checked})}/></label>
-          <details className="app-settings-layers"><summary>{t('Карта и слои','Map & layers')}</summary><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{MAP_THEMES.map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат'],['conflicts','Сигналы конфликтов']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid','Сигналы конфликтов':'Conflict signals'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}</details>
+          <details className="app-settings-layers"><summary>{t('Карта и слои','Map & layers')}</summary><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{MAP_THEMES.map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['currents','Океанические течения'],['markers','Мои места'],['grid','Сетка координат']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Океанические течения':'Ocean currents','Мои места':'My places','Сетка координат':'Coordinate grid'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}</details>
           <details className="app-settings-transfer"><summary>{t('Копия настроек','Settings backup')}</summary><div><button type="button" onClick={exportSettings}>{t('Скачать','Download')}</button><button type="button" onClick={()=>settingsImportNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
           <details className="app-settings-transfer"><summary>{t('Копия данных стран','Country data backup')}</summary><div><button type="button" onClick={()=>void exportAtlas()}>{t('Скачать','Download')}</button><button type="button" onClick={()=>importNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
           <input ref={settingsImportNode} type="file" accept="application/json,.json" hidden onChange={e=>{void importSettings(e.target.files?.[0]);e.currentTarget.value=''}}/>
@@ -1448,7 +1410,6 @@ export default function App() {
     {(measureActive || measurePoints.length > 0) && <section className="measure-panel" style={{ bottom:data.dockOpen ? data.dockHeight + 48 : 62 }}><div className="measure-panel-title"><span><Ruler size={14}/><b>{t('Измерение расстояния','Distance measurement')}</b></span><button type="button" aria-label={t('Закрыть измерение','Close measurement')} onClick={()=>{measureActiveRef.current=false;setMeasureActive(false);setMeasurePoints([])}}><X size={14}/></button></div><strong>{measurePoints.length > 1 ? formatMeasuredDistance(measuredDistanceKm) : t('Поставьте первую точку на карте','Click the map to place a point')}</strong><small>{measurePoints.length < 2 ? t('Затем добавьте следующую точку','Add another point to measure') : `${measurePoints.length} ${t('точек · расстояние по поверхности Земли','points · distance along Earth’s surface')}`}</small><div className="measure-panel-actions"><button type="button" onClick={()=>setMeasurePoints([])} disabled={!measurePoints.length}>{t('Очистить','Clear')}</button>{measureActive ? <button type="button" onClick={()=>{measureActiveRef.current=false;setMeasureActive(false)}}>{t('Готово','Done')}</button> : <button type="button" onClick={()=>{measureActiveRef.current=true;setMeasureActive(true)}}>{t('Продолжить','Continue')}</button>}</div></section>}
     {(mapSelectionMode || mapSelectionIds.length > 0) && <section className="map-selection-hud" style={{ bottom:data.dockOpen ? data.dockHeight + 48 : 62 }}><div><LassoSelect size={14}/><b>{mapSelectionIds.length ? `${mapSelectionIds.length} ${t('мест выбрано','places selected')}` : t('Выделение мест','Place selection')}</b></div><small>{mapSelectionMode ? t('Обведите метки на карте или шары в обзоре · Delete удаляет выбранные','Drag around map markers or Overview nodes · Delete removes selected') : t('Выбранные места на карте и в обзоре','Selected places on the map and in Overview')}</small><div className="map-selection-actions">{mapSelectionIds.length > 0 && <><button type="button" onClick={()=>setMapSelectionIds([])}>{t('Снять выделение','Clear selection')}</button><button type="button" className="map-selection-delete" onClick={deleteMapSelection}>{t('Удалить','Delete')} · {mapSelectionIds.length}</button></>}{mapSelectionMode && <button type="button" onClick={()=>{mapSelectionModeRef.current=false;setMapSelectionMode(false);setMapSelectionBox(null)}}>{t('Готово','Done')}</button>}</div></section>}
 
-    {selectedConflict && <aside className="place-card conflict-card" style={{ top:'auto', bottom:data.dockOpen ? data.dockHeight + 12 : 58, maxHeight:`calc(100% - ${data.dockOpen ? data.dockHeight + 24 : 70}px)` }}><button className="close-card" onClick={() => setSelectedConflict(null)}><X size={16}/></button><span className="eyebrow">{t('СОБЫТИЕ В НОВОСТНОМ ПОТОКЕ · ПРОВЕРЬТЕ ИСТОЧНИК','NEWS-CODED EVENT · VERIFY SOURCE')}</span><h2>{String(selectedConflict.name || t('Место события','Event location'))}</h2><p>{String(selectedConflict.actors || '')} · CAMEO {String(selectedConflict.eventCode || '')}<br/>{selectedConflict.occurredAt ? new Date(String(selectedConflict.occurredAt)).toLocaleString(data.language === 'ru' ? 'ru-RU' : 'en-US') : ''}</p></aside>}
     {countrySelection && <CountrySheet key={countrySelection.placeName?countrySelection.placeId:countrySelection.code} code={countrySelection.code} name={countrySelection.placeName||localizedCountryFromCode(countrySelection.code,data.language)} language={data.language} saved={selectedCountryPlace} defaultCategory={data.category} categories={availableCategories} categoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} sheetRef={countrySheetRef} onClose={()=>setCountrySelection(null)} onCommit={commitCountryMark} onFavorite={()=>{if(selectedCountryPlace)toggleFavorite(selectedCountryPlace.id)}} onRemove={()=>{if(selectedCountryPlace)save({places:data.places.filter(place=>place.id!==selectedCountryPlace.id)})}} renderRating={(score,onChange)=><RatingControl value={score} onChange={onChange} language={data.language}/>}/>}
 
     <div className="dock" id="atlas-dock" ref={dockRef} style={{ height: dockMaximized ? 'auto' : data.dockOpen ? data.dockHeight : 57 }}>
