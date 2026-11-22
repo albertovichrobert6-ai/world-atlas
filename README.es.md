@@ -82,9 +82,9 @@ Si Windows permite ejecutar `Start World Atlas.bat`, ábrelo después de instala
 
 ```bat
 npm.cmd ci
-npm.cmd run dev
+npm.cmd start
 ```
 
-Abre [el atlas en el navegador](http://127.0.0.1:5173/) y deja abierta la terminal. Para iniciarlo de nuevo basta con `npm.cmd run dev`. La carpeta extraída incluye también [Start Here.html](Start%20Here.html).
+Abre [el atlas en el navegador](http://127.0.0.1:39173/) y deja abierta la terminal. Para iniciarlo de nuevo basta con `npm.cmd start`. La carpeta extraída incluye también [Start Here.html](Start%20Here.html).
 
-La API utiliza el puerto 4174. Los lugares, las notas y los ajustes se guardan en el perfil del navegador. Un perfil nuevo empieza con un atlas vacío. Para trasladar los datos, exporta e importa una copia de seguridad. La sincronización de PostgreSQL para un solo usuario requiere `ATLAS_SINGLE_USER_SYNC=1` y `DATABASE_URL`. El mapa detallado y la actualización de fuentes requieren conexión a Internet. En Windows x64 puedes instalar el dictado local con `npm.cmd run setup:speech`. Para compilar el proyecto, ejecuta `npm.cmd run build`.
+La versión descargada se abre en una dirección distinta del servidor de desarrollo del puerto 5173. Su API usa el puerto 39174. Los lugares, las notas y los ajustes se guardan en el perfil del navegador. Un perfil nuevo empieza con un atlas vacío. Para trasladar los datos, exporta e importa una copia de seguridad. La sincronización de PostgreSQL para un solo usuario requiere `ATLAS_SINGLE_USER_SYNC=1` y `DATABASE_URL`. Para ese modo, ejecuta `npm.cmd run dev`. El mapa detallado y la actualización de fuentes requieren conexión a Internet. En Windows x64 puedes instalar el dictado local con `npm.cmd run setup:speech`. Para compilar el proyecto, ejecuta `npm.cmd run build`.

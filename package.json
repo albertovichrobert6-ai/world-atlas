@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "start": "node scripts/start-source.mjs",
     "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 127.0.0.1 --strictPort\"",
     "build": "tsc --noEmit && vite build",
     "setup:speech": "node scripts/setup-speech.mjs",
