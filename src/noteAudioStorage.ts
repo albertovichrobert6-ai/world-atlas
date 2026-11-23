@@ -20,11 +20,12 @@ async function read(id:string){
     request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)
   })
 }
-async function write(value:StoredAudio){
+async function writeRecordings(values:StoredAudio[]){
   const db=await openDatabase()
   return new Promise<void>((resolve,reject)=>{
-    const tx=db.transaction('recordings','readwrite');tx.objectStore('recordings').put(value)
+    const tx=db.transaction('recordings','readwrite'), store=tx.objectStore('recordings')
     tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)
+    for(const value of values)store.put(value)
   })
 }
 const uploads=new Map<string,Promise<void>>()
@@ -34,13 +35,13 @@ async function sync(value:StoredAudio){
   const upload=(async()=>{
     const response=await fetch(recordingUrl(value.id),{method:'PUT',headers:{'Content-Type':value.blob.type},body:value.blob,signal:AbortSignal.timeout(20_000)})
     if(!response.ok)throw new Error('Audio sync unavailable')
-    await write({...value,synced:true})
+    await writeRecordings([{...value,synced:true}])
   })().finally(()=>uploads.delete(value.id))
   uploads.set(value.id,upload);return upload
 }
 export async function saveNoteAudio(id:string,blob:Blob){
   if(!isRecordingId(id)||!blob.size||blob.size>MAX_NOTE_AUDIO_BYTES||!isNoteAudioMime(blob.type))throw new Error('Invalid audio recording')
-  const value={id,blob,synced:false};await write(value);void sync(value).catch(()=>{})
+  const value={id,blob,synced:false};await writeRecordings([value]);void sync(value).catch(()=>{})
 }
 export async function loadNoteAudio(id:string):Promise<Blob>{
   if(!isRecordingId(id))throw new Error('Invalid recording ID')
@@ -50,7 +51,7 @@ export async function loadNoteAudio(id:string):Promise<Blob>{
   if(!response.ok)throw new Error('Audio unavailable')
   const blob=await response.blob()
   if(!blob.size||blob.size>MAX_NOTE_AUDIO_BYTES||!isNoteAudioMime(blob.type))throw new Error('Invalid audio')
-  await write({id,blob,synced:true}).catch(()=>{});return blob
+  await writeRecordings([{id,blob,synced:true}]).catch(()=>{});return blob
 }
 export function noteRecordingIds(places:Array<{noteHtml?:string}>){
   const ids=new Set<string>()
@@ -64,17 +65,47 @@ export async function exportNoteAudio(places:Array<{noteHtml?:string}>){
     return {id,data}
   }))
 }
-export async function importNoteAudio(value:unknown,places:Array<{noteHtml?:string}>,{preserveExisting=false}={}){
-  if(value===undefined)return
+export async function importNoteAudio<T extends {noteHtml?:string}>(value:unknown,places:T[],{preserveExisting=false}={}){
+  if(value===undefined&&preserveExisting)return places
+  const referenced=new Set(noteRecordingIds(places))
+  if(value===undefined&&!referenced.size)return places
   if(!Array.isArray(value)||value.length>10_000)throw new Error('Invalid audio backup')
-  const referenced=new Set(noteRecordingIds(places)),validated:Array<{id:string;blob:Blob}>=[]
+  const imported=new Map<string,StoredAudio>()
   for(const item of value){
     if(!item||!isRecordingId(item.id)||typeof item.data!=='string'||item.data.length>MAX_NOTE_AUDIO_BYTES*1.4)throw new Error('Invalid audio backup')
     const match=/^data:(audio\/(?:webm|ogg|mp4|wav|mpeg)(?:;codecs=[\w.,-]+)?);base64,([a-z\d+/=\s]+)$/i.exec(item.data)
     if(!match)throw new Error('Invalid audio data')
     const bytes=Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0)),blob=new Blob([bytes],{type:match[1]})
-    if(!blob.size||blob.size>MAX_NOTE_AUDIO_BYTES||!referenced.has(item.id))throw new Error('Invalid audio reference')
-    validated.push({id:item.id,blob})
+    if(!blob.size||blob.size>MAX_NOTE_AUDIO_BYTES||!referenced.has(item.id)||imported.has(item.id))throw new Error('Invalid audio reference')
+    imported.set(item.id,{id:preserveExisting?item.id:crypto.randomUUID(),blob,synced:false})
   }
-  for(const item of validated)if(!preserveExisting||!await read(item.id))await saveNoteAudio(item.id,item.blob)
+  if(preserveExisting){
+    // Full-profile restore writes the original note references with its workspace data.
+    const recordings:StoredAudio[]=[]
+    for(const recording of imported.values())if(!await read(recording.id))recordings.push(recording)
+    if(recordings.length)await writeRecordings(recordings)
+    for(const recording of recordings)void sync(recording).catch(()=>{})
+    return places
+  }
+  if(imported.size!==referenced.size)throw new Error('Missing audio recording')
+  if(!imported.size)return places
+  // Copies get independent IDs, even when another workspace already uses the
+  // IDs in the archive.
+  const next=places.map(place=>{
+    if(!place.noteHtml)return place
+    const template=document.createElement('template');template.innerHTML=place.noteHtml
+    let changed=false
+    for(const audio of template.content.querySelectorAll('audio[data-recording-id]')){
+      const entry=imported.get(audio.getAttribute('data-recording-id') ?? '')
+      if(!entry)continue
+      audio.setAttribute('data-recording-id',entry.id)
+      audio.setAttribute('src',recordingUrl(entry.id))
+      changed=true
+    }
+    return changed?{...place,noteHtml:template.innerHTML}:place
+  })
+  const recordings=[...imported.values()]
+  await writeRecordings(recordings)
+  for(const recording of recordings)void sync(recording).catch(()=>{})
+  return next
 }

@@ -10,6 +10,21 @@ export const WORKSPACE_STORAGE_KEYS=[WORKSPACE_DATA_KEY,'world-atlas-comparison-
 export function readWorkspaceJson<T>(storage:Pick<Storage,'getItem'>,key:string,fallback:T):T {
   try{return JSON.parse(storage.getItem(key)||'null')??fallback}catch{return fallback}
 }
+export function writeWorkspaceBackup(storage:WorkspaceStorage, entries:Array<[string,string|null]>) {
+  const previous=entries.map(([key])=>[key,storage.getItem(key)] as const)
+  let written=0
+  try {
+    for(const [key,value] of entries){
+      if(value===null)storage.removeItem(key)
+      else storage.setItem(key,value)
+      written++
+    }
+  } catch(error) {
+    for(const [key] of previous.slice(0,written))storage.removeItem(key)
+    for(const [key,value] of previous.slice(0,written))if(value!==null)storage.setItem(key,value)
+    throw error
+  }
+}
 export type WorkspaceCamera={center:[number,number];zoom:number;bearing:number;pitch:number}
 export function readWorkspaceCamera(storage:Pick<Storage,'getItem'>):WorkspaceCamera|null {
   const value=readWorkspaceJson<WorkspaceCamera|null>(storage,'world-atlas-map-camera',null)

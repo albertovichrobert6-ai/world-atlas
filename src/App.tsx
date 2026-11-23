@@ -25,6 +25,7 @@ import { MarkIcon } from './MarkIcon'
 import { syncMapPins } from './mapPins'
 import { loadBasemap, localCountryLayers } from './mapBasemap'
 import { DEFAULT_MAP_THEME, MAP_THEMES, normalizeMapTheme, type MapTheme } from './mapThemes'
+import { categories, defaultCategory, normalizeCategoryName, readCategorySettings } from './categorySettings'
 import { FavoritesTimeline } from './FavoritesTimeline'
 import { FavoriteIcon } from './FavoriteIcon'
 import { CompareIcon } from './CompareIcon'
@@ -33,7 +34,8 @@ import { WorkspaceIcon } from './WorkspaceIcon'
 import WorkspacesPanel from './WorkspacesPanel'
 import { useWorkspace } from './WorkspaceContext'
 import type { WorkspaceStorage } from './workspaceModel'
-import { readWorkspaceCamera, readWorkspaceJson } from './workspaceModel'
+import { readWorkspaceCamera, readWorkspaceJson, writeWorkspaceBackup, WORKSPACE_DATA_KEY } from './workspaceModel'
+import { readBackupPlaces } from './countryBackup'
 import { saveWorkspacePlaces, workspacePlacesUrl } from './workspaceSync'
 import { mergePlaceAdditionDates, type PlaceAddition } from './placeAddedAt'
 import { completePlaceActivity, readPlaceActivity, recordPlaceActivity, type PlaceActivity } from './placeActivity'
@@ -68,23 +70,7 @@ const keys = ['Обзор', 'Графики', 'Сравнение', 'Леген�
 const dockActions = ['locate', 'select', 'draw', 'measure', 'country-size', 'expand', 'collapse', 'fullscreen', 'layers', 'import', 'export', 'pin', 'favorites', 'compare']
 const previousDockOrder = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
 const previousDockActions = ['locate', 'select', 'measure', 'country-size', 'draw', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
-const defaults: AtlasData = { places: [], placeActivity: [], category: 'Рассматриваю', theme: DEFAULT_MAP_THEME, projection: 'globe', mapInertia: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
-const categories = ['Хочу переехать', 'Рассматриваю', 'Отпало', 'Был', 'Свои']
-function normalizeCategoryName(value: unknown): string {
-  if (typeof value !== 'string' || !value.trim()) return defaults.category
-  const name = value.trim()
-  const aliases: Record<string, string> = {
-    'move here': 'Хочу переехать',
-    'want to move': 'Хочу переехать',
-    'considering': 'Рассматриваю',
-    'not interested': 'Отпало',
-    'visited': 'Был',
-    'custom': 'Свои',
-    'custom places': 'Свои',
-    'свои места': 'Свои',
-  }
-  return aliases[normalizeSearchText(name)] || name
-}
+const defaults: AtlasData = { places: [], placeActivity: [], category: defaultCategory, theme: DEFAULT_MAP_THEME, projection: 'globe', mapInertia: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
 const defaultTableColumns: TableColumn[] = [
   { key: 'country', title: 'Страна', visible: true },
   { key: 'category', title: 'Категория', visible: true },
@@ -151,38 +137,19 @@ function colorForCategory(category: string, customColors: Record<string,string> 
 function load(storage:WorkspaceStorage): AtlasData {
   try {
     const saved = JSON.parse(storage.getItem('world-atlas-v1') || '{}')
-    const rawCategories = Array.isArray(saved.categories) ? saved.categories.filter((value: unknown): value is string => typeof value === 'string' && Boolean(value.trim())) : []
-    const normalizeCategory = normalizeCategoryName
     const savedOrder = Array.isArray(saved.dockOrder) ? saved.dockOrder.filter((key: unknown): key is string => typeof key === 'string' && keys.includes(key)) : []
     const dockOrder = savedOrder.join('|') === previousDockOrder.join('|') ? keys : notesDockOrder(savedOrder,keys)
     const savedActionOrder = Array.isArray(saved.dockActionOrder) ? saved.dockActionOrder.filter((key: unknown): key is string => typeof key === 'string' && dockActions.includes(key)) : []
     const legacyActionOrder = ['import', 'export', 'expand', 'collapse', 'measure', 'select', 'layers', 'locate', 'fullscreen']
     const useDefaultActionOrder = [legacyActionOrder,previousDockActions].some(order=>savedActionOrder.join('|')===order.join('|'))
     const dockActionOrder = useDefaultActionOrder ? dockActions : [...new Set([...savedActionOrder,...dockActions])]
-    const places: Place[] = Array.isArray(saved.places) ? saved.places.filter((place: unknown) => Boolean(place && typeof place === 'object')).map((place: any) => inlineLegacyNoteTitle({ ...place, category: normalizeCategory(place.category) })) : []
+    const places: Place[] = Array.isArray(saved.places) ? saved.places.filter((place: unknown) => Boolean(place && typeof place === 'object')).map((place: any) => inlineLegacyNoteTitle({ ...place, category: normalizeCategoryName(place.category) })) : []
     if (Array.isArray(saved.places) && saved.places.some((place:any) => typeof place?.noteTitle === 'string' && Boolean(place.noteTitle.trim()))) {
       try { storage.setItem('world-atlas-v1', JSON.stringify({ ...saved, places })) } catch { /* In-memory migration still keeps the text available. */ }
     }
-    const deletedCategories = Array.isArray(saved.deletedCategories) ? [...new Set(saved.deletedCategories.filter((value: unknown): value is string => typeof value === 'string' && Boolean(value.trim())).map(normalizeCategory))] : []
-    const isDeletedCategory = (category: string) => deletedCategories.includes(category)
-    const lockedCategories = [...new Set([...categories.filter(category => !isDeletedCategory(category)), ...(Array.isArray(saved.lockedCategories) ? saved.lockedCategories.filter((value: unknown): value is string => typeof value === 'string' && Boolean(value.trim())).map(normalizeCategory) : [])])].filter((category: string) => !isDeletedCategory(category))
-    const savedCategories = rawCategories.map(normalizeCategory).filter((category: string) => !isDeletedCategory(category))
-    const observedCategories = places.map(place => place.category)
-    const categoryColors = { ...(saved.categoryColors || {}) }
-    // Display labels from older English saves are aliases, not user categories.
-    // Never let their custom colors override the canonical built-in colors.
-    for (const savedName of Object.keys(categoryColors)) {
-      const canonicalName = normalizeCategory(savedName)
-      if (canonicalName !== savedName) {
-        if (!categories.includes(canonicalName) && !categoryColors[canonicalName]) categoryColors[canonicalName] = categoryColors[savedName]
-        delete categoryColors[savedName]
-      }
-    }
-    const activeCategories = [...new Set([...lockedCategories, ...savedCategories, ...observedCategories])]
-    const savedCategory = normalizeCategory(saved.category ?? defaults.category)
     const savedDockHeight=saved.dockHeight===226?defaults.dockHeight:Number(saved.dockHeight??defaults.dockHeight)
     const dockHeight=Math.max(57,Math.min(window.innerHeight,savedDockHeight))
-    return { ...defaults, ...saved, theme: normalizeMapTheme(saved.theme), dockHeight, category: activeCategories.includes(savedCategory) ? savedCategory : activeCategories[0] || defaults.category, places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategory), categoryColors, dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, categories: activeCategories, lockedCategories, deletedCategories, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
+    return { ...defaults, ...saved, theme: normalizeMapTheme(saved.theme), dockHeight, ...readCategorySettings(saved, places), places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategoryName), dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -397,6 +364,7 @@ export default function App() {
   const countrySizeRef = useRef(false)
   const [drawingVersion, setDrawingVersion] = useState(0)
   const settingsImportNode = useRef<HTMLInputElement>(null)
+  const backupImport = useRef(false)
   const [measureActive, setMeasureActive] = useState(false)
   const [measurePoints, setMeasurePoints] = useState<MeasurePoint[]>([])
   const [mapSelectionMode, setMapSelectionMode] = useState(false)
@@ -1320,9 +1288,10 @@ export default function App() {
     try {
       const { places, placeActivity } = dataRef.current
       const backup = {
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         places,
+        tags: readCategorySettings(dataRef.current, places),
         placeActivity: completePlaceActivity(placeActivity, places),
         drawings: readWorkspaceJson(storage,'world-atlas-map-drawings',[]),
         notePins: readWorkspaceJson(storage,'world-atlas-note-pins',[]),
@@ -1334,48 +1303,51 @@ export default function App() {
     } catch { setNotice(t('Не удалось сохранить полную копию: проверьте доступность голосовых записей.','Could not save a complete backup: check that voice recordings are available.')) }
   }
   async function importAtlas(file?: File) {
-    if (!file) return
+    if (!file || backupImport.current) return
+    backupImport.current = true
     try {
       const parsed = JSON.parse(await file.text())
-      const places = Array.isArray(parsed) ? parsed : parsed?.places
-      if (!Array.isArray(places) || places.some(p => !p || (!p.name && !p.country) || !Number.isFinite(Number(p.lon)) || !Number.isFinite(Number(p.lat)))) throw new Error('invalid')
-      if (parsed.drawings!==undefined&&!parseMapDrawings(parsed.drawings)) throw new Error('invalid drawings')
-      if (parsed.notePins!==undefined&&(!Array.isArray(parsed.notePins)||parsed.notePins.some((id:unknown)=>typeof id!=='string'))) throw new Error('invalid pins')
-      if (!alive.current || !window.confirm(t('Заменить страны, избранное и записи в этом пространстве данными из файла?','Replace countries, favorites and notes in this workspace with the backup?'))) return
-      const normalizedPlaces = places.map((place: Place) => {
-        const normalized = inlineLegacyNoteTitle({
-          ...place,
-          category: normalizeCategoryName(place.category),
-          favorite: place.favorite === true,
-          note: typeof place.note === 'string' ? place.note : '',
-          noteHtml: typeof place.noteHtml === 'string' ? place.noteHtml : '',
-        })
-        return { ...normalized, noteHtml: normalized.noteHtml ?? '', noteTitle: '' }
-      })
-      const nextActivity = readPlaceActivity(parsed.placeActivity, normalizeCategoryName)
-      await importNoteAudio(parsed.recordings,normalizedPlaces)
+      const normalizedPlaces = readBackupPlaces(Array.isArray(parsed) ? parsed : parsed?.places)
+      const drawings = parsed.drawings === undefined ? [] : parseMapDrawings(parsed.drawings)
+      if (!drawings) throw new Error('invalid drawings')
+      const notePins = parsed.notePins === undefined ? [] : parsed.notePins
+      if (!Array.isArray(notePins) || notePins.some((id: unknown) => typeof id !== 'string')) throw new Error('invalid pins')
+      const tags = parsed.tags
+      if (tags !== undefined && (!tags || typeof tags !== 'object' || Array.isArray(tags))) throw new Error('invalid tags')
+      const placeActivity = readPlaceActivity(parsed.placeActivity, normalizeCategoryName)
+      if (!alive.current || !window.confirm(t(`Загрузить данные стран в «${workspace.current.name}»? Текущие страны, избранное и заметки в этом пространстве будут заменены.`, `Import country data into “${workspace.current.name}”? This replaces the countries, favorites and notes in that workspace.`))) return
+      const places = await importNoteAudio(parsed.recordings, normalizedPlaces)
       if (!alive.current) return
-      if(parsed.drawings!==undefined)storage.setItem('world-atlas-map-drawings',JSON.stringify(parsed.drawings))
-      if(parsed.notePins!==undefined)storage.setItem('world-atlas-note-pins',JSON.stringify(parsed.notePins))
-      if(parsed.drawings!==undefined||parsed.notePins!==undefined)setDrawingVersion(version=>version+1)
-      const next = { ...dataRef.current, places: normalizedPlaces, placeActivity: nextActivity }
-      storage.setItem('world-atlas-v1', JSON.stringify(next))
+      const ids = new Set(places.map(place => place.id))
+      const next = { ...dataRef.current, ...readCategorySettings(tags ?? dataRef.current, places), places, placeActivity }
+      writeWorkspaceBackup(storage, [
+        ['world-atlas-map-drawings', JSON.stringify(drawings)],
+        ['world-atlas-note-pins', JSON.stringify([...new Set(notePins)].filter(id => ids.has(id)))],
+        [WORKSPACE_DATA_KEY, JSON.stringify(next)],
+      ])
       dataRef.current = next
       setData(next)
+      setDrawingVersion(version=>version+1)
       setNotice(t(`Импортировано мест: ${places.length}`,`Places imported: ${places.length}`))
-    } catch { setNotice(t('Не удалось загрузить копию данных стран','Could not import the country data backup')) }
+    } catch (error) {
+      setNotice(error instanceof DOMException && error.name === 'QuotaExceededError'
+        ? t('Не хватает места в хранилище браузера. Копия не загружена.','Browser storage is full. The backup was not imported.')
+        : t('Не удалось загрузить копию данных стран','Could not import the country data backup'))
+    } finally { backupImport.current = false }
   }
   const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
   const extraSettingKeys = ['world-atlas-map-layers','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-dock-maximized']
   function exportSettings() {
-    const settings=Object.fromEntries(settingFields.filter(key=>data[key]!==undefined).map(key=>[key,data[key]]))
+    const snapshot=dataRef.current
+    const settings={ ...Object.fromEntries(settingFields.filter(key=>snapshot[key]!==undefined).map(key=>[key,snapshot[key]])), ...readCategorySettings(snapshot, snapshot.places) }
     const extras=Object.fromEntries(extraSettingKeys.map(key=>[key,storage.getItem(key)]).filter(([,value])=>value!==null))
     const url=URL.createObjectURL(new Blob([JSON.stringify({type:'world-atlas-settings',version:1,settings,extras},null,2)],{type:'application/json'}))
     const a=document.createElement('a');a.href=url;a.download='world-atlas-settings.json';a.click();URL.revokeObjectURL(url)
     setNotice(t('Копия настроек скачана','Settings backup downloaded'))
   }
   async function importSettings(file?:File) {
-    if(!file)return
+    if(!file || backupImport.current)return
+    backupImport.current = true
     try {
       const parsed=JSON.parse(await file.text())
       if(parsed?.type!=='world-atlas-settings'||parsed.version!==1||!parsed.settings||typeof parsed.settings!=='object'||Array.isArray(parsed.settings)||!parsed.extras||typeof parsed.extras!=='object'||Array.isArray(parsed.extras))throw Error('invalid')
@@ -1383,12 +1355,15 @@ export default function App() {
       for(const key of settingFields)if(key in parsed.settings){const value=parsed.settings[key],defaultValue=dataRef.current[key];if(value===null||typeof value!==typeof defaultValue&&defaultValue!==undefined)throw Error('invalid');if(['categories','lockedCategories','deletedCategories','tableColumns','dockOrder','dockActionOrder'].includes(key)&&!Array.isArray(value))throw Error('invalid');patch[key]=value}
       if(patch.language!==undefined&&!['ru','en'].includes(String(patch.language)))throw Error('invalid')
       for(const [key,value] of Object.entries(parsed.extras))if(extraSettingKeys.includes(key)&&typeof value!=='string')throw Error('invalid')
-      if(!window.confirm(t('Применить настройки из файла? Данные стран сохранятся.','Apply the settings from this file? Country data will be preserved.')))return
-      const next={...dataRef.current,...patch,theme:normalizeMapTheme(patch.theme ?? dataRef.current.theme)} as AtlasData
-      dataRef.current=next;storage.setItem('world-atlas-v1',JSON.stringify(next))
-      for(const [key,value] of Object.entries(parsed.extras))if(extraSettingKeys.includes(key))storage.setItem(key,value as string)
+      if(!alive.current || !window.confirm(t(`Применить настройки и метки из файла в «${workspace.current.name}»?`, `Apply settings and tags to “${workspace.current.name}”?`)))return
+      const candidate={...dataRef.current,...patch,theme:normalizeMapTheme(patch.theme ?? dataRef.current.theme)} as AtlasData
+      const next={...candidate,...readCategorySettings(Array.isArray(patch.categories) ? patch : candidate,candidate.places)}
+      const extras=extraSettingKeys.map((key): [string,string|null] => [key,parsed.extras[key] ?? null])
+      writeWorkspaceBackup(storage,[...extras,[WORKSPACE_DATA_KEY,JSON.stringify(next)]])
+      dataRef.current=next
       window.location.reload()
-    } catch {setNotice(t('Не удалось прочитать файл настроек','Could not read the settings file'))}
+    } catch {setNotice(t('Не удалось загрузить файл настроек','Could not import the settings file'))}
+    finally {backupImport.current = false}
   }
 
   const fullscreenLabel = dockMaximized ? t('Вернуть прежний размер панели','Restore previous panel size') : t('Развернуть панель на весь экран','Expand panel to full screen')

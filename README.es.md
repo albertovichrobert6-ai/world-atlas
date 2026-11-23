@@ -1,6 +1,6 @@
 # World Atlas
 
-[Русский](README.md) · [English](README.en.md) · [Français](README.fr.md) · **Español**
+[Русский](README.md) · [English](README.en.md) · [Français](README.fr.md) · **Español** · [Português](README.pt.md) · [Deutsch](README.de.md)
 
 **Un atlas personal para explorar países, comparar condiciones de vida y tomar apuntes.** La aplicación funciona en un navegador de escritorio y su interfaz está disponible en ruso e inglés.
 
@@ -19,6 +19,8 @@
 | **Notes** | Escribir notas con imágenes, tablas, dibujos y archivos de audio. La barra lateral se puede reducir a una columna de banderas. El dictado requiere instalar el modelo local. |
 | **Tags, Table y Favorites** | Organizar los lugares por colores, consultarlos en una tabla y acceder a los favoritos. |
 | **Workspaces** | Mantener conjuntos independientes de lugares, notas y comparaciones para cada tema de investigación. |
+
+La copia JSON de datos de países incluye lugares, favoritos, notas, audio y todas las categorías con sus colores y su orden. La copia de ajustes transfiere las preferencias y las categorías y conserva los países guardados. Cada importación se aplica al espacio de trabajo seleccionado.
 
 ## Capturas de pantalla
 
