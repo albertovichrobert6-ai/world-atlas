@@ -1,6 +1,6 @@
 # World Atlas
 
-[Русский](README.md) · **English** · [Français](README.fr.md) · [Español](README.es.md)
+[Русский](README.md) · **English** · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md)
 
 **A personal atlas for exploring countries, comparing living conditions, and keeping notes.** World Atlas runs in a desktop browser and has English and Russian interfaces.
 
@@ -23,6 +23,8 @@ World Atlas brings saved places, country statistics, and the notes behind your d
 | **Notes** | Keep formatted notes with images, tables, drawings, and audio attachments. Dictation runs locally after you install the speech model. |
 | **Tags, Table, and Favorites** | Organize places by color-coded category, browse them in a table, and open your favorites. |
 | **Workspaces** | Keep independent sets of saved places, notes, and country comparisons. |
+
+The country data JSON backup carries saved places, favorites, notes, audio, and every tag with its color and order. The settings backup carries preferences and tags while keeping saved countries. Both imports apply to the selected workspace.
 
 ## Screenshots
 
