@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import express from 'express'
 import type { Pool } from 'pg'
-import { createWorkspaceStorage, readWorkspaceRegistry, removeWorkspace, WORKSPACES_KEY, workspaceSummary } from '../src/workspaceModel.ts'
+import { createWorkspaceStorage, readWorkspaceRegistry, removeWorkspace, WORKSPACES_KEY, workspaceSummary, writeWorkspaceBackup } from '../src/workspaceModel.ts'
+import { readBackupPlaces } from '../src/countryBackup.ts'
+import { readCategorySettings } from '../src/categorySettings.ts'
 import { deleteWorkspacePlaces, saveWorkspacePlaces } from '../src/workspaceSync.ts'
 import { registerWorkspaces } from '../server/workspaces.ts'
 
@@ -16,6 +18,58 @@ class MemoryStorage implements Storage {
   removeItem(key:string){this.values.delete(key)}
   clear(){this.values.clear()}
 }
+
+test('a country backup preserves empty tags, colors, and category assignments in the destination only', () => {
+  const backend = new MemoryStorage()
+  const source = createWorkspaceStorage(backend, 'main')
+  const target = createWorkspaceStorage(backend, A)
+  const other = createWorkspaceStorage(backend, B)
+  const original = '{"places":[],"categories":["Original"]}'
+  source.setItem('world-atlas-v1', original)
+  other.setItem('world-atlas-v1', original)
+
+  const places = readBackupPlaces([{
+    id: 'ca', country: 'CA', lon: '-100', lat: '52', score: '8',
+    category: 'Shortlist', favorite: true, note: 'Text', noteHtml: '<p>Text</p>',
+  }])
+  const tags = readCategorySettings({
+    category: 'Shortlist',
+    categories: ['Empty tag', 'Shortlist', 'Visited'],
+    deletedCategories: ['Свои'],
+    categoryColors: { 'Empty tag': '#123456', Shortlist: '#abcdef' },
+  }, places)
+  writeWorkspaceBackup(target, [['world-atlas-v1', JSON.stringify({ ...tags, places })]])
+  const imported = JSON.parse(target.getItem('world-atlas-v1')!)
+  assert.deepEqual(imported.categories.slice(0, 3), ['Empty tag', 'Shortlist', 'Был'])
+  assert.equal(imported.categories.includes('Свои'), false)
+  assert.equal(imported.categoryColors['Empty tag'], '#123456')
+  assert.equal(imported.places[0].category, 'Shortlist')
+  assert.equal(imported.places[0].lon, -100)
+  assert.equal(imported.places[0].favorite, true)
+  assert.equal(imported.places[0].noteHtml, '<p>Text</p>')
+  assert.equal(source.getItem('world-atlas-v1'), original)
+  assert.equal(other.getItem('world-atlas-v1'), original)
+})
+
+test('a quota error during import restores the original workspace entries', () => {
+  const backend = new MemoryStorage()
+  const target = createWorkspaceStorage(backend, A)
+  target.setItem('world-atlas-v1', 'old data')
+  target.setItem('world-atlas-note-pins', 'old pins')
+  const setItem = target.setItem
+  target.setItem = (key,value) => {
+    if (value === 'oversized data') throw new DOMException('Full', 'QuotaExceededError')
+    setItem(key,value)
+  }
+  assert.throws(() => writeWorkspaceBackup(target, [
+    ['world-atlas-note-pins', 'new pins'],
+    ['world-atlas-map-drawings', 'new drawings'],
+    ['world-atlas-v1', 'oversized data'],
+  ]), { name: 'QuotaExceededError' })
+  assert.equal(target.getItem('world-atlas-note-pins'), 'old pins')
+  assert.equal(target.getItem('world-atlas-map-drawings'), null)
+  assert.equal(target.getItem('world-atlas-v1'), 'old data')
+})
 
 test('existing atlas migrates in place and new workspaces start with isolated storage',()=>{
   const backend=new MemoryStorage(),original=JSON.stringify({places:[{id:'country',note:'Original note',favorite:true}],language:'en'})
