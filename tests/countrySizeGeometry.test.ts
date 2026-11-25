@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { moveCountry } from '../src/countrySizeGeometry.ts'
-const world=JSON.parse(readFileSync(new URL('../src/data/country-boundaries.json',import.meta.url),'utf8'))
+const world=JSON.parse(readFileSync(new URL('../country-data/country-boundaries.json',import.meta.url),'utf8'))
 const mercator=(lat:number)=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))
 function extent(feature:any){const coordinates=feature.geometry.type==='Polygon'?[feature.geometry.coordinates]:feature.geometry.coordinates;const points=coordinates.flat(2);const xs=points.map((p:number[])=>p[0]);const ys=points.map((p:number[])=>mercator(p[1]));return [Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]}
 for (const [code,origin,target] of [['IN',[80,22],[15,0]],['GL',[-42,72],[20,5]]] as const) {

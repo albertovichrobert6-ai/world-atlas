@@ -74,5 +74,5 @@ for (const feature of features.sort((a, b) => a.properties.min_label - b.propert
 features = [...uniqueFeatures.values()]
 
 features.push({ type: 'Feature', properties: { name: 'Northwest Passage', name_en: 'Northwest Passage', name_ru: '\u0421\u0435\u0432\u0435\u0440\u043e-\u0417\u0430\u043f\u0430\u0434\u043d\u044b\u0439 \u043f\u0440\u043e\u0445\u043e\u0434', kind: 'passage', min_label: 3, source: 'Open map label' }, geometry: { type: 'Point', coordinates: [-96.4, 74.2] } })
-await writeFile(new URL('../src/data/marine-labels.json', import.meta.url), `${JSON.stringify({ type: 'FeatureCollection', features })}\n`)
+await writeFile(new URL('../src/assets/marine-labels.json', import.meta.url), `${JSON.stringify({ type: 'FeatureCollection', features })}\n`)
 console.log(`Generated ${features.length} marine labels from Natural Earth plus Northwest Passage.`)

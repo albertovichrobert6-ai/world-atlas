@@ -68,6 +68,7 @@ export function syncMapPins(map: AtlasMap, places: readonly Place[], getColor: (
   const colors = new Map<string, string>()
   const desired: Pins = new Map()
   for (const { id, lon, lat, category, favorite } of places) {
+    if (!category) continue
     let color = colors.get(category)
     if (!color) { color = getColor(category); colors.set(category, color) }
     desired.set(id, { id, lon, lat, color, favorite: Boolean(favorite) })

@@ -1,4 +1,4 @@
-import m49Codes from '../src/data/country-m49.json' with { type: 'json' }
+import m49Codes from '../country-data/country-m49.json' with { type: 'json' }
 import { sourceJson, type OfficialObservation, type OfficialProvider } from './officialObservation.ts'
 import { CRITERION_SOURCES, INDICATORS } from './comparisonIndicators.ts'
 

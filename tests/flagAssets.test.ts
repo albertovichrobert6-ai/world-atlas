@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { flagAssetUrls, flagCoverCrop, flagCircleCrop, loadFlagImage } from '../src/flagAssets.ts'
-import codes from '../src/data/country-codes.json' with { type: 'json' }
+import codes from '../country-data/country-codes.json' with { type: 'json' }
 
 test('all 250 local SVGs have a viewBox and match the attribution manifest', async () => {
   const manifest = JSON.parse(await readFile('public/flags/manifest.json', 'utf8'))

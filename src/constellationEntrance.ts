@@ -1,4 +1,5 @@
 export const CONSTELLATION_ENTRANCE_DURATION = 1350
+export const CONSTELLATION_ARRIVAL_DURATION = 360
 
 // Neighbours unfold along their links without resetting the physics.
 export function constellationEntrance(now:number,bornAt:number,reducedMotion=false) {
@@ -42,6 +43,6 @@ export function constellationEntrancePoint(target:{x:number;y:number},origin:{x:
 
 /** Category transfers use a short local fade. */
 export function constellationArrival(now:number,startedAt:number,reducedMotion=false) {
-  const progress=reducedMotion?1:Math.max(0,Math.min(1,(now-startedAt)/360))
+  const progress=reducedMotion?1:Math.max(0,Math.min(1,(now-startedAt)/CONSTELLATION_ARRIVAL_DURATION))
   return progress*progress*(3-2*progress)
 }

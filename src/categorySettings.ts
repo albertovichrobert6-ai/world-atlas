@@ -20,6 +20,10 @@ export function normalizeCategoryName(value: unknown): string {
   return aliases.get(normalizeSearchText(name)) ?? name
 }
 
+export function normalizePlaceCategory(value: unknown): string {
+  return value === '' ? '' : normalizeCategoryName(value)
+}
+
 export type CategorySettings = {
   category: string
   categories: string[]
@@ -35,7 +39,7 @@ function readNames(value: unknown) {
 }
 
 export function readCategorySettings(saved: Partial<Record<keyof CategorySettings, unknown>>, places: ReadonlyArray<{ category: string }>): CategorySettings {
-  const observed = new Set(places.map(place => normalizeCategoryName(place.category)))
+  const observed = new Set(places.map(place => normalizePlaceCategory(place.category)).filter(Boolean))
   const deletedCategories = [...new Set(readNames(saved.deletedCategories))].filter(name => !observed.has(name))
   const deleted = new Set(deletedCategories)
   const lockedCategories = [...new Set([...categories, ...readNames(saved.lockedCategories)])].filter(name => !deleted.has(name))

@@ -1,4 +1,4 @@
-import countryCodes from './data/country-codes.json'
+import countryCodes from '../country-data/country-codes.json'
 import { COMPARISON_CATALOG_VERSION, CRITERION_GROUPS, type CompareScore, type DataSource, type InternetScore } from './comparisonModel'
 import { availabilityLabels } from './comparisonAvailability'
 

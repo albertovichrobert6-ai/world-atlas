@@ -65,6 +65,7 @@ function cancelSameDayActivity(history:PlaceActivity[]) {
 
 // The latest addition of a saved place reflects its current chart values.
 export function completePlaceActivity(history:PlaceActivity[], places:ChartPlace[]) {
+  places = places.filter(place => place.category)
   const latest = new Map<string,string>()
   for (const event of history) if (event.kind==='added') latest.set(event.place.id,event.id)
   const current = new Map(places.map(place=>[place.id,place]))
@@ -78,6 +79,8 @@ export function completePlaceActivity(history:PlaceActivity[], places:ChartPlace
 }
 
 export function recordPlaceActivity(history:PlaceActivity[], before:ChartPlace[], after:ChartPlace[], operation:{id:string; at:string}) {
+  before = before.filter(place => place.category)
+  after = after.filter(place => place.category)
   const beforeIds = new Set(before.map(place=>place.id))
   const afterIds = new Set(after.map(place=>place.id))
   const added = after.filter(place=>!beforeIds.has(place.id))

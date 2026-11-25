@@ -26,7 +26,7 @@ echo https://nodejs.org/en/download/
 goto failed
 
 :failed
-echo See Start Here.html for setup and manual startup instructions.
+echo See README.md for Windows setup instructions.
 pause
 popd
 exit /b 1

@@ -56,3 +56,20 @@ test('a failed diff recovers with a full load and applies the latest queued chan
   assert.equal(diffs[0].update?.[0].id, 'b')
   assert.ok(diffs[0].update?.[0].addOrUpdateProperties?.some(property => property.key === 'color' && property.value === 'green'))
 })
+
+test('clearing a category removes the map pin while keeping the saved country', async () => {
+  const { map, diffs } = fixture()
+  const saved = { ...place('a'), note: 'Saved note', score: 9, favorite: true }
+  syncMapPins(map, [saved], color)
+  await tick()
+
+  const unmarked = { ...saved, category: '' }
+  syncMapPins(map, [unmarked], color)
+  await tick()
+  assert.deepEqual(diffs[0].remove, [unmarked.id])
+
+  syncMapPins(map, [{ ...unmarked, category: 'green' }], color)
+  await tick()
+  assert.equal(diffs[1].add?.[0].properties.favorite, true)
+  assert.equal(diffs[1].add?.[0].properties.color, 'green')
+})

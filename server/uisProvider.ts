@@ -1,4 +1,4 @@
-import iso3Codes from '../src/data/country-iso3.json' with { type: 'json' }
+import iso3Codes from '../country-data/country-iso3.json' with { type: 'json' }
 import { sourceJson, type OfficialObservation, type OfficialProvider } from './officialObservation.ts'
 
 const definitions = [

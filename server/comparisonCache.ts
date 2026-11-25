@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import countryCodes from '../src/data/country-codes.json' with { type: 'json' }
+import countryCodes from '../country-data/country-codes.json' with { type: 'json' }
 import { CRITERION_GROUPS } from '../src/comparisonModel.ts'
 import { createComparisonSnapshot } from '../src/comparisonSnapshot.ts'
 import { CRITERION_SOURCES, INDICATORS, latestObservations, observationHistory, referenceHistory, scoresFromSeries, type IndicatorConfig, type IndicatorSeries, type WorldBankEntry } from './comparisonIndicators.ts'

@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import codes from '../src/data/country-codes.json' with { type: 'json' }
+import codes from '../country-data/country-codes.json' with { type: 'json' }
 import { criterionMaxAge } from '../src/comparisonAvailability.ts'
 import { calculateTotals, comparisonBasis, CRITERION_GROUPS, type CompareCountry } from '../src/comparisonModel.ts'
 import { CRITERION_SOURCES, INDICATORS, referenceHistory, scoresFromSeries, type IndicatorSeries } from '../server/comparisonIndicators.ts'

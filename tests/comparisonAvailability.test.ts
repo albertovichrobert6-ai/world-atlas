@@ -9,8 +9,8 @@ import type { OfficialObservation, OfficialProvider } from '../server/officialOb
 import { parseUisObservation } from '../server/uisProvider.ts'
 import { parseDgbasSeries, taiwanProviders } from '../server/taiwanProvider.ts'
 import { parsePacificObservations } from '../server/pacificProvider.ts'
-import iso3 from '../src/data/country-iso3.json' with { type: 'json' }
-import numeric from '../src/data/country-m49.json' with { type: 'json' }
+import iso3 from '../country-data/country-iso3.json' with { type: 'json' }
+import numeric from '../country-data/country-m49.json' with { type: 'json' }
 import { parseSdgObservation, sdgProviders } from '../server/sdgProvider.ts'
 
 function observation(countryCode: string, criterionId: string, year: number, value: number, extra: Partial<OfficialObservation> = {}): OfficialObservation {

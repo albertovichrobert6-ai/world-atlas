@@ -1,5 +1,5 @@
 import type { Place } from './App'
-import { normalizeCategoryName } from './categorySettings'
+import { normalizePlaceCategory } from './categorySettings'
 import { inlineLegacyNoteTitle } from './countryNotes'
 
 function backupNumber(value: unknown) {
@@ -26,7 +26,7 @@ export function readBackupPlaces(value: unknown): Place[] {
     const normalized = inlineLegacyNoteTitle({
       ...place, id, name, country, lon, lat,
       score: Number.isFinite(score) ? score : 5,
-      category: normalizeCategoryName(place.category),
+      category: normalizePlaceCategory(place.category),
       favorite: place.favorite === true,
       note: typeof place.note === 'string' ? place.note : '',
       noteHtml: typeof place.noteHtml === 'string' ? place.noteHtml : '',

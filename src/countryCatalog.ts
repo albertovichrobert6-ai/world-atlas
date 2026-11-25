@@ -1,5 +1,5 @@
-import countryCodes from './data/country-codes.json'
-import countryFlagAliases from './data/country-flag-aliases.json'
+import countryCodes from '../country-data/country-codes.json'
+import countryFlagAliases from '../country-data/country-flag-aliases.json'
 
 export type CountryName = { code: string; ru: string; en: string }
 export type CountryCandidate = { code: string; name: string; category: string; favorite?: boolean }

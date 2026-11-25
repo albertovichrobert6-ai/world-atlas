@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 
-const codes = JSON.parse(await readFile(new URL('../src/data/country-codes.json', import.meta.url), 'utf8'))
+const codes = JSON.parse(await readFile(new URL('../country-data/country-codes.json', import.meta.url), 'utf8'))
 const directory = new URL('../public/flags/svg/', import.meta.url)
 await mkdir(directory, { recursive: true })
 const manifest = {}

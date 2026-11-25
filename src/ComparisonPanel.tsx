@@ -8,64 +8,27 @@ import { buildCountryCandidates, normalizeCountryCode, type CountryCandidate } f
 import ComparisonManager from './ComparisonManager'
 
 import InlineName from './InlineName'
-import { comparisonRatingActions, moveById, replaceComparisonCountries, resetComparisonRatings, restoreComparisonRatings, transferCriterion, updateComparisonRating, type RatingReset } from './comparisonEditing'
+import { comparisonRatingActions, moveById, replaceComparisonCountries, resetComparisonRatings, restoreComparisonRatings, transferCriterion, updateComparisonRating } from './comparisonEditing'
 import { MAX_COMPARISON_COUNTRIES } from './comparisonLimits'
-import { migrateComparisonCatalog } from './comparisonMigration'
 import './comparison.css'
 import { useWorkspace } from './WorkspaceContext'
 import { useComparisonData } from './useComparisonData'
-import type { WorkspaceStorage } from './workspaceModel'
+import type { SavedComparison, WorkspaceComparison } from './useWorkspaceComparison'
 import {
-  blendComparisonScore, calculateTotals, comparisonBasis, COMPARISON_CATALOG_VERSION, CRITERION_GROUPS, DEMO_COUNTRIES,
+  blendComparisonScore, calculateTotals, comparisonBasis, COMPARISON_CATALOG_VERSION, DEMO_COUNTRIES,
   resolveComparisonScores, topGaps,
   type CompareCountry, type CountryTotals, type CriterionGroup, type DataSource, type Experience, type InternetScore, type UserScore,
 } from './comparisonModel'
 
-type SavedComparison = { countries: CompareCountry[]; users: Record<string,Record<string,UserScore|number|null>>; trust: number; openGroups: Record<string,boolean>; groups: CriterionGroup[]; catalogVersion:number; ratingResets?:RatingReset[] }
 type GroupEditor = { kind:'group'|'criterion'; groupId?:string; criterionId?:string; name:string }
-const STORAGE_KEY = 'world-atlas-comparison-v1'
-const DEFAULT_OPEN_GROUPS = { institutions:true,economy:true,health:false,education_access:false,digital:false,basic_services:false,environment_food:false }
 const trustModes = {
   you: { value: 0, ru: 'Себе', en: 'You' },
   equal: { value: 0.5, ru: 'Поровну', en: 'Equal' },
   data: { value: 1, ru: 'Данным', en: 'Data' },
 }
 
-function readTrustMode(value: number | undefined) {
-  if(value===1||value===0.7)return trustModes.data.value
-  if(value===0||value===0.3)return trustModes.you.value
-  return trustModes.equal.value
-}
-
 function CountryFlag({ code, picker = false }: { code: string; picker?: boolean }) {
   return <span className={`compare-country-flag${picker ? ' is-picker' : ''}`} title={code} aria-hidden="true"><FlagImage code={code} loading="lazy"/></span>
-}
-
-function readSavedComparison(storage:WorkspaceStorage): SavedComparison {
-  try {
-    const saved = JSON.parse(storage.getItem(STORAGE_KEY) || 'null') as Partial<SavedComparison> | null
-    if (saved && Array.isArray(saved.countries)) {
-      if(saved.catalogVersion!==COMPARISON_CATALOG_VERSION&&!storage.getItem(`${STORAGE_KEY}-before-catalog-v2`))storage.setItem(`${STORAGE_KEY}-before-catalog-v2`,JSON.stringify(saved))
-      const users: SavedComparison['users'] = {}
-      for (const [storedCode, ratings] of Object.entries(saved.users || {})) {
-        const code = normalizeCountryCode(storedCode) || storedCode
-        users[code] = { ...users[code], ...Object.fromEntries(Object.entries(ratings || {}).filter(([,rating]) => typeof rating === 'number' ? Number.isFinite(rating) && rating >= 0 && rating <= 10 : typeof rating === 'object' && rating !== null)) }
-      }
-      return migrateComparisonCatalog({
-      countries: saved.countries.reduce<CompareCountry[]>((selected,country)=>{
-        const code=country&&typeof country.code==='string'?normalizeCountryCode(country.code):''
-        if(code&&!selected.some(item=>item.code===code)&&selected.length<MAX_COMPARISON_COUNTRIES)selected.push({...country,code})
-        return selected
-      },[]),
-      users,
-      ratingResets:Array.isArray(saved.ratingResets)?saved.ratingResets:undefined,
-      trust: readTrustMode(saved.trust==null?undefined:Number(saved.trust)),
-      openGroups: { ...DEFAULT_OPEN_GROUPS, ...(saved.openGroups || {}) },
-      groups: Array.isArray(saved.groups) ? saved.groups : CRITERION_GROUPS,
-      catalogVersion:saved.catalogVersion||0,
-    })}
-  } catch { /* Keep a fresh comparison when local storage is unavailable. */ }
-  return { countries:[], users:{}, trust:0.5, openGroups:DEFAULT_OPEN_GROUPS, groups:structuredClone(CRITERION_GROUPS), catalogVersion:COMPARISON_CATALOG_VERSION }
 }
 
 const categoryColor = (category: string) => ({
@@ -282,8 +245,8 @@ function CompareCell({ country, criterionId, criterionLabel, data, dataYear, dat
   </div>
 }
 
-export default function ComparisonPanel({ candidates, categories, language, categoryLabel, getCategoryColor, lightMode, onHoverCountry, onOpenCountry }: {
-  candidates:CountryCandidate[]; categories:string[]; language:'ru'|'en'; categoryLabel:(value:string)=>string; getCategoryColor:(value:string)=>string; lightMode:boolean; onHoverCountry?:(code:string|null)=>void; onOpenCountry:(code:string)=>void
+export default function ComparisonPanel({ comparison, candidates, categories, language, categoryLabel, getCategoryColor, lightMode, onHoverCountry, onOpenCountry }: {
+  comparison: WorkspaceComparison; candidates:CountryCandidate[]; categories:string[]; language:'ru'|'en'; categoryLabel:(value:string)=>string; getCategoryColor:(value:string)=>string; lightMode:boolean; onHoverCountry?:(code:string|null)=>void; onOpenCountry:(code:string)=>void
 }) {
   const workspaceRoot=useRef<HTMLElement>(null)
   useEffect(()=>{
@@ -300,33 +263,21 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     return ()=>observer.disconnect()
   },[])
   const {storage}=useWorkspace()
-  const [saved,setSaved]=useState<SavedComparison>(()=>readSavedComparison(storage))
-  const [profiles,setProfiles]=useState<{id:string;name:string;data:SavedComparison}[]>(()=>{
-    try {
-      const bank=JSON.parse(storage.getItem('world-atlas-comparison-profiles')||'null')
-      if(Array.isArray(bank))return bank
-      const legacy=JSON.parse(storage.getItem('world-atlas-personal-comparisons')||'[]')
-      return legacy.map((space:any)=>({id:space.id,name:space.name,data:{countries:space.countries.map((code:string)=>({code,name:candidates.find(c=>c.code===code)?.name||code,category:'',experience:'never'})),groups:space.groups.map((g:any)=>({id:g.id,title:g.name,titleEn:g.name,criteria:g.criteria.map((c:any)=>({id:c.id,groupId:g.id,label:c.name,labelEn:c.name,source:'Только ваша оценка',sourceEn:'Your rating only',personalOnly:true}))})),users:Object.fromEntries(space.countries.map((code:string)=>[code,Object.fromEntries(Object.entries(space.ratings).filter(([key])=>key.startsWith(code+':')).map(([key,value]:[string,any])=>[key.slice(code.length+1),{value:value.value===''?null:Number(value.value),note:value.note}]))])),trust:0,openGroups:Object.fromEntries(space.groups.map((g:any)=>[g.id,true])),catalogVersion:COMPARISON_CATALOG_VERSION}}))
-    }catch{return []}
-  })
-  const [profileId,setProfileId]=useState('standard')
-  const personal=profileId!=='standard'
-  const profileName=profiles.find(item=>item.id===profileId)?.name
-  const switchProfile=(id:string)=>{
-    if(id===profileId)return
-    if(personal)setProfiles(all=>all.map(item=>item.id===profileId?{...item,data:saved}:item))
-    else storage.setItem(STORAGE_KEY,JSON.stringify(saved))
-    setSaved(id==='standard'?readSavedComparison(storage):profiles.find(item=>item.id===id)!.data)
-    setProfileId(id);setCoverageDetail(null)
+  const { saved, setSaved, profiles, setProfiles, profileId, setProfileId } = comparison
+  const personal = profileId !== 'standard'
+  const profileName = profiles.find(item => item.id === profileId)?.name
+  const switchProfile = (id: string) => {
+    if (id === profileId) return
+    setProfileId(id)
+    setCoverageDetail(null)
   }
   const createProfile=()=>{
     const name=window.prompt(language==='ru'?'Название личного сравнения':'Personal comparison name')?.trim()
     if(!name)return
-    if(!personal)storage.setItem(STORAGE_KEY,JSON.stringify(saved))
     const id=crypto.randomUUID(),data:SavedComparison={countries:[],groups:[],users:{},trust:0,openGroups:{},catalogVersion:COMPARISON_CATALOG_VERSION}
-    setProfiles(all=>[...all.map(item=>item.id===profileId?{...item,data:saved}:item),{id,name,data}]);setSaved(data);setProfileId(id)
+    setProfiles(all=>[...all,{id,name,data}]);switchProfile(id)
   }
-  const profileControls=<div className="compare-manager-tools compare-profile-controls"><select aria-label={language==='ru'?'Сравнение':'Comparison'} value={profileId} onChange={event=>switchProfile(event.target.value)}><option value="standard">{language==='ru'?'Стандартное сравнение':'Standard comparison'}</option>{profiles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="button" onClick={createProfile}><Plus size={14}/>{language==='ru'?'Новое личное сравнение':'New personal comparison'}</button>{personal&&<><button type="button" onClick={()=>{const name=window.prompt(language==='ru'?'Название сравнения':'Comparison name',profileName)?.trim();if(name)setProfiles(all=>all.map(item=>item.id===profileId?{...item,name}:item))}}>{language==='ru'?'Переименовать':'Rename'}</button><button type="button" onClick={()=>{if(window.confirm(language==='ru'?'Удалить сравнение и его оценки?':'Delete comparison and its ratings?')){setProfiles(all=>all.filter(item=>item.id!==profileId));setSaved(readSavedComparison(storage));setProfileId('standard')}}}>{language==='ru'?'Удалить':'Delete'}</button></>}</div>
+  const profileControls=<div className="compare-manager-tools compare-profile-controls"><select aria-label={language==='ru'?'Сравнение':'Comparison'} value={profileId} onChange={event=>switchProfile(event.target.value)}><option value="standard">{language==='ru'?'Стандартное сравнение':'Standard comparison'}</option>{profiles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="button" onClick={createProfile}><Plus size={14}/>{language==='ru'?'Новое личное сравнение':'New personal comparison'}</button>{personal&&<><button type="button" onClick={()=>{const name=window.prompt(language==='ru'?'Название сравнения':'Comparison name',profileName)?.trim();if(name)setProfiles(all=>all.map(item=>item.id===profileId?{...item,name}:item))}}>{language==='ru'?'Переименовать':'Rename'}</button><button type="button" onClick={()=>{if(window.confirm(language==='ru'?'Удалить сравнение и его оценки?':'Delete comparison and its ratings?')){setProfiles(all=>all.filter(item=>item.id!==profileId));switchProfile('standard')}}}>{language==='ru'?'Удалить':'Delete'}</button></>}</div>
 
   const [pickerOpen,setPickerOpen]=useState(false)
   const [groupEditor,setGroupEditor]=useState<GroupEditor|null>(null)
@@ -345,24 +296,12 @@ export default function ComparisonPanel({ candidates, categories, language, cate
     ...DEMO_COUNTRIES.filter(country=>!candidates.some(candidate=>normalizeCountryCode(candidate.code)===country.code)),
   ],language),[candidates,language])
   const candidateByCode=useMemo(()=>new Map(allCandidates.map(country=>[country.code,country])),[allCandidates])
-  useEffect(()=>{try{if(!personal)storage.setItem(STORAGE_KEY,JSON.stringify(saved));storage.setItem('world-atlas-comparison-profiles',JSON.stringify(profiles.map(item=>item.id===profileId?{...item,data:saved}:item)))}catch{}},[saved,profiles,profileId])
   useEffect(()=>()=>onHoverCountry?.(null),[onHoverCountry])
-  useEffect(()=>{
-    const onMapStar=(event:Event)=>{
-      const code=normalizeCountryCode((event as CustomEvent<{code?:string}>).detail?.code||'')
-      const candidate=allCandidates.find(country=>country.code===code)
-      if(!candidate)return
-      setMobileCountry(candidate.code)
-      setSaved(current=>current.countries.some(country=>country.code===candidate.code)||current.countries.length>=MAX_COMPARISON_COUNTRIES?current:replaceComparisonCountries(current,[...current.countries,{...candidate,experience:'never'}]))
-    }
-    window.addEventListener('world-atlas:compare-country',onMapStar)
-    return()=>window.removeEventListener('world-atlas:compare-country',onMapStar)
-  },[allCandidates])
   useEffect(()=>{if(saved.countries.length&&!saved.countries.some(country=>country.code===mobileCountry))setMobileCountry(saved.countries[0].code)},[saved.countries,mobileCountry])
   const countries=useMemo(()=>saved.countries.map(country=>{
     const candidate=candidateByCode.get(country.code)
     const demo=DEMO_COUNTRIES.find(item=>item.code===country.code)
-    return { ...country, name:candidate?.name||country.name||country.code, category:candidate?.category||country.category||demo?.category||'', favorite:candidate?Boolean(candidate.favorite):Boolean(country.favorite), experience:country.experience||demo?.experience||'never' }
+    return { ...country, name:candidate?.name||country.name||country.code, category:candidate?.category??(country.category||demo?.category||''), favorite:candidate?Boolean(candidate.favorite):Boolean(country.favorite), experience:country.experience||demo?.experience||'never' }
   }),[saved.countries,candidateByCode])
   const groups=saved.groups
   const ratingActions=useMemo(()=>new Map([null,...saved.groups.map(group=>group.id)].map(groupId=>

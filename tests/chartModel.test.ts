@@ -191,3 +191,15 @@ test('daily totals include the entire journal and carry through dates without ac
   const month=monthPeriod(new Date(2024,1,11))
   assert.deepEqual([new Date(month.start).getDate(),new Date(month.end).getDate()],[1,29])
 })
+
+test('the mark timeline follows category presence for an existing country record', () => {
+  const unmarked = { ...places[0], category: '', favorite: true, note: 'Keep this note' }
+  const marked = { ...unmarked, category: 'test' }
+  assert.deepEqual(completePlaceActivity([], [unmarked]), [])
+
+  const added = recordPlaceActivity([], [unmarked], [marked], { id: 'mark', at: '2026-11-18T10:00:00Z' })
+  assert.deepEqual(added.map(event => event.kind), ['added'])
+  const removed = recordPlaceActivity(added, [marked], [unmarked], { id: 'unmark', at: '2026-11-19T10:00:00Z' })
+  assert.deepEqual(removed.map(event => event.kind), ['added', 'removed'])
+  assert.equal(completePlaceActivity(removed, [unmarked]).at(-1)?.place.category, 'test')
+})

@@ -156,3 +156,16 @@ test('save queues preserve workspace identity during rapid switching and deletio
     await saveWorkspacePlaces(A,[{note:'late callback'}]);assert.equal(calls.length,4,'removed workspace rejects late saves')
   }finally{globalThis.fetch=original}
 })
+
+test('import keeps an explicitly unmarked country without restoring the default tag', () => {
+  const [place] = readBackupPlaces([{
+    id: 'ca', country: 'CA', lon: -100, lat: 52, score: 8,
+    category: '', favorite: true, note: 'Saved note',
+  }])
+  const settings = readCategorySettings({ deletedCategories: ['Рассматриваю'] }, [place])
+  assert.equal(place.category, '')
+  assert.equal(place.favorite, true)
+  assert.equal(place.score, 8)
+  assert.equal(place.note, 'Saved note')
+  assert.equal(settings.categories.includes('Рассматриваю'), false)
+})

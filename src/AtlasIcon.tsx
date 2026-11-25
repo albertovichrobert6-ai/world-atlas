@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react'
-import atlasLogo from './data/atlas-logo.json'
+import atlasLogo from './assets/atlas-logo.json'
 
 // Traced from the supplied two-tone reference, preserving the coastlines and anatomy.
 export function AtlasIcon({size=32,className='',...props}:SVGProps<SVGSVGElement>&{size?:number}) {

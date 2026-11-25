@@ -22,13 +22,13 @@ import { NoteDrawing } from './NoteDrawing'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-type Props={id:string;note:string;noteHtml?:string;language:'ru'|'en';lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
+type Props={id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:'ru'|'en';lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
 
 export default function RecordEditor(props:Props) {
-  const {id,note,noteHtml,language,lightMode,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
+  const {id,countryName,focusRequest,onFocusHandled,note,noteHtml,language,lightMode,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
   const text=(ru:string,en:string)=>language==='ru'?ru:en
   const [preview,setPreview]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
   const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number}}|null>(null)
@@ -53,11 +53,11 @@ export default function RecordEditor(props:Props) {
       TaskList,TaskItem.configure({nested:true,onReadOnlyChecked:()=>false}),TableKit.configure({table:{resizable:true}}),
       TextStyle,Color,FontSize,TextAlign.configure({types:['heading','paragraph']}),Highlight.configure({multicolor:true}),
       Image.configure({allowBase64:true}),Subscript,Superscript,NoteAudio,NoteDrawing.configure({onEdit:(scene,position)=>drawingEdit.current(scene,position,'select')}),
-      Placeholder.configure({placeholder:text('Что вы хотите запомнить об этой стране?','What would you like to remember about this country?')}),
+      Placeholder.configure({placeholder:text(`Что вы хотите запомнить о стране «${countryName}»?`,`What would you like to remember about ${countryName}?`)}),
     ],
     content:initialNoteHtml(note,noteHtml),shouldRerenderOnTransaction:true,
     editorProps:{
-      attributes:{class:'records-editor record-edit-surface',role:'textbox','aria-multiline':'true','aria-label':text('Текст записи','Note text'),lang:language,spellcheck:'true'},
+      attributes:{class:'records-editor record-edit-surface',role:'textbox','aria-multiline':'true','aria-label':text(`Текст записи: ${countryName}`, `Note text: ${countryName}`),lang:language,spellcheck:'true'},
       transformPastedHTML:cleanNoteHtml,
       handleDOMEvents:{click:(_view,event)=>{const image=(event.target as HTMLElement).closest('img');return imageMode.current&&image?imageAction.current(image,event):false},dblclick:(_view,event)=>{const image=(event.target as HTMLElement).closest('img');return image?imageAction.current(image):false}},
     },
@@ -109,6 +109,15 @@ export default function RecordEditor(props:Props) {
     lastEmitted.current={note:note||'',html:noteHtml||''}
   },[editor,note,noteHtml])
   useEffect(()=>{if(editor&&!editor.isDestroyed){editor.setEditable(!preview,false);editor.view.dispatch(editor.state.tr.setMeta('addToHistory',false))}},[editor,preview])
+  useEffect(() => {
+    if (!editor || !focusRequest) return
+    if (preview) {
+      setPreview(false)
+      return
+    }
+    editor.commands.focus('end', { scrollIntoView: false })
+    onFocusHandled(focusRequest)
+  }, [editor, focusRequest, onFocusHandled, preview])
   useEffect(()=>{
     if(board||(!menu&&!focusMode&&!imageTextMode))return
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(imageTextMode)setImageTextMode(false);else if(menu){setMenu(null);editor?.commands.focus()}else setFocusMode(false)}}
@@ -240,7 +249,7 @@ export default function RecordEditor(props:Props) {
         </div>
       </div>
       {focusMode ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
-        {countryTabs.map(country=><div className="record-country-tab-wrap" key={country.id} onContextMenu={event=>{event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}}><button type="button" className="record-country-tab" aria-current={country.id===id} aria-label={country.name} title={country.name} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width="20" height="14" alt=""/><span>{country.name}</span></button><button type="button" className="record-country-pin-button" aria-pressed={country.pinned} aria-label={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} title={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} onClick={()=>onTogglePin(country.id)}><NotePinIcon size={10} filled={country.pinned}/></button></div>)}
+        {countryTabs.map(country=><div className="record-country-tab-wrap" key={country.id} onContextMenu={event=>{if(!country.canPin)return;event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}}><button type="button" className="record-country-tab" aria-current={country.id===id} aria-label={country.name} title={country.name} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width="20" height="14" alt=""/><span>{country.name}</span></button>{country.canPin&&<button type="button" className="record-country-pin-button" aria-pressed={country.pinned} aria-label={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} title={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} onClick={()=>onTogglePin(country.id)}><NotePinIcon size={10} filled={country.pinned}/></button>}</div>)}
       </div> : null}
       <div className="record-editor-layout"><button type="button" data-record-tool="focus" title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')} aria-label={text('Скрыть или показать список стран','Toggle country list')} aria-pressed={focusMode} onClick={()=>setFocusMode(!focusMode)}>{focusMode?<PanelLeftOpen/>:<PanelLeftClose/>}</button></div>
     </div>
