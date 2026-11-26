@@ -1,14 +1,14 @@
 import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
 import { createPortal } from 'react-dom'
-import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Check, MapPin, Plus, Star, Trash2, X } from 'lucide-react'
 import { hasPlaceNote, noteExcerpt, type NotePlace } from './countryNotes'
 import './records.css'
 import { NoteIcon } from './NoteIcon'
 import { useWorkspace } from './WorkspaceContext'
 import { readWorkspaceJson } from './workspaceModel'
-const RecordEditor=lazy(()=>import('./RecordEditor'))
+import RecordEditor from './RecordEditor'
 const FLAG_RAIL_WIDTH=56
 const SIDEBAR_MIN=190
 const SIDEBAR_MAX=440
@@ -164,7 +164,7 @@ export default function RecordsPanel(props:Props) {
         </div>)}{!candidates.length&&<p>{text(places.length?'Страны не найдены':'Сначала добавьте страну в атлас',places.length?'No matching countries':'Add a country to the atlas first')}</p>}</div>
       </div>}
     {selected?<article className="records-document" data-editing-place={selected.id}>
-      <Suspense fallback={<div className="records-list-empty">{text('Открываю редактор…','Opening editor…')}</div>}><RecordEditor key={selected.id} id={selected.id} countryName={getLabel(selected)} focusRequest={focus} onFocusHandled={onFocusHandled} note={selected.note||''} noteHtml={selected.noteHtml} language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode} onFindCountry={()=>setPickerOpen(open=>!open)} countryTabs={visiblePlaces.filter(place=>hasPlaceNote(place)||pinnedCountries.includes(place.id)||place.id===selected.id).sort(byPinnedThenName).map(place=>({id:place.id,name:getLabel(place),code:getFlagCode(place),pinned:pinnedCountries.includes(place.id),canPin:place.id!==draft?.id}))} onSelectCountry={onSelect} onTogglePin={togglePin} onChange={change}/></Suspense>
+      <RecordEditor key={selected.id} id={selected.id} countryName={getLabel(selected)} focusRequest={focus} onFocusHandled={onFocusHandled} note={selected.note||''} noteHtml={selected.noteHtml} language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode} onFindCountry={()=>setPickerOpen(open=>!open)} countryTabs={visiblePlaces.filter(place=>hasPlaceNote(place)||pinnedCountries.includes(place.id)||place.id===selected.id).sort(byPinnedThenName).map(place=>({id:place.id,name:getLabel(place),code:getFlagCode(place),pinned:pinnedCountries.includes(place.id),canPin:place.id!==draft?.id}))} onSelectCountry={onSelect} onTogglePin={togglePin} onChange={change}/>
     </article>:<div className="records-empty"><NoteIcon size={30}/><h2>{text('Ваш блокнот путешествий','Your travel notebook')}</h2><p>{text('Выберите страну и сохраните мысли, планы или впечатления. Записи из карточек стран уже здесь.','Choose a country and capture thoughts, plans or impressions. Notes from country cards appear here too.')}</p><button type="button" onClick={()=>setPickerOpen(true)}><Plus size={14}/>{text('Начать запись','Start a note')}</button></div>}
   </section>
 }

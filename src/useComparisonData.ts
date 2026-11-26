@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CompareScore } from './comparisonModel'
 import { fetchComparisonSnapshot, readComparisonCache, writeComparisonCache } from './comparisonClient'
 import { mergeComparisonSnapshot } from './comparisonSnapshot'
@@ -14,12 +14,14 @@ function remember(key: string, state: ComparisonState) {
   if (sessions.size > 24) sessions.delete(sessions.keys().next().value!)
 }
 
-export function useComparisonData(countries: readonly string[], workspaceId: string) {
+export function useComparisonData(countries: readonly string[], workspaceId: string, active: boolean) {
   const key = [...countries].sort().join(',')
   const sessionKey = JSON.stringify([workspaceId, key])
   const [state, setState] = useState<ComparisonState>(() => sessions.get(sessionKey) ?? {
     scores: [], checkedAt: null, sourceStatus: null, restoring: Boolean(key), loading: false, cacheError: false,
   })
+  const activeRef = useRef(active)
+  const resumeRefresh = useRef<() => void>(() => {})
   useEffect(() => {
     const codes = key ? key.split(',') : []
     let live = true
@@ -68,17 +70,28 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
       patch({ restoring: false })
       if (live) await refresh()
     })()
-    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') void restore.then(() => { if (live) void refresh() }) }
+    const refreshWhenVisible = () => {
+      if (activeRef.current && document.visibilityState === 'visible') {
+        void restore.then(() => { if (live && activeRef.current) void refresh() })
+      }
+    }
+    resumeRefresh.current = refreshWhenVisible
     const timer = window.setInterval(refreshWhenVisible, 5 * 60_000)
     window.addEventListener('focus', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
       live = false
+      resumeRefresh.current = () => {}
       controller?.abort()
       window.clearInterval(timer)
       window.removeEventListener('focus', refreshWhenVisible)
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
   }, [key, workspaceId, sessionKey])
+  useEffect(() => {
+    const reopened = active && !activeRef.current
+    activeRef.current = active
+    if (reopened) resumeRefresh.current()
+  }, [active])
   return state
 }

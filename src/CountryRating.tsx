@@ -16,8 +16,9 @@ function pointerScore(event: PointerEvent<HTMLDivElement>) {
   return 10
 }
 
-export function CountryRating({ value, language, onCommit }: {
+export function CountryRating({ value, unrated, language, onCommit }: {
   value: number
+  unrated: boolean
   language: 'ru' | 'en'
   onCommit: (score: number) => void
 }) {
@@ -29,7 +30,7 @@ export function CountryRating({ value, language, onCommit }: {
   const score = preview ?? (Number.isFinite(numeric) ? clamp(Math.round(numeric)) : value)
   const ru = language === 'ru'
   const commit = (next: number) => {
-    if (next !== value) onCommit(next)
+    if (unrated || next !== value) onCommit(next)
   }
   const endPointer = (event: PointerEvent<HTMLDivElement>, apply: boolean) => {
     if (pointer.current !== event.pointerId) return

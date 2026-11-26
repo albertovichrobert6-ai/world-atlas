@@ -43,6 +43,8 @@ await pool.query(`
   ALTER TABLE places ADD COLUMN IF NOT EXISTS note_html TEXT NOT NULL DEFAULT '';
   ALTER TABLE places ADD COLUMN IF NOT EXISTS note_title TEXT NOT NULL DEFAULT '';
   ALTER TABLE places ADD COLUMN IF NOT EXISTS favorite BOOLEAN NOT NULL DEFAULT false;
+  ALTER TABLE places ADD COLUMN IF NOT EXISTS favorite_added_at TIMESTAMPTZ;
+  ALTER TABLE places ADD COLUMN IF NOT EXISTS score_explicit BOOLEAN;
   ALTER TABLE places ADD COLUMN IF NOT EXISTS added_at TIMESTAMPTZ;
   ALTER TABLE places ADD COLUMN IF NOT EXISTS added_at_estimated BOOLEAN NOT NULL DEFAULT false;
   CREATE TABLE IF NOT EXISTS note_audio (id UUID PRIMARY KEY, mime TEXT NOT NULL, content BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
@@ -82,7 +84,7 @@ registerWorkspaces(app,pool)
 app.get('/api/country/:code', async (req, res) => {
   const code = normalizeCountryCode(String(req.params.code))
   if (!code) return res.status(400).json({ error: 'Unsupported country code' })
-  try { res.json(await countryProfile(code, req.query.lang === 'en' ? 'en' : 'ru', req.query.refresh === '1')) }
+  try { res.json(await countryProfile(code, req.query.lang === 'en' ? 'en' : 'ru', req.query.refresh === '1', req.query.stage === 'facts')) }
   catch { res.status(503).json({ error: 'Country information is temporarily unavailable' }) }
 })
 type ConflictFeature = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, unknown> }
@@ -168,7 +170,7 @@ app.get('/api/conflicts', async (_req, res) => {
   catch (e) { res.status(502).json({ error: 'Не удалось обновить ленту геопривязанных упоминаний GDELT', detail: String(e), source: 'GDELT GEO 2.0' }) }
 })
 app.get('/api/places', async (_req, res) => {
-  try { const { rows } = await pool.query('SELECT id,name,country,longitude AS lon,latitude AS lat,category,note,note_html AS "noteHtml",note_title AS "noteTitle",score,favorite,added_at AS "addedAt",added_at_estimated AS "addedAtEstimated" FROM places ORDER BY updated_at DESC'); res.json(rows) }
+  try { const { rows } = await pool.query('SELECT id,name,country,longitude AS lon,latitude AS lat,category,note,note_html AS "noteHtml",note_title AS "noteTitle",score,favorite,favorite_added_at AS "favoriteAddedAt",score_explicit AS "scoreExplicit",added_at AS "addedAt",added_at_estimated AS "addedAtEstimated" FROM places ORDER BY updated_at DESC'); res.json(rows) }
   catch (e) { res.status(503).json({ error:'Database unavailable', detail:String(e) }) }
 })
 app.put('/api/places', async (req, res) => {
@@ -181,10 +183,13 @@ app.put('/api/places', async (req, res) => {
     await db.query('BEGIN')
     for (const p of places) {
       const addedAt=readPlaceAddedAt(p.addedAt)
-      await db.query(`INSERT INTO places(id,name,country,longitude,latitude,category,note,note_html,score,note_title,added_at,added_at_estimated,favorite)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$11,$13,$14,COALESCE($15,false)) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,country=EXCLUDED.country,longitude=EXCLUDED.longitude,latitude=EXCLUDED.latitude,category=EXCLUDED.category,note=EXCLUDED.note,note_html=CASE WHEN $10 OR places.note IS DISTINCT FROM EXCLUDED.note THEN EXCLUDED.note_html ELSE places.note_html END,note_title=CASE WHEN $12 THEN EXCLUDED.note_title ELSE places.note_title END,score=EXCLUDED.score,favorite=COALESCE($15,places.favorite),updated_at=now(),
+      const favoriteAddedAt=p.favorite===true?readPlaceAddedAt(p.favoriteAddedAt):null
+      await db.query(`INSERT INTO places(id,name,country,longitude,latitude,category,note,note_html,score,note_title,added_at,added_at_estimated,favorite,favorite_added_at,score_explicit)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$11,$13,$14,COALESCE($15,false),$16,$17) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,country=EXCLUDED.country,longitude=EXCLUDED.longitude,latitude=EXCLUDED.latitude,category=EXCLUDED.category,note=EXCLUDED.note,note_html=CASE WHEN $10 OR places.note IS DISTINCT FROM EXCLUDED.note THEN EXCLUDED.note_html ELSE places.note_html END,note_title=CASE WHEN $12 THEN EXCLUDED.note_title ELSE places.note_title END,score=EXCLUDED.score,favorite=COALESCE($15,places.favorite),updated_at=now(),
+        favorite_added_at=CASE WHEN COALESCE($15,places.favorite) THEN COALESCE(EXCLUDED.favorite_added_at,places.favorite_added_at) ELSE NULL END,
+        score_explicit=CASE WHEN EXCLUDED.score IS DISTINCT FROM places.score THEN EXCLUDED.score_explicit ELSE COALESCE(EXCLUDED.score_explicit,places.score_explicit) END,
         (added_at,added_at_estimated)=(SELECT CASE WHEN use_incoming THEN EXCLUDED.added_at ELSE places.added_at END, CASE WHEN use_incoming THEN EXCLUDED.added_at_estimated ELSE places.added_at_estimated END FROM (SELECT EXCLUDED.added_at IS NOT NULL AND (places.added_at IS NULL OR (places.added_at_estimated AND NOT EXCLUDED.added_at_estimated)) AS use_incoming) chosen)`,
-        [p.id,p.name,p.country||'',Number(p.lon),Number(p.lat),p.category,p.note||'',typeof p.noteHtml==='string'?p.noteHtml:'',Number.isFinite(Number(p.score)) ? Math.max(0,Math.min(10,Number(p.score))) : 5,typeof p.noteHtml==='string',typeof p.noteTitle==='string'?p.noteTitle:'',typeof p.noteTitle==='string',addedAt,!!addedAt&&p.addedAtEstimated===true,typeof p.favorite==='boolean'?p.favorite:null])
+        [p.id,p.name,p.country||'',Number(p.lon),Number(p.lat),p.category,p.note||'',typeof p.noteHtml==='string'?p.noteHtml:'',Number.isFinite(Number(p.score)) ? Math.max(0,Math.min(10,Number(p.score))) : 5,typeof p.noteHtml==='string',typeof p.noteTitle==='string'?p.noteTitle:'',typeof p.noteTitle==='string',addedAt,!!addedAt&&p.addedAtEstimated===true,typeof p.favorite==='boolean'?p.favorite:null,favoriteAddedAt,typeof p.scoreExplicit==='boolean'?p.scoreExplicit:null])
     }
     const ids = places.map((p:any)=>p.id)
     if (ids.length) await db.query('DELETE FROM places WHERE NOT (id = ANY($1::text[]))',[ids])

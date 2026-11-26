@@ -42,15 +42,31 @@ export async function restoreCountryProfile(code: string, language: string) {
     request.onerror = () => resolve(null)
   })
 }
+
+async function requestProfile(url: string, code: string) {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Profile unavailable')
+  const value: unknown = await response.json()
+  if (!validProfile(value, code)) throw new Error('Invalid country profile')
+  return value
+}
+
+export function fetchCountryFacts(code: string, language: string) {
+  const key = `${code}:${language}:facts`
+  const running = requests.get(key)
+  if (running) return running
+  const request = requestProfile(`/api/country/${code}?lang=${language}&stage=facts`, code)
+    .finally(() => requests.delete(key))
+  requests.set(key, request)
+  return request
+}
+
 export function refreshCountryProfile(code: string, language: string, refresh = false) {
   const key = `${code}:${language}`
   const running = requests.get(key)
   if (running) return running
-  const request = fetch(`/api/country/${code}?lang=${language}${refresh ? '&refresh=1' : ''}`)
-    .then(async response => {
-      if (!response.ok) throw new Error('Profile unavailable')
-      const value: unknown = await response.json()
-      if (!validProfile(value, code)) throw new Error('Invalid country profile')
+  const request = requestProfile(`/api/country/${code}?lang=${language}${refresh ? '&refresh=1' : ''}`, code)
+    .then(async value => {
       const previous = cachedCountryProfile(code, language) ?? (value.partial ? await restoreCountryProfile(code, language) : null)
       const profile: CountryProfile = previous && value.partial ? {
         ...previous, ...value,

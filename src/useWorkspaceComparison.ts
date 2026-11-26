@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { lookupCountry, normalizeCountryCode } from './countryCatalog'
 import type { RatingReset } from './comparisonEditing'
 import { MAX_COMPARISON_COUNTRIES } from './comparisonLimits'
@@ -101,16 +101,17 @@ export function useWorkspaceComparison(storage: WorkspaceStorage, language: 'ru'
   const profilesAtLoad = useRef(profiles)
   const [profileId, setProfileId] = useState('standard')
   const activeProfile = profiles.find(profile => profile.id === profileId)
+  const activeProfileId = activeProfile?.id
   const saved = activeProfile?.data ?? standard
-  const setSaved: Dispatch<SetStateAction<SavedComparison>> = update => {
-    if (!activeProfile) {
+  const setSaved: Dispatch<SetStateAction<SavedComparison>> = useCallback(update => {
+    if (!activeProfileId) {
       setStandard(update)
       return
     }
-    setProfiles(current => current.map(profile => profile.id === profileId
+    setProfiles(current => current.map(profile => profile.id === activeProfileId
       ? { ...profile, data: typeof update === 'function' ? update(profile.data) : update }
       : profile))
-  }
+  }, [activeProfileId])
 
   useEffect(() => {
     if (standard === standardAtLoad.current) return
@@ -121,7 +122,7 @@ export function useWorkspaceComparison(storage: WorkspaceStorage, language: 'ru'
     try { storage.setItem(PROFILES_KEY, JSON.stringify(profiles)) } catch {}
   }, [storage, profiles])
 
-  return { saved, setSaved, profiles, setProfiles, profileId, setProfileId }
+  return useMemo(() => ({ saved, setSaved, profiles, setProfiles, profileId, setProfileId }), [saved, setSaved, profiles, profileId])
 }
 
 export type WorkspaceComparison = ReturnType<typeof useWorkspaceComparison>

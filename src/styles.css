@@ -124,53 +124,6 @@
 .dock-heading{min-width:150px}
 .dock-tabs{gap:3px}
 .dock-tabs button{padding-inline:9px}
-.favorites-empty{height:calc(100% - 36px);min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);text-align:center}
-.favorites-empty>svg{color:var(--gold);margin-bottom:2px}
-.favorites-empty b{font-size:11px;color:var(--text)}
-.favorites-empty small{font-size:9px}
-
-/* Favorite places are grouped into the same color-coded categories as the legend. */
-.dock-body:has(.favorites-panel){display:flex;min-height:0;overflow:hidden}
-.favorites-panel{position:relative;display:flex;flex:1;flex-direction:column;min-height:0;height:auto;overflow:hidden;padding:0 3px 4px}
-.favorites-panel>.favorites-empty{flex:1;height:auto}
-.favorites-history{flex:1;min-height:0;margin-right:42px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
-.favorites-history-row{display:flex}
-.favorites-history-group{display:flex;flex:none;flex-direction:column;min-width:0;padding-top:11px}
-.favorites-history-group[data-dimmed=true]{opacity:.32}
-.favorites-history-links{position:relative;flex:1;min-height:0}
-.favorites-history-links>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--favorite-accent)}
-.favorites-history-links path{fill:none;stroke:currentColor;stroke-width:1;stroke-opacity:.6}
-.favorites-history-links path[data-active=true]{stroke-width:1.7;stroke-opacity:1}
-.favorites-history-category{
-  display:flex;flex:0 0 45px;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:0 4px 2px;
-  border:0;border-radius:5px;background:transparent;color:var(--favorite-accent);font-size:11px;
-}
-.favorites-history-category svg{flex:none;margin-top:-2px}
-.favorites-history-category span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.favorites-history-category b{color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
-.favorites-history-category[aria-pressed=true] svg{filter:drop-shadow(0 0 3px currentColor)}
-.favorites-history-category:disabled{opacity:.5}
-.favorites-history-node{
-  position:absolute;transform:translate(-50%,-50%);width:22px;height:17px;
-  display:grid;place-items:center;border:0;border-radius:4px;padding:0;background:var(--bg);color:var(--text);
-}
-.favorites-history-node img{object-fit:contain}
-.favorites-history-node[data-active=true]{box-shadow:0 0 0 1px var(--text)}
-.favorites-history-total{
-  position:absolute;right:5px;bottom:12px;display:flex;align-items:center;gap:4px;
-  color:var(--gold);font-size:11px;
-}
-.favorites-history-total b{color:var(--text);font-variant-numeric:tabular-nums}
-.favorites-history-detail{
-  position:absolute;z-index:2;transform:translateX(-50%);display:grid;gap:2px;
-  max-width:200px;width:max-content;pointer-events:none;padding:5px 8px;border:1px solid var(--line);
-  border-radius:6px;background:var(--panel);color:var(--text);font-size:11px;
-}
-.favorites-history-detail[data-above=true]{transform:translate(-50%,-100%)}
-.favorites-history-detail>div{display:flex;align-items:baseline;justify-content:space-between;gap:9px}
-.favorites-history-detail strong{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
-.favorites-history-detail>span{color:var(--muted)}
-
 /* The overview uses its wide canvas for an animated, draggable country constellation. */
 .dock-body:has(.atlas-constellation){display:flex;overflow:hidden}
 .atlas-constellation{position:relative;flex:1;min-width:0;min-height:0;width:100%;display:flex;flex-direction:column;padding-top:8px;overflow:hidden;background:radial-gradient(ellipse at 52% 55%,rgba(60,112,102,.11),transparent 62%)}

@@ -118,7 +118,7 @@ export function comparisonBasis(countries:CompareCountry[],scores:CompareScore[]
 }
 
 export type ScoreWarning = 'low-data' | 'low-shared-data' | 'no-current-data' | null
-export type CountryTotals = { code: string; dataTotal: number | null; dataCount: number; scoredCount:number; indexCount:number; eligibleCount:number; coveredGroups:number; groupCount:number; dataBasis:'shared'|'available'|'none'; warning:ScoreWarning; rankEligible:boolean; rankProvisional:boolean; userTotal: number | null; userCount: number; final: number | null; rank: number | null }
+export type CountryTotals = { code: string; dataTotal: number | null; dataCount: number; scoredCount:number; indexCount:number; eligibleCount:number; coveredGroups:number; groupCount:number; dataBasis:'shared'|'available'|'none'; warning:ScoreWarning; rankEligible:boolean; rankProvisional:boolean; userTotal: number | null; userCount: number; final: number | null; rank: number | null; inclusiveRank: number | null; limitedDataRank: number | null }
 
 export function blendComparisonScore(data: number | null, user: number | null, trust: number) {
   if (trust === 1) return data
@@ -126,12 +126,15 @@ export function blendComparisonScore(data: number | null, user: number | null, t
   return data == null || user == null ? null : trust * data + (1 - trust) * user
 }
 
-export function calculateTotals(countries: CompareCountry[], dataScores: CompareScore[], users: Record<string, Record<string, UserScore | number | null>>, trust: number, groups: CriterionGroup[] = CRITERION_GROUPS): CountryTotals[] {
+type ComparisonRatings = Record<string, Record<string, UserScore | number | null>>
+type CountryScoreInputs = Omit<CountryTotals, 'final' | 'rank' | 'inclusiveRank' | 'limitedDataRank' | 'rankEligible' | 'rankProvisional'>
+
+function calculateScoreInputs(countries: CompareCountry[], dataScores: CompareScore[], users: ComparisonRatings, groups: CriterionGroup[]): CountryScoreInputs[] {
   const criteria = groups.flatMap(group => group.criteria)
   const resolved=resolveComparisonScores(countries,dataScores,groups)
   const basis=comparisonBasis(countries,resolved,groups)
   const lookup = new Map(resolved.map(score => [`${score.countryCode}:${score.criterionId}`, score.data?.value ?? null]))
-  const totals = countries.map(country => {
+  return countries.map(country => {
     const coverage=countryCoverage(country.code,resolved,groups)
     const shared=basis.sufficient&&basis.countryCodes.has(country.code)
     const groupData=groups.map(group=>average(indexCriteria(group).filter(criterion=>!shared||basis.indexCriterionIds.has(criterion.id)).map(criterion=>lookup.get(`${country.code}:${criterion.id}`))))
@@ -140,24 +143,67 @@ export function calculateTotals(countries: CompareCountry[], dataScores: Compare
       return typeof score === 'number' ? score : score?.value ?? null
     })
     const dataTotal = average(groupData), userTotal = average(userValues)
-    const final = blendComparisonScore(dataTotal, userTotal, trust)
     const dataCount=criteria.filter(criterion=>{const data=dataScores.find(score=>score.countryCode===country.code&&score.criterionId===criterion.id)?.data;return data&&(data.value!=null||data.sources.length>0||data.latestObservation||data.contextObservations?.length)}).length
-    const rankEligible=(trust===0||shared)&&final!=null&&Number.isFinite(final)
     const indexCount=shared?basis.indexCriterionIds.size:0
     let warning:ScoreWarning=null
-    if(trust!==0){
-      if(dataTotal==null)warning='no-current-data'
-      else if(!coverage.sufficient)warning='low-data'
-      else if(!basis.sufficient)warning='low-shared-data'
-    }
-    return { code: country.code, dataTotal, dataCount, ...coverage, indexCount, dataBasis:shared?'shared' as const:dataTotal!=null?'available' as const:'none' as const, warning, rankEligible, rankProvisional:!rankEligible&&final!=null, userTotal, userCount: userValues.filter(value => value != null).length, final, rank: null as number | null }
+    if(dataTotal==null)warning='no-current-data'
+    else if(!coverage.sufficient)warning='low-data'
+    else if(!shared)warning='low-shared-data'
+    return { code: country.code, dataTotal, dataCount, ...coverage, indexCount, dataBasis:shared?'shared':dataTotal!=null?'available':'none', warning, userTotal, userCount: userValues.filter(value => value != null).length }
   })
-  const ordered = totals.filter(total => total.final != null&&total.rankEligible).sort((a,b) => (b.final! - a.final!) || countries.findIndex(country => country.code === a.code) - countries.findIndex(country => country.code === b.code))
-  ordered.forEach((total, index) => {
-    const previous=ordered[index-1]
-    total.rank=trust===0&&previous?.final===total.final?previous.rank:index+1
+}
+
+function rankTotals(inputs: CountryScoreInputs[], trust: number): CountryTotals[] {
+  const totals = inputs.map((input): CountryTotals => {
+    const final = blendComparisonScore(input.dataTotal, input.userTotal, trust)
+    const rankEligible = (trust === 0 || input.dataBasis === 'shared') && final != null && Number.isFinite(final)
+    return { ...input, warning: trust === 0 ? null : input.warning, final, rankEligible, rankProvisional: !rankEligible && final != null, rank: null, inclusiveRank: null, limitedDataRank: null }
   })
+  const ordered = totals.filter(total => total.final != null && Number.isFinite(total.final)).sort((a,b) => b.final! - a.final!)
+  assignPlaces(ordered, 'inclusiveRank')
+  const official = ordered.filter(total => total.rankEligible)
+  assignPlaces(official, 'rank')
+  assignPlaces(ordered.filter(total => total.warning === 'low-data'), 'limitedDataRank', official.length)
   return totals
+}
+
+function assignPlaces(ordered: CountryTotals[], field: 'rank' | 'inclusiveRank' | 'limitedDataRank', offset = 0) {
+  ordered.forEach((total, index) => {
+    const previous = ordered[index - 1]
+    total[field] = previous?.final === total.final ? previous[field] : offset + index + 1
+  })
+}
+
+export function calculateTotals(countries: CompareCountry[], dataScores: CompareScore[], users: ComparisonRatings, trust: number, groups: CriterionGroup[] = CRITERION_GROUPS): CountryTotals[] {
+  return rankTotals(calculateScoreInputs(countries, dataScores, users, groups), trust)
+}
+
+export function calculateComparisonTotals(countries: CompareCountry[], dataScores: CompareScore[], users: ComparisonRatings, trust: number, groups: CriterionGroup[] = CRITERION_GROUPS) {
+  const inputs = calculateScoreInputs(countries, dataScores, users, groups)
+  const data = rankTotals(inputs, 1)
+  const you = rankTotals(inputs, 0)
+  const final = trust === 1 ? data : trust === 0 ? you : rankTotals(inputs, trust)
+  return { data, you, final }
+}
+
+export function comparisonScoreFormatter(totals: CountryTotals[], locale: string) {
+  const rankedScores = [...new Set(totals.flatMap(total => total.inclusiveRank != null && total.final != null ? [total.final] : []))]
+  const base = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const labels = new Map(rankedScores.map(score => [score, base.format(score)]))
+  const maxFractionDigits = 20
+  for (let digits = 2; digits <= maxFractionDigits + 1; digits++) {
+    const current = [...labels.values()]
+    const duplicates = new Set(current.filter((label, index) => current.indexOf(label) !== index))
+    if (!duplicates.size) break
+    const formatter = digits <= maxFractionDigits
+      ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: digits })
+      : new Intl.NumberFormat(locale, { notation: 'scientific', maximumSignificantDigits: 17 })
+    for (const [score, label] of labels) {
+      if (duplicates.has(label)) labels.set(score, formatter.format(score))
+    }
+  }
+  return (total: CountryTotals | undefined) =>
+    total?.final == null ? '—' : labels.get(total.final) ?? base.format(total.final)
 }
 
 export type GapInsight = { code: string; criterionId: string; gap: number; data: number; user: number }

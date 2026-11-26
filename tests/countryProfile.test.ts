@@ -94,3 +94,32 @@ test('Wikidata facts and description survive unavailable Wikipedia articles',asy
   assert.equal(profile.entityUrl,'https://www.wikidata.org/wiki/Q25230')
   assert.equal(profile.partial,true)
 })
+
+test('verified facts are delivered while the article is still pending', { timeout: 3000 }, async () => {
+  const article = Promise.withResolvers<Response>()
+  const facts = Promise.withResolvers<Awaited<ReturnType<typeof fetchCountryProfile>>>()
+  const fakeFetch: typeof fetch = async input => {
+    const url = new URL(String(input))
+    if (url.hostname === 'api.worldbank.org') return Response.json([{}, []])
+    if (url.hostname === 'query.wikidata.org') return Response.json({ results: { bindings: [{ code: { value: 'AD' }, item: { value: 'http://www.wikidata.org/entity/Q228' } }] } })
+    if (url.pathname.includes('Q228.json')) return Response.json({ entities: { Q228: { claims: {
+      P297: [claim('AD')], P2046: [claim({ amount: '+468', unit: 'http://www.wikidata.org/entity/Q712226' })],
+    } } } })
+    if (url.pathname.includes('/page/summary/')) return article.promise
+    throw new Error('Unexpected source')
+  }
+  let complete = false
+  const profile = fetchCountryProfile('AD','en',fakeFetch,facts.resolve).then(value => {
+    complete = true
+    return value
+  })
+  try {
+    const early = await facts.promise
+    assert.equal(early.areaKm2,468)
+    assert.equal(early.summary,undefined)
+    assert.equal(complete,false)
+  } finally {
+    article.resolve(Response.json({ wikibase_item: 'Q228', title: 'Andorra', extract: 'Andorra is a country in the Pyrenees.', content_urls: { desktop: { page: 'https://en.wikipedia.org/wiki/Andorra' } } }))
+  }
+  assert.match((await profile).summary!, /Pyrenees/)
+})

@@ -8,7 +8,7 @@ type Claim = { rank?: string; mainsnak?: { datavalue?: { value?: any } }; qualif
 type Entity = { claims?: Record<string, Claim[]>; labels?: Record<string, { value: string }>; descriptions?: Record<string, { value: string }>; sitelinks?: Record<string, { title: string }> }
 type Fetcher = typeof fetch
 const cache = new Map<string, { at: number; value: CountryProfile }>()
-const requests = new Map<string, Promise<CountryProfile>>()
+const requests = new Map<string, { complete: Promise<CountryProfile>; facts: Promise<CountryProfile> }>()
 const labelCache = new Map<string, { at: number; value: string }>()
 const labelRequests = new Map<string, Promise<string | undefined>>()
 const sourceCooldowns = new Map<string, number>()
@@ -124,7 +124,7 @@ async function countryArticle(title: string, language: 'ru' | 'en', fetcher: Fet
   }
 }
 
-export async function fetchCountryProfile(code: string, language: 'ru' | 'en', fetcher: Fetcher = fetch): Promise<CountryProfile> {
+export async function fetchCountryProfile(code: string, language: 'ru' | 'en', fetcher: Fetcher = fetch, onFacts?: (facts: CountryProfile) => void): Promise<CountryProfile> {
   const profile: CountryProfile = { code, capitals: [], languages: [], currencies: [], partial: true }
   const name = getCountryNames().find(country => country.code === code)
   if (!name) return profile
@@ -137,56 +137,65 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
   try {
     let entity: Entity | undefined
     let entityId = ''
-    let verifiedArticle: { article: any; language: 'ru' | 'en' } | undefined
-    // Resolve by ISO identity first. An unavailable article must not discard
-    // independent country facts or accidentally resolve an island as a state.
+    const entities = new Map<string, Promise<Entity | undefined>>()
+    const articles = new Map<string, Promise<any>>()
+    function loadEntity(id: string) {
+      let request = entities.get(id)
+      if (!request) {
+        request = json(`https://www.wikidata.org/wiki/Special:EntityData/${id}.json`, fetcher)
+          .then(body => {
+            const candidate = body.entities?.[id]
+            return candidate && entityMatchesCode(candidate, code) ? candidate : undefined
+          })
+        entities.set(id, request)
+      }
+      return request
+    }
+    function loadArticle(lang: 'ru' | 'en', title: string) {
+      const key = `${lang}:${title}`
+      let request = articles.get(key)
+      if (!request) {
+        request = countryArticle(title, lang, fetcher).catch(() => undefined)
+        articles.set(key, request)
+      }
+      return request
+    }
+    const guessedTitle = (lang: 'ru' | 'en') => lang === 'en' ? englishTitles[code] || name.en : name.ru
+    // Use the first result verified against the requested country code.
     try {
-      const index = await countryEntityIndex(fetcher)
-      for (const id of index.get(code) || []) {
-        const body = await json(`https://www.wikidata.org/wiki/Special:EntityData/${id}.json`, fetcher)
-        const candidate = body.entities?.[id]
-        if (candidate && entityMatchesCode(candidate, code)) {
-          entity = candidate
-          entityId = id
-          break
+      const byIndex = async () => {
+        const index = await countryEntityIndex(fetcher)
+        for (const id of index.get(code) || []) {
+          const candidate = await loadEntity(id).catch(() => undefined)
+          if (candidate) return { entity: candidate, id }
         }
+        throw new Error('No entity for country code')
       }
-    } catch { /* Article identity remains a fallback when the ISO index is offline. */ }
+      const byArticle = async () => {
+        for (const lang of new Set<'ru' | 'en'>([language, 'en'])) {
+          const article = await loadArticle(lang, guessedTitle(lang))
+          const id = article?.wikibase_item
+          if (!/^Q\d+$/.test(id || '')) continue
+          const candidate = await loadEntity(id).catch(() => undefined)
+          if (candidate) return { entity: candidate, id }
+        }
+        throw new Error('No verified country article')
+      }
+      const match = await Promise.any([byIndex(), byArticle()])
+      entity = match.entity
+      entityId = match.id
+    } catch { /* The independently fetched population may still be available. */ }
 
-    for (const lang of new Set<'ru' | 'en'>([language, 'en'])) {
-      try {
-        const title = entity?.sitelinks?.[`${lang}wiki`]?.title || (lang === 'en' ? englishTitles[code] || name.en : name.ru)
-        const article = await countryArticle(title, lang, fetcher)
-        if (!/^Q\d+$/.test(article.wikibase_item || '')) continue
-        if (!entity) {
-          const body = await json(`https://www.wikidata.org/wiki/Special:EntityData/${article.wikibase_item}.json`, fetcher)
-          const candidate = body.entities?.[article.wikibase_item]
-          if (!candidate || !entityMatchesCode(candidate, code)) continue
-          entity = candidate
-          entityId = article.wikibase_item
-        }
-        if (article.wikibase_item !== entityId) continue
-        verifiedArticle = { article, language: lang }
-        break
-      } catch { /* The independent entity facts remain available. */ }
-    }
-    if (entity && verifiedArticle) {
-      const { article, language: articleLanguage } = verifiedArticle
-      if (typeof article.extract === 'string') profile.summary = countryIntroduction(article.extract, articleLanguage)
-      if ((profile.summary?.length || 0) < 160) {
-        try {
-          const introduction = await articleIntroduction(article.title, articleLanguage, fetcher)
-          if (introduction.wikibase_item === entityId) profile.summary = countryIntroduction(introduction.extract, articleLanguage) || profile.summary
-        } catch { /* Keep the verified short introduction. */ }
-      }
-      const url = article.content_urls?.desktop?.page
-      if (typeof url === 'string' && /^https:\/\/(ru|en)\.wikipedia\.org\//.test(url)) profile.article = { title: article.title, url, language: articleLanguage }
-    }
-    if (entity && !profile.summary) {
-      const description = entity.descriptions?.[language]?.value || entity.descriptions?.en?.value
-      if (description) profile.summary = `${description[0].toLocaleUpperCase(language)}${description.slice(1).replace(/[.]$/, '')}.`
-    }
     if (entity) {
+      const verifiedEntity = entity
+      const articleTask = (async () => {
+        for (const lang of new Set<'ru' | 'en'>([language, 'en'])) {
+          const title = verifiedEntity.sitelinks?.[`${lang}wiki`]?.title || guessedTitle(lang)
+          const article = await loadArticle(lang, title)
+          if (article?.wikibase_item !== entityId) continue
+          return { article, language: lang }
+        }
+      })()
       profile.entityUrl = `https://www.wikidata.org/wiki/${entityId}`
       const claims = entity.claims || {}
       const ids = (property: string, includeRegional = false) => [...new Set(
@@ -214,6 +223,26 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
       for (const key of ['capitals', 'languages', 'currencies'] as const) profile[key] = groups[key].flatMap(id => labels.has(id) ? [labels.get(id)!] : [])
       const area = currentClaims(claims.P2046).map(claim => claim.mainsnak?.datavalue?.value).find(value => value?.unit === 'http://www.wikidata.org/entity/Q712226' && Number(value.amount) > 0)
       if (area) profile.areaKm2 = Number(area.amount)
+      if (profile.areaKm2 != null || profile.capitals.length || profile.languages.length || profile.currencies.length || profile.population) {
+        onFacts?.({ ...profile })
+      }
+      const verifiedArticle = await articleTask
+      if (verifiedArticle) {
+        const { article, language: articleLanguage } = verifiedArticle
+        if (typeof article.extract === 'string') profile.summary = countryIntroduction(article.extract, articleLanguage)
+        if ((profile.summary?.length || 0) < 160) {
+          try {
+            const introduction = await articleIntroduction(article.title, articleLanguage, fetcher)
+            if (introduction.wikibase_item === entityId) profile.summary = countryIntroduction(introduction.extract, articleLanguage) || profile.summary
+          } catch { /* Keep the verified short introduction. */ }
+        }
+        const url = article.content_urls?.desktop?.page
+        if (typeof url === 'string' && /^https:\/\/(ru|en)\.wikipedia\.org\//.test(url)) profile.article = { title: article.title, url, language: articleLanguage }
+      }
+      if (!profile.summary) {
+        const description = entity.descriptions?.[language]?.value || entity.descriptions?.en?.value
+        if (description) profile.summary = `${description[0].toLocaleUpperCase(language)}${description.slice(1).replace(/[.]$/, '')}.`
+      }
       // An empty field can be legitimate, such as a territory outside World Bank coverage.
       profile.partial = !profile.article || !profile.summary
     }
@@ -222,7 +251,7 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
   return profile
 }
 
-export async function countryProfile(rawCode: string, language: 'ru' | 'en', refresh = false) {
+export async function countryProfile(rawCode: string, language: 'ru' | 'en', refresh = false, factsOnly = false) {
   const code = normalizeCountryCode(rawCode)
   if (!code) throw new Error('Unsupported country code')
   await cacheReady
@@ -230,8 +259,9 @@ export async function countryProfile(rawCode: string, language: 'ru' | 'en', ref
   const lifetime = entry?.value.partial ? 60_000 : 24 * 60 * 60_000
   if (!refresh && entry && Date.now() - entry.at < lifetime) return entry.value
   const running = requests.get(key)
-  if (running) return !refresh && entry ? entry.value : running
-  const request = fetchCountryProfile(code, language).then(value => {
+  if (running) return !refresh && entry ? entry.value : factsOnly ? running.facts : running.complete
+  const facts = Promise.withResolvers<CountryProfile>()
+  const request = fetchCountryProfile(code, language, fetch, facts.resolve).then(value => {
     // Refresh failures never replace facts that have already been verified.
     const previous = entry?.value
     const merged: CountryProfile = previous ? {
@@ -241,12 +271,17 @@ export async function countryProfile(rawCode: string, language: 'ru' | 'en', ref
       capitals: value.capitals.length ? value.capitals : previous.capitals,
       languages: value.languages.length ? value.languages : previous.languages,
       currencies: value.currencies.length ? value.currencies : previous.currencies,
+      areaKm2: value.areaKm2 ?? previous.areaKm2,
+      population: value.population ?? previous.population,
     } : value
     cache.set(key, { at: Date.now(), value: merged })
     if (merged.summary || merged.entityUrl) persistProfiles()
     return merged
   }).finally(() => requests.delete(key))
-  requests.set(key, request)
+  void request.then(facts.resolve, facts.reject)
+  // Some callers only need the complete profile.
+  void facts.promise.catch(() => {})
+  requests.set(key, { complete: request, facts: facts.promise })
   if (!refresh && entry) { void request.catch(() => {}); return entry.value }
-  return request
+  return factsOnly ? facts.promise : request
 }

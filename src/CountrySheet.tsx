@@ -4,23 +4,30 @@ import { CompareIcon } from './CompareIcon'
 import { CountryCategoryPalette, type CategoryMotion, type CardMotionPreference } from './CountryCategoryPalette'
 import { CountryCardTooltip, useCountryCardTooltip } from './CountryCardTooltip'
 import { CountryRating } from './CountryRating'
+import { savedPlaceRating } from './favoritePlaces'
 import { FlagImage } from './FlagImage'
 import type { CountryProfile } from './countryProfile'
 import { compactCountryFactOrder } from './countryFactLayout'
-import { cachedCountryProfile, restoreCountryProfile, refreshCountryProfile } from './countryProfileCache'
+import { cachedCountryProfile, fetchCountryFacts, restoreCountryProfile, refreshCountryProfile } from './countryProfileCache'
 import { useCountrySheetLayout } from './useCountrySheetLayout'
 import './country-sheet.css'
 
 export type CountryMark = {
   category: string
   score: number
+  scoreExplicit?: boolean | null
   note: string
   noteHtml?: string
   noteTitle?: string
   favorite?: boolean
 }
 
-export const emptyCountryMark: CountryMark = { category: '', score: 5, note: '', favorite: false }
+export const emptyCountryMark: CountryMark = { category: '', score: 0, scoreExplicit: false, note: '', favorite: false }
+
+function hasCountryDetails(profile: CountryProfile | null) {
+  return Boolean(profile && (profile.summary || profile.areaKm2 != null || profile.population ||
+    profile.capitals.length || profile.languages.length || profile.currencies.length))
+}
 
 type Props = {
   code: string
@@ -50,8 +57,10 @@ export default function CountrySheet({
   const text = (ru: string, en: string) => language === 'ru' ? ru : en
   const locale = language === 'ru' ? 'ru-RU' : 'en-US'
   const mark = saved ?? emptyCountryMark
-  const [profile, setProfile] = useState<CountryProfile | null>(null)
+  const rating = savedPlaceRating(saved)
+  const [profile, setProfile] = useState<CountryProfile | null>(() => cachedCountryProfile(code, language))
   const [loading, setLoading] = useState(true)
+  const hasDetails = hasCountryDetails(profile)
   const [retry, setRetry] = useState(0)
   const [sourceOpen, setSourceOpen] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
@@ -81,10 +90,15 @@ export default function CountrySheet({
     let active = true, received = false
     const cached = cachedCountryProfile(code, language)
     setProfile(cached)
-    setLoading(!cached)
+    setLoading(true)
     void restoreCountryProfile(code, language).then(value => {
-      if (active && !received && value) { setProfile(value); setLoading(false) }
+      if (active && !received && hasCountryDetails(value)) setProfile(value)
     }).catch(() => {})
+    if (!hasCountryDetails(cached) && !retry) {
+      void fetchCountryFacts(code, language).then(value => {
+        if (active && !received) setProfile(current => hasCountryDetails(current) ? current : value)
+      }).catch(() => {})
+    }
     void refreshCountryProfile(code, language, Boolean(retry)).then(value => {
       received = true
       if (active) setProfile(value)
@@ -121,9 +135,7 @@ export default function CountrySheet({
   const comparisonLabel = inComparison ? text('Убрать из сравнения', 'Remove from comparison') : text('Добавить в сравнение', 'Add to comparison')
   const favoriteLabel = mark.favorite ? text('Убрать из избранного', 'Remove from favorites') : text('Добавить в избранное', 'Add to favorites')
   const tipCategory = tooltip.target?.category
-  const tipLabel = tipCategory === null
-    ? (mark.favorite ? favoriteLabel : text('В избранное', 'Add to favorites'))
-    : tipCategory && categories.includes(tipCategory) ? categoryLabel(tipCategory) : ''
+  const tipLabel = tipCategory && categories.includes(tipCategory) ? categoryLabel(tipCategory) : ''
   const resizeLabel = text('Изменить размер карточки', 'Resize country card')
   const modeLabel = text('Вид карточки', 'Card view')
   const modes = [
@@ -200,7 +212,7 @@ export default function CountrySheet({
           <CompareIcon size={19}/>
         </button>}
         <button type="button" className="country-head-action country-favorite" aria-pressed={Boolean(mark.favorite)}
-          aria-label={favoriteLabel} {...tooltip.handlers(null)} onClick={() => {
+          aria-label={favoriteLabel} onClick={() => {
             if (reportSave(onCommit({ favorite: !mark.favorite }))) setMotion({ category: mark.category, jump: false })
           }}>
           <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
@@ -213,7 +225,7 @@ export default function CountrySheet({
       </header>
 
       <div className="country-rating-row">
-        <CountryRating value={mark.score} language={language} onCommit={score => reportSave(onCommit({ score }))}/>
+        <CountryRating value={rating ?? 0} unrated={rating === null} language={language} onCommit={score => reportSave(onCommit({ score }))}/>
         <CountryCategoryPalette categories={categories} selected={mark.category} favorite={Boolean(mark.favorite)}
           label={categoryLabel} color={getCategoryColor} ariaLabel={text('Категория отметки', 'Mark category')}
           motion={motion} motionPreference={motionPreference} tooltipHandlers={tooltip.handlers} onSelect={category => {
@@ -228,8 +240,8 @@ export default function CountrySheet({
             placeholder={text('Что для вас важно в этой стране?', 'What matters to you about this country?')}
             onChange={event => reportSave(onCommit({ note: event.target.value }))}/>
         </label>
-        {code && <section className="country-sheet-about" aria-label={text('О стране', 'About the country')} aria-busy={loading}>
-          {loading ? <div className="country-profile-loading" role="status">{text('Загружаю справку…', 'Loading country facts…')}</div> : <>
+        {code && <section className="country-sheet-about" aria-label={text('О стране', 'About the country')} aria-busy={loading && !hasDetails}>
+          {loading && !hasDetails ? <div className="country-profile-loading" role="status">{text('Загружаю справку…', 'Loading country facts…')}</div> : <>
             <dl ref={factsNode} className="country-facts">
               {profile?.areaKm2 != null && <div title={number(profile.areaKm2) + ' ' + text('км²', 'km²')}>
                 <dt>{text('Площадь', 'Area')}</dt><dd>{compactNumber(profile.areaKm2)} {text('км²', 'km²')}</dd>
@@ -247,8 +259,8 @@ export default function CountrySheet({
                 <dt>{text('Население', 'Population')}</dt><dd>{compactNumber(profile.population.value)}</dd>
               </div>}
             </dl>
-            {(!profile || profile.partial) && <small className="country-facts-unavailable">
-              {profile?.summary || profile?.capitals?.length || profile?.areaKm2
+            {!loading && (!profile || profile.partial) && <small className="country-facts-unavailable">
+              {hasDetails
                 ? text('Не удалось обновить часть источников.', 'Some sources could not be refreshed.')
                 : text('Не удалось загрузить справку о стране.', 'Country information could not be loaded.')}
               <button type="button" onClick={() => setRetry(value => value + 1)}>{text('Повторить', 'Retry')}</button>

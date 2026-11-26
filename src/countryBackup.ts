@@ -1,6 +1,7 @@
 import type { Place } from './App'
 import { normalizePlaceCategory } from './categorySettings'
 import { inlineLegacyNoteTitle } from './countryNotes'
+import { readPlaceAddedAt } from './placeAddedAt'
 
 function backupNumber(value: unknown) {
   return typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : NaN
@@ -28,6 +29,8 @@ export function readBackupPlaces(value: unknown): Place[] {
       score: Number.isFinite(score) ? score : 5,
       category: normalizePlaceCategory(place.category),
       favorite: place.favorite === true,
+      favoriteAddedAt: place.favorite === true ? readPlaceAddedAt(place.favoriteAddedAt)?.toISOString() : undefined,
+      scoreExplicit: Number.isFinite(score) && typeof place.scoreExplicit === 'boolean' ? place.scoreExplicit : undefined,
       note: typeof place.note === 'string' ? place.note : '',
       noteHtml: typeof place.noteHtml === 'string' ? place.noteHtml : '',
     })
