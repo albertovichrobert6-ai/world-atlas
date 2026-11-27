@@ -6,6 +6,7 @@ export type CountryProfile = {
   languages: string[]
   currencies: string[]
   areaKm2?: number
+  areaSource?: string
   population?: { value: number; year: number; url: string }
   entityUrl?: string
   partial: boolean

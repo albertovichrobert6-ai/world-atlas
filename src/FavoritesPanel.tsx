@@ -26,8 +26,8 @@ const accent = (color: string) => ({ '--favorite-accent': color } as CSSProperti
 
 function FavoriteFlag({ code }: { code: string }) {
   return code
-    ? <FlagImage className="favorites-flag" code={code} width={44} height={29} alt="" loading="lazy" hideTooltip/>
-    : <span className="favorites-flag favorites-flag-fallback"><Flag size={16} aria-hidden="true"/></span>
+    ? <FlagImage className="favorites-flag" code={code} alt="" loading="lazy" hideTooltip/>
+    : <span className="flag-thumbnail favorites-flag favorites-flag-fallback"><Flag size={16} aria-hidden="true"/></span>
 }
 
 export function FavoritesPanel({

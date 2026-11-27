@@ -11,7 +11,7 @@ import { CountTooltip } from './CountTooltip'
 import { useWorkspace } from './WorkspaceContext'
 import { readWorkspaceJson, type WorkspaceStorage } from './workspaceModel'
 import { hasPlaceNote, noteExcerpt, NOTE_COLOR } from './countryNotes'
-import { flagCircleCrop, loadFlagImage } from './flagAssets'
+import { flagCircleCrop, flagCircleFit, flagThumbnailLayout, loadFlagImage } from './flagAssets'
 import { constellationArrival, constellationEntrance, constellationEntrancePlan, constellationEntrancePoint, CONSTELLATION_ARRIVAL_DURATION, CONSTELLATION_ENTRANCE_DURATION } from './constellationEntrance'
 import { reconcileConstellation } from './constellationReconcile'
 import { placeConstellationCaptions } from './constellationLabels'
@@ -438,7 +438,10 @@ export default function CountryConstellation({ places, categories, categoryCount
       const paint = sprite.getContext('2d')!
       paint.beginPath(); paint.arc(64,64,64,0,Math.PI*2); paint.clip()
       paint.fillStyle = '#25323a'; paint.fillRect(0,0,128,128)
-      if (loaded) {
+      if (loaded && flagThumbnailLayout(code) === 'whole') {
+        const fit = flagCircleFit(image.naturalWidth,image.naturalHeight,128)
+        paint.drawImage(image,fit.x,fit.y,fit.width,fit.height)
+      } else if (loaded) {
         const crop = flagCircleCrop(code,image.naturalWidth,image.naturalHeight)
         paint.drawImage(image,crop.x,crop.y,crop.width,crop.height,0,0,128,128)
       } else {

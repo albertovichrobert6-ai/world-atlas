@@ -35,7 +35,7 @@ function useBox(ref: RefObject<HTMLElement | null>) {
 }
 function CountryName({place,props,names=true,favorite=true}: {place:ChartPlace;props:Props;names?:boolean;favorite?:boolean}) {
   const code = props.getFlagCode(place)
-  return <span className="ac-country-name">{code && <FlagImage code={code} alt="" width="20" height="14" loading="lazy" hideTooltip/>}{names && <span>{props.getLabel(place)}</span>}{favorite && place.favorite && <Star className="ac-favorite" style={{color:props.getCategoryColor(place.category)}} size={11} fill="currentColor" aria-hidden="true"/>}</span>
+  return <span className="ac-country-name">{code && <FlagImage code={code} alt="" width={21} loading="lazy" hideTooltip/>}{names && <span>{props.getLabel(place)}</span>}{favorite && place.favorite && <Star className="ac-favorite" style={{color:props.getCategoryColor(place.category)}} size={11} fill="currentColor" aria-hidden="true"/>}</span>
 }
 type ViewProps = { places:ChartPlace[]; settings:ChartSettings; props:Props; color:(place:ChartPlace)=>string; number:(value:number)=>string }
 

@@ -5,6 +5,10 @@ const rad = Math.PI / 180
 const mercatorY = (latitude:number) => Math.log(Math.tan(Math.PI/4+Math.max(-85.051128,Math.min(85.051128,latitude))*rad/2))
 const latitudeFromY = (y:number) => (2*Math.atan(Math.exp(y))-Math.PI/2)/rad
 const wrap = (longitude:number) => ((longitude+180)%360+360)%360-180
+const signedArea = (ring: number[][]) => ring.reduce((sum, p, i) => {
+  const q = ring[(i + 1) % ring.length]
+  return sum + p[0] * q[1] - q[0] * p[1]
+}, 0)
 export function moveAnchor(origin:number[], start:number[], pointer:number[]):number[] {
   return [origin[0]+wrap(pointer[0]-start[0]),latitudeFromY(mercatorY(origin[1])+mercatorY(pointer[1])-mercatorY(start[1]))]
 }
@@ -21,11 +25,15 @@ export function moveCountry(feature:Feature, origin:number[], destination:number
   const geometry=feature.geometry as Geometry
   if(geometry.type!=='Polygon'&&geometry.type!=='MultiPolygon')throw new Error('Unsupported geometry')
   const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates
-  const mapped:Feature<MultiPolygon>={type:'Feature',properties:feature.properties,geometry:{type:'MultiPolygon',coordinates:polygons.map(poly=>poly.map(ring=>ring.map(transform)))}}
+  const coordinates = polygons.map(polygon => polygon.map((ring, index) => {
+    const points = ring.map(transform)
+    // D3's spherical clipper takes clockwise exteriors and counterclockwise holes.
+    return (signedArea(ring) < 0) === (index === 0) ? points : points.reverse()
+  }))
+  const mapped:Feature<MultiPolygon>={type:'Feature',properties:feature.properties,geometry:{type:'MultiPolygon',coordinates}}
   // D3's spherical clipper splits rings at the antimeridian; projecting to
   // degrees and rebuilding GeoJSON prevents long lines across the world.
   const result:number[][][][]=[];let rings:number[][][]=[];let ring:number[][]=[]
-  const signedArea=(r:number[][])=>r.reduce((sum,p,i)=>{const q=r[(i+1)%r.length];return sum+p[0]*q[1]-q[0]*p[1]},0)
   const contains=(r:number[][],point:number[])=>{let inside=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside}return inside}
   const sink={point(x:number,y:number){ring.push([x,-y])},lineStart(){ring=[]},lineEnd(){if(ring.length>=3){ring.push([...ring[0]]);rings.push(ring)}},polygonStart(){rings=[]},polygonEnd(){
     // Clipping can produce several exterior rings from one polygon. Treating

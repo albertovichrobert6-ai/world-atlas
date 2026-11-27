@@ -72,7 +72,7 @@ test('a quota error during import restores the original workspace entries', () =
 })
 
 test('existing atlas migrates in place and new workspaces start with isolated storage',()=>{
-  const backend=new MemoryStorage(),original=JSON.stringify({places:[{id:'country',note:'Original note',favorite:true}],language:'en'})
+  const backend=new MemoryStorage(),original=JSON.stringify({places:[{id:'country',name:'',country:'France',category:'Visited',note:'Original note',favorite:true}],language:'en'})
   backend.setItem('world-atlas-v1',original);backend.setItem('world-atlas-comparison-v1','{"users":{"FR":{"health":8}}}')
   const registry=readWorkspaceRegistry(backend)
   assert.equal(registry.activeId,'main');assert.equal(registry.items.length,1)
@@ -85,6 +85,19 @@ test('existing atlas migrates in place and new workspaces start with isolated st
   }
   assert.equal(main.getItem('world-atlas-v1'),original)
   assert.deepEqual(workspaceSummary(main),{places:1,favorites:1,notes:1})
+})
+
+test('workspace counts tagged countries separately from country notes and favorites',()=>{
+  const backend=new MemoryStorage()
+  backend.setItem('world-atlas-v1',JSON.stringify({places:[
+    {name:'France',country:'France',category:'Visited'},
+    {name:'',country:'Germany',category:'',note:'Country note',favorite:true},
+    {name:'',country:'Greenland',category:'Considering'},
+    {name:'Paris',country:'France',category:'Visited',note:'Legacy city note',favorite:true},
+    {name:'',country:'',category:'Visited'},
+    null,
+  ]}))
+  assert.deepEqual(workspaceSummary(backend),{places:2,favorites:1,notes:1})
 })
 
 test('deletion switches to a remaining workspace and late editor writes cannot resurrect it',()=>{

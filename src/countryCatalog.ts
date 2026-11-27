@@ -56,6 +56,13 @@ export function placeNameLabel(place: {name:string;country:string}) {
   return nameCode&&(!countryCode||nameCode===countryCode)?'':place.name
 }
 
+export function isCountryPlace(place: unknown): place is { name: string; country: string } {
+  if (!place || typeof place !== 'object') return false
+  const { name = '', country } = place as { name?: unknown; country?: unknown }
+  return typeof name === 'string' && typeof country === 'string' &&
+    Boolean(normalizeCountryCode(countryCodeFromName(country))) && !placeNameLabel({ name, country })
+}
+
 export function buildCountryCandidates(candidates: CountryCandidate[], language: 'ru' | 'en'): CountryCandidate[] {
   const metadata = new Map<string, CountryCandidate>()
   for (const candidate of candidates) {

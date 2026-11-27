@@ -1,3 +1,6 @@
+import { normalizePlaceCategory } from './categorySettings'
+import { isCountryPlace } from './countryCatalog'
+
 export const WORKSPACES_KEY='world-atlas-workspaces-v1'
 export const WORKSPACE_DATA_KEY='world-atlas-v1'
 export const MAX_WORKSPACES=6
@@ -69,6 +72,18 @@ export function removeWorkspace(registry:WorkspaceRegistry,id:string):WorkspaceR
 export function workspaceSummary(storage:Pick<Storage,'getItem'>){
   try{
     const data=JSON.parse(storage.getItem(WORKSPACE_DATA_KEY)||'{}'),places=Array.isArray(data.places)?data.places:[]
-    return {places:places.length,favorites:places.filter((place:any)=>place.favorite).length,notes:places.filter((place:any)=>place.note?.trim()||place.noteTitle?.trim()).length}
+    return summarizeWorkspacePlaces(places)
   }catch{return {places:0,favorites:0,notes:0}}
+}
+
+export function summarizeWorkspacePlaces(places: readonly unknown[]) {
+  const counts = { places: 0, favorites: 0, notes: 0 }
+  for (const place of places) {
+    if (!isCountryPlace(place)) continue
+    const entry = place as typeof place & { category?: unknown; favorite?: unknown; note?: unknown; noteTitle?: unknown }
+    if (normalizePlaceCategory(entry.category)) counts.places++
+    if (entry.favorite) counts.favorites++
+    if ([entry.note, entry.noteTitle].some(note => typeof note === 'string' && note.trim())) counts.notes++
+  }
+  return counts
 }

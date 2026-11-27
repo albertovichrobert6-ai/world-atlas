@@ -84,7 +84,7 @@ export default function ComparisonManager(props: Props) {
           </section>
         }):countries.filter(country=>matches(country.name,country.code)).map(country=>{
           const index=countries.findIndex(item=>item.code===country.code)
-          return <div className="compare-manager-country" key={country.code}><FlagImage code={country.code} alt=""/><b>{country.name}</b><button type="button" className="compare-manager-experience" onClick={()=>props.onExperience(country.code)}>{country.experience==='lived'?text('Жил здесь','Lived here'):country.experience==='visited'?text('Был','Visited'):text('Не был','Never visited')}</button><div className="compare-manager-actions">
+          return <div className="compare-manager-country" key={country.code}><FlagImage code={country.code} width={33} alt=""/><b>{country.name}</b><button type="button" className="compare-manager-experience" onClick={()=>props.onExperience(country.code)}>{country.experience==='lived'?text('Жил здесь','Lived here'):country.experience==='visited'?text('Был','Visited'):text('Не был','Never visited')}</button><div className="compare-manager-actions">
             {action(text('Поднять страну','Move country up'),()=>props.onMoveCountry(country.code,-1),<ArrowUp size={13}/>,index===0)}
             {action(text('Опустить страну','Move country down'),()=>props.onMoveCountry(country.code,1),<ArrowDown size={13}/>,index===countries.length-1)}
             {action(text('Убрать страну из сравнения','Remove country from comparison'),()=>props.onRemoveCountry(country.code),<X size={14}/>)}

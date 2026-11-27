@@ -7,6 +7,7 @@ import { CountryRating } from './CountryRating'
 import { savedPlaceRating } from './favoritePlaces'
 import { FlagImage } from './FlagImage'
 import type { CountryProfile } from './countryProfile'
+import { countryArea, countryAreaLabel, formatCountryArea } from './countryArea'
 import { compactCountryFactOrder } from './countryFactLayout'
 import { cachedCountryProfile, fetchCountryFacts, restoreCountryProfile, refreshCountryProfile } from './countryProfileCache'
 import { useCountrySheetLayout } from './useCountrySheetLayout'
@@ -25,7 +26,7 @@ export type CountryMark = {
 export const emptyCountryMark: CountryMark = { category: '', score: 0, scoreExplicit: false, note: '', favorite: false }
 
 function hasCountryDetails(profile: CountryProfile | null) {
-  return Boolean(profile && (profile.summary || profile.areaKm2 != null || profile.population ||
+  return Boolean(profile && (profile.summary || profile.population ||
     profile.capitals.length || profile.languages.length || profile.currencies.length))
 }
 
@@ -58,6 +59,7 @@ export default function CountrySheet({
   const locale = language === 'ru' ? 'ru-RU' : 'en-US'
   const mark = saved ?? emptyCountryMark
   const rating = savedPlaceRating(saved)
+  const area = countryArea(code)
   const [profile, setProfile] = useState<CountryProfile | null>(() => cachedCountryProfile(code, language))
   const [loading, setLoading] = useState(true)
   const hasDetails = hasCountryDetails(profile)
@@ -180,7 +182,7 @@ export default function CountrySheet({
         if (!(event.target as Element).closest('button')) tooltip.hide()
         layout.start('move', event)
       }}>
-        {code && <FlagImage code={code} alt="" width="31" height="22" hideTooltip/>}
+        {code && <FlagImage code={code} alt="" width={30} hideTooltip/>}
         <h2 title={name}>{name}</h2>
         <button ref={modeTrigger} type="button" className="country-head-action country-mode-trigger"
           aria-label={modeLabel} title={modeLabel} popoverTarget={modeMenuId}>
@@ -226,11 +228,11 @@ export default function CountrySheet({
 
       <div className="country-rating-row">
         <CountryRating value={rating ?? 0} unrated={rating === null} language={language} onCommit={score => reportSave(onCommit({ score }))}/>
-        <CountryCategoryPalette categories={categories} selected={mark.category} favorite={Boolean(mark.favorite)}
+        {categories.length > 0 && <CountryCategoryPalette categories={categories} selected={mark.category} favorite={Boolean(mark.favorite)}
           label={categoryLabel} color={getCategoryColor} ariaLabel={text('Категория отметки', 'Mark category')}
           motion={motion} motionPreference={motionPreference} tooltipHandlers={tooltip.handlers} onSelect={category => {
             if (reportSave(onCommit({ category }))) setMotion({ category, jump: true })
-          }}/>
+          }}/>}
       </div>
 
       {mode !== 'mini' && <>
@@ -241,11 +243,10 @@ export default function CountrySheet({
             onChange={event => reportSave(onCommit({ note: event.target.value }))}/>
         </label>
         {code && <section className="country-sheet-about" aria-label={text('О стране', 'About the country')} aria-busy={loading && !hasDetails}>
-          {loading && !hasDetails ? <div className="country-profile-loading" role="status">{text('Загружаю справку…', 'Loading country facts…')}</div> : <>
             <dl ref={factsNode} className="country-facts">
-              {profile?.areaKm2 != null && <div title={number(profile.areaKm2) + ' ' + text('км²', 'km²')}>
-                <dt>{text('Площадь', 'Area')}</dt><dd>{compactNumber(profile.areaKm2)} {text('км²', 'km²')}</dd>
-              </div>}
+              <div data-country-area={code} title={formatCountryArea(area, language)}>
+                <dt>{countryAreaLabel(area, language)}</dt><dd>{formatCountryArea(area, language, true)}</dd>
+              </div>
               {!!profile?.languages?.length && <div title={profile.languages.join(', ')}>
                 <dt>{text('Языки', 'Languages')}</dt><dd>{profile.languages.join(', ')}</dd>
               </div>}
@@ -259,20 +260,20 @@ export default function CountrySheet({
                 <dt>{text('Население', 'Population')}</dt><dd>{compactNumber(profile.population.value)}</dd>
               </div>}
             </dl>
+            {loading && !hasDetails && <div className="country-profile-loading" role="status">{text('Загружаю справку…', 'Loading country facts…')}</div>}
             {!loading && (!profile || profile.partial) && <small className="country-facts-unavailable">
               {hasDetails
                 ? text('Не удалось обновить часть источников.', 'Some sources could not be refreshed.')
                 : text('Не удалось загрузить справку о стране.', 'Country information could not be loaded.')}
               <button type="button" onClick={() => setRetry(value => value + 1)}>{text('Повторить', 'Retry')}</button>
             </small>}
-        </>}
         {mode==='full'&&profile?.summary&&<div className={'country-summary'+(summaryOpen?' is-expanded':'')}>
           <p ref={summaryNode} lang={profile.article?.language}>{profile.summary}</p>
           {(summaryOpen||summaryClipped)&&<button type="button" aria-expanded={summaryOpen} onClick={()=>setSummaryOpen(open=>!open)}>
             {summaryOpen?text('Свернуть текст','Less'):text('Ещё','More')}
           </button>}
         </div>}
-        {mode === 'full' && (profile?.article || profile?.entityUrl || profile?.population) && <div className="country-source-controls">
+        {mode === 'full' && (area || profile?.article || profile?.entityUrl || profile?.population) && <div className="country-source-controls">
             <button
               type="button"
               className="country-source-toggle"
@@ -280,13 +281,14 @@ export default function CountrySheet({
               onClick={() => setSourceOpen(open => !open)}
             >{text('Источники', 'Sources')}<ChevronDown size={10}/></button>
         </div>}
-        {mode === 'full' && sourceOpen && profile && <div className="country-sources">
-            {profile.article && <>
+        {mode === 'full' && sourceOpen && <div className="country-sources">
+            {area && <a href={area.source} target="_blank" rel="noreferrer">{countryAreaLabel(area, language)}<ExternalLink size={10}/></a>}
+            {profile?.article && <>
               <a href={profile.article.url} target="_blank" rel="noreferrer">Wikipedia · {profile.article.title}<ExternalLink size={10}/></a>
               <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0 · {text('сокращённый текст', 'abridged text')}</a>
             </>}
-            {profile.entityUrl && <a href={profile.entityUrl} target="_blank" rel="noreferrer">Wikidata · CC0<ExternalLink size={10}/></a>}
-            {profile.population && <a href={profile.population.url} target="_blank" rel="noreferrer">World Bank · {profile.population.year}<ExternalLink size={10}/></a>}
+            {profile?.entityUrl && <a href={profile.entityUrl} target="_blank" rel="noreferrer">Wikidata · CC0<ExternalLink size={10}/></a>}
+            {profile?.population && <a href={profile.population.url} target="_blank" rel="noreferrer">World Bank · {profile.population.year}<ExternalLink size={10}/></a>}
         </div>}
       </section>}
       </>}

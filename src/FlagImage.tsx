@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react'
-import { flagAssetUrls } from './flagAssets'
+import { flagAssetUrls, flagThumbnailLayout } from './flagAssets'
 import './flags.css'
 
-type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> & { code: string; hideTooltip?: boolean }
+type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError' | 'width' | 'height'> & { code: string; width?: number; hideTooltip?: boolean }
 
 function FlagAsset({ code, className = '', alt = '', hideTooltip = false, ...props }: Props) {
   const [attempt, setAttempt] = useState(0)
@@ -15,8 +15,8 @@ function FlagAsset({ code, className = '', alt = '', hideTooltip = false, ...pro
     if (image?.complete && !image.naturalWidth) retry()
   }, [attempt])
   const urls = flagAssetUrls(code)
-  if (!urls[attempt]) return <span className={`flag-asset-fallback ${className}`} style={{ width: props.width, height: props.height, ...props.style }} title={hideTooltip ? undefined : code} role="img" aria-label={alt || code}>{code}</span>
-  return <img {...props} ref={imageRef} className={`flag-image ${className}`} src={urls[attempt]} alt={alt} onError={retry}/>
+  if (!urls[attempt]) return <span className={`flag-thumbnail flag-asset-fallback ${className}`} style={{ width: props.width, ...props.style }} title={hideTooltip ? undefined : code} role="img" aria-label={alt || code}>{code}</span>
+  return <img {...props} ref={imageRef} className={`flag-thumbnail flag-image ${className}`} data-flag-layout={flagThumbnailLayout(code)} src={urls[attempt]} alt={alt} onError={retry}/>
 }
 
 export function FlagImage(props: Props) {

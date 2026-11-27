@@ -1,41 +1,28 @@
-import type { ErrorEvent, ExpressionSpecification, LayerSpecification, Map as AtlasMap, MapSourceDataEvent, StyleSpecification } from 'maplibre-gl'
-import { mapNameExpression } from './mapInteractions'
+import type { ErrorEvent, Map as AtlasMap, MapSourceDataEvent, StyleSpecification } from 'maplibre-gl'
 import { normalizeMapTheme, type MapTheme } from './mapThemes'
 
 const openFreeMap = 'https://tiles.openfreemap.org/styles/liberty'
 const carto = 'https://basemaps.cartocdn.com/gl'
 const loadTimeout = 7_000
 
-const palettes: Record<MapTheme, [water: string, land: string, border: string]> = {
-  'Физическая': ['#dbeaf0', '#dce4cb', '#8b9c85'],
-  'Регионы': ['#d5e4e8', '#e5ebe0', '#557f79'],
-  'Категории': ['#dce7ea', '#eef0ec', '#929d9e'],
-  'Тёмная': ['#192931', '#27353a', '#617780'],
+const palettes: Record<MapTheme, [water: string, land: string, border: string, target: string]> = {
+  'Физическая': ['#dbeaf0', '#dce4cb', '#67776d', '#2d6152'],
+  'Регионы': ['#d5e4e8', '#e5ebe0', '#557f79', '#2d6152'],
+  'Категории': ['#dce7ea', '#eef0ec', '#707d80', '#2d6152'],
+  'Тёмная': ['#192931', '#27353a', '#87999e', '#a2cebc'],
+}
+
+export function countryMapPalette(theme: MapTheme) {
+  const [water, land, border, target] = palettes[theme]
+  return { water, land, border, target }
 }
 
 function localBasemap(theme: string): StyleSpecification {
-  const [water] = palettes[normalizeMapTheme(theme)]
+  const { water } = countryMapPalette(normalizeMapTheme(theme))
   return {
     version: 8, sources: {},
     layers: [{ id: 'background', type: 'background', paint: { 'background-color': water } }],
   }
-}
-
-export function localCountryLayers(theme: string, language: 'ru' | 'en', borders: boolean, labels: boolean): LayerSpecification[] {
-  const [, land, border] = palettes[normalizeMapTheme(theme)]
-  const source = 'atlas-country-hover'
-  const dark = theme === 'Тёмная'
-  return [
-    { id: 'local-country-land', type: 'fill', source, paint: { 'fill-color': land, 'fill-antialias': false } },
-    { id: 'local-country-boundary', type: 'line', source, layout: { visibility: borders ? 'visible' : 'none' }, paint: { 'line-color': border, 'line-width': 0.9 } },
-    { id: 'local-country-label', type: 'symbol', source, layout: {
-      visibility: labels ? 'visible' : 'none', 'text-field': mapNameExpression(language) as ExpressionSpecification, 'text-font': ['sans-serif'],
-      'text-size': ['interpolate', ['linear'], ['zoom'], 1, 10, 5, 14],
-      'text-max-width': 9, 'text-padding': 5,
-    }, paint: {
-      'text-color': dark ? '#e9f1f4' : '#293f49', 'text-halo-color': land, 'text-halo-width': 1.2,
-    } },
-  ]
 }
 
 // A parsed style can still have an unusable vector source. Wait for a tile

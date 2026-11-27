@@ -935,8 +935,8 @@
     },
     "QA": {
       "source": "https://flagcdn.com/qa.svg",
-      "aspectRatio": 4.166666666666667,
-      "sha256": "652c6754ceb86e160a88c0e177bf0a2444d1fc7098fc7df63cc74b4531e046c4"
+      "aspectRatio": 2.5454545454545454,
+      "sha256": "996de0b77806d1dbc0d8936d692c464cf65a906bdc35015d67a6fc0929ee01e1"
     },
     "RE": {
       "source": "https://flagcdn.com/re.svg",

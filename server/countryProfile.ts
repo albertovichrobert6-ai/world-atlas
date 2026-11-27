@@ -1,4 +1,5 @@
 import { getCountryNames, normalizeCountryCode } from '../src/countryCatalog.ts'
+import { withCountryArea } from '../src/countryArea.ts'
 import type { CountryProfile } from '../src/countryProfile.ts'
 import { readFile, mkdir, writeFile, rename } from 'node:fs/promises'
 import { dirname } from 'node:path'
@@ -17,7 +18,9 @@ let countryIndexRequest: Promise<Map<string, string[]>> | undefined
 const cacheFile = process.env.WORLD_ATLAS_COUNTRY_CACHE_FILE || fileURLToPath(new URL('../data/country-profiles.json', import.meta.url))
 const cacheReady = readFile(cacheFile, 'utf8').then(raw => {
   for (const [key, entry] of Object.entries(JSON.parse(raw)) as [string, { at: number; value: CountryProfile }][]) {
-    if (Number.isFinite(entry?.at) && entry.value?.code === key.split(':')[0] && Array.isArray(entry.value.capitals) && Array.isArray(entry.value.languages) && Array.isArray(entry.value.currencies)) cache.set(key, entry)
+    if (Number.isFinite(entry?.at) && entry.value?.code === key.split(':')[0] && Array.isArray(entry.value.capitals) && Array.isArray(entry.value.languages) && Array.isArray(entry.value.currencies)) {
+      cache.set(key, { at: entry.at, value: withCountryArea(entry.value) })
+    }
   }
 }).catch(() => {})
 let cacheWrite: Promise<void> = Promise.resolve()
@@ -125,7 +128,7 @@ async function countryArticle(title: string, language: 'ru' | 'en', fetcher: Fet
 }
 
 export async function fetchCountryProfile(code: string, language: 'ru' | 'en', fetcher: Fetcher = fetch, onFacts?: (facts: CountryProfile) => void): Promise<CountryProfile> {
-  const profile: CountryProfile = { code, capitals: [], languages: [], currencies: [], partial: true }
+  const profile = withCountryArea({ code, capitals: [], languages: [], currencies: [], partial: true })
   const name = getCountryNames().find(country => country.code === code)
   if (!name) return profile
   let sourceFailed = false
@@ -221,8 +224,6 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
         } catch { sourceFailed = true }
       }))
       for (const key of ['capitals', 'languages', 'currencies'] as const) profile[key] = groups[key].flatMap(id => labels.has(id) ? [labels.get(id)!] : [])
-      const area = currentClaims(claims.P2046).map(claim => claim.mainsnak?.datavalue?.value).find(value => value?.unit === 'http://www.wikidata.org/entity/Q712226' && Number(value.amount) > 0)
-      if (area) profile.areaKm2 = Number(area.amount)
       if (profile.areaKm2 != null || profile.capitals.length || profile.languages.length || profile.currencies.length || profile.population) {
         onFacts?.({ ...profile })
       }
@@ -271,7 +272,6 @@ export async function countryProfile(rawCode: string, language: 'ru' | 'en', ref
       capitals: value.capitals.length ? value.capitals : previous.capitals,
       languages: value.languages.length ? value.languages : previous.languages,
       currencies: value.currencies.length ? value.currencies : previous.currencies,
-      areaKm2: value.areaKm2 ?? previous.areaKm2,
       population: value.population ?? previous.population,
     } : value
     cache.set(key, { at: Date.now(), value: merged })

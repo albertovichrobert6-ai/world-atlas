@@ -74,13 +74,7 @@
 }
 
 .country-sheet-head:active { cursor: grabbing; }
-.country-sheet-head > :is(img, .flag-asset-fallback) {
-  width: 31px;
-  height: 22px;
-  flex: none;
-  border-radius: 3px;
-  object-fit: contain;
-}
+.country-sheet-head > .flag-thumbnail { border-radius: 3px; }
 
 .country-sheet-head h2 {
   flex: 1;

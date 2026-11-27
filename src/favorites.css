@@ -35,8 +35,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px 10px;
-  padding: 5px 0 8px;
-  border-bottom: 1px solid var(--favorites-line);
+  padding: 10px 0 4px;
   color: var(--muted);
   font-size: 11px;
 }
@@ -124,15 +123,13 @@
 }
 
 .favorites-flag {
-  width: 44px;
-  height: 29px;
-  flex: none;
+  width: 45px;
   border-radius: 4px;
-  object-fit: cover;
   box-shadow: 0 3px 8px #0004;
   transition: transform 200ms;
 }
 
+.favorites-flag[data-flag-layout=whole] { box-shadow: none; }
 .favorites-flag-fallback { display: grid; place-items: center; background: var(--favorites-hover); color: var(--muted); }
 .favorites-country:hover .favorites-flag { transform: scale(1.08); }
 .favorites-name { max-width: 100%; overflow-wrap: anywhere; font-size: 12px; font-weight: 600; }

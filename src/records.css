@@ -20,7 +20,6 @@
 .records-country-list{min-height:0;flex:1;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:3px}
 .records-country{position:relative;width:100%;display:flex;align-items:center;gap:5px;flex:none;min-height:49px;padding:4px 5px;border-radius:6px;text-align:left;border:1px solid transparent!important}
 .records-country-select{display:flex;align-items:center;gap:8px;flex:1;min-width:0;align-self:stretch;padding:3px 1px;text-align:left}
-.records-country-select>img{width:24px;height:17px;object-fit:contain;flex:none;border-radius:2px}
 .records-country-select>.records-country-copy{display:grid;gap:3px;flex:1;min-width:0}
 .records-country-name{display:flex;align-items:center;gap:6px;min-width:0}
 .records-country-select small{padding-right:65px}
@@ -28,7 +27,6 @@
 .records-country-actions>button{display:grid;place-items:center;padding:0;width:19px;height:19px;color:var(--muted)}
 .records-country-actions>button:hover{color:var(--record-note);background:var(--panel2)}
 .records-country-actions .records-favorite-button[aria-pressed=true]{color:var(--record-category)}.records-country-actions .records-favorite-button:hover{color:var(--record-category)}
-.records-country>img,.records-picker img{flex:none;width:24px;height:17px;object-fit:contain;border-radius:2px}
 .records-country b{font-size:11px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .records-country small{color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .records-country.is-active{background:color-mix(in srgb,var(--record-note) 10%,var(--panel));border-color:color-mix(in srgb,var(--record-note) 40%,transparent)!important}

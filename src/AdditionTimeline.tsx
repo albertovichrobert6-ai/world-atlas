@@ -116,7 +116,7 @@ export default function AdditionTimeline({places,timeline,period,balanceAt,setti
     </div>}
     {detail&&createPortal(<div className={`ac-timeline-tooltip${lightMode?' is-light':''}`} role="tooltip" data-below={detail.below}
       style={{left:`clamp(122px, ${detail.left}px, calc(100vw - 122px))`,top:detail.top}}>
-      <div>{flag&&<FlagImage code={flag} alt="" width="16" height="11" hideTooltip/>}{settings.showNames&&<strong>{getLabel(detail.entry.place)}</strong>}{settings.showValues&&<b>{number(detail.entry.place.score)} / 10</b>}</div>
+      <div>{flag&&<FlagImage code={flag} alt="" width={15} hideTooltip/>}{settings.showNames&&<strong>{getLabel(detail.entry.place)}</strong>}{settings.showValues&&<b>{number(detail.entry.place.score)} / 10</b>}</div>
       <span>{actionLabel(detail.entry.kind)} · {timestamp(detail.entry.place,detail.entry.time)}</span><small>{getCategoryLabel(detail.entry.place.category)}</small>
     </div>,document.body)}
   </div>

@@ -139,7 +139,6 @@
 .constellation-stat-rail>div{display:flex;align-items:center;gap:6px;min-height:17px;font:600 12px Manrope,sans-serif;white-space:nowrap}
 .constellation-stat-rail>div>svg{flex:none;color:var(--muted)}
 .constellation-stat-rail>div>b{color:var(--text);font:600 12px Manrope,sans-serif;font-variant-numeric:tabular-nums}
-.constellation-stat-rail>div.favorite-stat,.constellation-stat-rail>div.favorite-stat>svg,.constellation-stat-rail>div.favorite-stat>b{color:#ffc85a}
 .constellation-stat-rail em{font:400 9px Manrope,sans-serif;color:var(--muted);font-style:normal}
 .constellation-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--muted);text-align:center;pointer-events:none}
 .constellation-empty>svg{color:var(--green)}

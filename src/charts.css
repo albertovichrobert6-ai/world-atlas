@@ -45,8 +45,7 @@
 .ac-legend small{font-size:10px;color:var(--ac-text)}
 .ac-stage{min-height:0;min-width:0;flex:1;overflow:hidden;position:relative}
 .ac-country-name{display:flex;align-items:center;gap:6px;min-width:0;text-align:left}
-.ac-country-name>img{width:20px;height:14px;object-fit:contain;flex:none;border-radius:2px}
-.ac-country-name>span{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:11px;line-height:1.3}
+.ac-country-name>span:not(.flag-thumbnail){min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:11px;line-height:1.3}
 .ac-country-name .ac-favorite{width:11px;height:11px;flex:none}
 .ac-cartesian{height:100%;min-height:0;display:flex;flex-direction:column}
 .ac-cartesian-main{flex:1;min-height:0;min-width:0;display:flex;align-items:flex-start}
@@ -63,9 +62,9 @@
 .ac-label-rail>button{display:flex;align-items:center;justify-content:center;min-width:0;height:100%;padding:2px 7px;border:0;border-radius:5px;background:transparent;color:var(--ac-muted)}
 .ac-label-rail>button:hover,.ac-label-rail>button:focus-visible{background:var(--ac-surface);color:var(--ac-text)}
 .ac-label-rail .ac-country-name{max-width:100%;gap:4px}
-.ac-label-rail .ac-country-name>span{font-size:10px;line-height:1.25}
-.ac-root:not([data-compact=true]) .ac-label-rail .ac-country-name>span{font-size:11px}
-.ac-label-rail .ac-country-name>img{width:16px;height:11px}
+.ac-label-rail .ac-country-name>span:not(.flag-thumbnail){font-size:10px;line-height:1.25}
+.ac-root:not([data-compact=true]) .ac-label-rail .ac-country-name>span:not(.flag-thumbnail){font-size:11px}
+.ac-label-rail .ac-country-name>.flag-thumbnail{width:15px}
 .ac-chart-navigation{height:22px;flex:0 0 22px;display:flex;align-items:center;justify-content:flex-end;gap:5px;color:var(--ac-muted);font-size:10px}
 .ac-chart-navigation>span{margin-right:5px;white-space:nowrap}
 .ac-chart-navigation>button{flex:none;width:22px;height:18px;display:grid;place-items:center;padding:0;border:1px solid var(--ac-line);border-radius:4px;background:var(--ac-surface);color:var(--ac-text)}

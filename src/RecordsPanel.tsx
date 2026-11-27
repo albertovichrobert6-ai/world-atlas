@@ -77,7 +77,7 @@ export default function RecordsPanel(props:Props) {
     return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape,true)}
   },[pinMenu])
   const change=(value:string,html='')=>{if(selected)onChange(selected.id,value,html)}
-  const flag=(place:NotePlace)=><FlagImage code={getFlagCode(place)} width="24" height="17" alt=""/>
+  const flag=(place:NotePlace)=><FlagImage code={getFlagCode(place)} width={24} alt=""/>
   const pick=(id:string)=>{onSelect(id);setPickerOpen(false);setPickerQuery('')}
   const renderActions=(place:NotePlace)=>{
     if (place.id === draft?.id) return null

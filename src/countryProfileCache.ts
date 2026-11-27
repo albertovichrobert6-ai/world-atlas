@@ -1,4 +1,5 @@
 import type { CountryProfile } from './countryProfile'
+import { withCountryArea } from './countryArea'
 
 const profiles = new Map<string, CountryProfile>()
 const requests = new Map<string, Promise<CountryProfile>>()
@@ -35,7 +36,7 @@ export async function restoreCountryProfile(code: string, language: string) {
     request.onsuccess = () => {
       const entry = request.result
       if (entry?.version === 1 && validProfile(entry.profile, code)) {
-        if (!profiles.has(key)) profiles.set(key, entry.profile)
+        if (!profiles.has(key)) profiles.set(key, withCountryArea(entry.profile))
         resolve(profiles.get(key)!)
       } else resolve(null)
     }
@@ -48,7 +49,7 @@ async function requestProfile(url: string, code: string) {
   if (!response.ok) throw new Error('Profile unavailable')
   const value: unknown = await response.json()
   if (!validProfile(value, code)) throw new Error('Invalid country profile')
-  return value
+  return withCountryArea(value)
 }
 
 export function fetchCountryFacts(code: string, language: string) {
@@ -76,7 +77,6 @@ export function refreshCountryProfile(code: string, language: string, refresh = 
         capitals: value.capitals.length ? value.capitals : previous.capitals,
         languages: value.languages.length ? value.languages : previous.languages,
         currencies: value.currencies.length ? value.currencies : previous.currencies,
-        areaKm2: value.areaKm2 ?? previous.areaKm2,
         population: value.population ?? previous.population,
       } : value
       profiles.set(key, profile)

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { flagAssetUrls, flagCoverCrop, flagCircleCrop, loadFlagImage } from '../src/flagAssets.ts'
+import { flagAssetUrls, flagCoverCrop, flagCircleCrop, flagCircleFit, flagThumbnailLayout, loadFlagImage } from '../src/flagAssets.ts'
 import codes from '../country-data/country-codes.json' with { type: 'json' }
 
 test('all 250 local SVGs have a viewBox and match the attribution manifest', async () => {
@@ -14,11 +14,31 @@ test('all 250 local SVGs have a viewBox and match the attribution manifest', asy
     assert.ok(entry, code)
     const svg = await readFile(`public/flags/svg/${code.toLowerCase()}.svg`)
     assert.match(svg.toString(), /\bviewBox=/, code)
-    assert.match(svg.toString().match(/<svg\b[^>]*>/)![0], /\bwidth="960"/, code)
+    const root = svg.toString().match(/<svg\b[^>]*>/)![0]
+    assert.match(root, /\bwidth="960"/, code)
     assert.doesNotMatch(svg.toString(), /<script|\bon\w+\s*=|(?:href|xlink:href)\s*=\s*['"]https?:/i)
     assert.equal(createHash('sha256').update(svg).digest('hex'), entry.sha256, code)
-    assert.ok((await readFile(`public/flags/${code.toLowerCase()}.png`)).length > 50, code)
+    const png = await readFile(`public/flags/${code.toLowerCase()}.png`)
+    assert.ok(png.length > 50, code)
+    const svgRatio = 960 / Number(root.match(/\sheight="([\d.]+)"/)?.[1])
+    const pngRatio = png.readUInt32BE(16) / png.readUInt32BE(20)
+    assert.ok(Math.abs(svgRatio / entry.aspectRatio - 1) < 1e-12, code)
+    assert.ok(Math.abs(svgRatio / pngRatio - 1) < 0.04, `SVG and PNG proportions differ for ${code}`)
   }
+})
+
+test('flag artwork keeps its edge emblems and alternative silhouettes', () => {
+  assert.equal(flagThumbnailLayout('uz'), 'hoist')
+  assert.equal(flagThumbnailLayout('QA'), 'serrated')
+  assert.equal(flagThumbnailLayout('CH'), 'whole')
+  assert.equal(flagThumbnailLayout('NP'), 'whole')
+  assert.equal(flagThumbnailLayout('AU'), 'whole')
+  assert.equal(flagCircleCrop('UZ', 960, 480).x, 0)
+  const fit = flagCircleFit(960, 1170, 128)
+  assert.ok(Math.abs(fit.width / fit.height - 960 / 1170) < 1e-12)
+  assert.ok(Math.hypot(fit.x - 64, fit.y - 64) <= 64)
+  assert.equal(fit.x + fit.width / 2, 64)
+  assert.equal(fit.y + fit.height / 2, 64)
 })
 
 test('cover crop preserves proportions for circles, 3:2 cards and square/nonrectangular flags', () => {
