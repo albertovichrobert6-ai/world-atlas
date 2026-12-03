@@ -59,13 +59,14 @@ export function loadBasemap(map: AtlasMap, theme: string, onSwitch: (local: bool
   const styleLoaded = () => {
     if (!Object.values(map.getStyle()?.sources ?? {}).some(source => source.type === 'vector')) stopWaiting()
   }
+  const isProviderSource = (id?: string) => id === 'openmaptiles' || id === 'protomaps'
   const sourceLoaded = (event: MapSourceDataEvent) => {
-    if (event.source?.type === 'vector' && event.tile) stopWaiting()
+    if (isProviderSource(event.sourceId) && event.tile) stopWaiting()
   }
   const sourceError = (error: ErrorEvent) => {
-    const event = error as ErrorEvent & Partial<Pick<MapSourceDataEvent, 'source' | 'tile'>>
+    const event = error as ErrorEvent & Partial<Pick<MapSourceDataEvent, 'sourceId' | 'tile'>>
     if (local || timeout === undefined || event.tile) return
-    if (!map.getStyle() || event.source?.type === 'vector') {
+    if (!map.getStyle() || isProviderSource(event.sourceId)) {
       stopWaiting()
       timeout = window.setTimeout(load, 0)
     }

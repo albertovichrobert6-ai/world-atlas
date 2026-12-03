@@ -12,6 +12,8 @@ import { parsePacificObservations } from '../server/pacificProvider.ts'
 import iso3 from '../country-data/country-iso3.json' with { type: 'json' }
 import numeric from '../country-data/country-m49.json' with { type: 'json' }
 import { parseSdgObservation, sdgProviders } from '../server/sdgProvider.ts'
+import { nationalProviders } from '../server/nationalProviders.ts'
+import { jerseyGrowthSummary, jerseyLifeSummary } from '../server/jerseyProvider.ts'
 
 function observation(countryCode: string, criterionId: string, year: number, value: number, extra: Partial<OfficialObservation> = {}): OfficialObservation {
   const config = INDICATORS[CRITERION_SOURCES[criterionId].keys[0]]
@@ -22,6 +24,78 @@ function observation(countryCode: string, criterionId: string, year: number, val
 function score(rows: OfficialObservation[], criterion = rows[0].criterionId, code = rows[0].countryCode) {
   return scoresFromSeries([code], new Map(), { observations: rows, currentYear: 2026, includeMissing: true }).find(row => row.criterionId === criterion)!.data!
 }
+
+test('Faroe under-five mortality uses the published rate and checks the returned dimensions', async () => {
+  const provider = nationalProviders.find(p => p.id === 'hagstova:under-five-mortality')!
+  let label = 'per 1,000 live births', echoed = 'NO', includeMeasure = true
+  const fetcher: typeof fetch = async (_url, init) => {
+    if (!init?.method) return Response.json({variables:[
+      ...(includeMeasure ? [{code:'measure', values:['MORT_YLT5']}] : []),
+      {code:'unit', values:['NO'], valueTexts:[label]}, {code:'year', time:true, values:['2023','2024']},
+    ]})
+    const query = JSON.parse(String(init.body)).query
+    assert.deepEqual(query.find((v: {code:string}) => v.code === 'unit').selection.values,['NO'])
+    return Response.json({id:['measure','unit','year'], size:[1,1,2], dimension:{
+      measure:{category:{index:['MORT_YLT5']}}, unit:{category:{index:[echoed]}}, year:{category:{index:{2024:1,2023:0}}},
+    }, value:[8.6,8.4]})
+  }
+  const rows = await provider.fetch(fetcher, 2026)
+  assert.deepEqual(rows.map(({year,value,unit}) => ({year,value,unit})), [
+    {year:2023,value:8.6,unit:label}, {year:2024,value:8.4,unit:label}])
+  assert.equal(score(rows).value, 9.16)
+  echoed = 'COUNT'
+  await assert.rejects(provider.fetch(fetcher, 2026), /wrong response dimension/)
+  label = 'persons'
+  await assert.rejects(provider.fetch(fetcher, 2026), /changed unit/)
+  label = 'per 1,000 live births'; includeMeasure = false
+  await assert.rejects(provider.fetch(fetcher, 2026), /missing population/)
+})
+
+test('Jersey bulletins select real per-head growth and the all-person life table for the stated period', () => {
+  const html = '<h2>GDP</h2>In 2025, GDP decreased by 1.7% in real terms<h2>GDP per capita</h2><p>In 2025, GDP per head of population:</p><ul><li>decreased by 2.0% in real terms</li></ul>'
+  assert.deepEqual(jerseyGrowthSummary(html, 2026), {year:2025,value:-2})
+  assert.throws(() => jerseyGrowthSummary(html.replace('2.0% in real','2.0% in nominal'), 2026))
+  assert.throws(() => jerseyGrowthSummary(html, 2025))
+  const life = 'The average life expectancy at birth in Jersey for 2023–2025 was 83.7 years.'
+  assert.equal(jerseyLifeSummary(life,2023,2025),83.7)
+  assert.throws(() => jerseyLifeSummary(life.replace('average life','average healthy life'),2023,2025))
+  assert.throws(() => jerseyLifeSummary(life.replace('average life','male life'),2023,2025))
+  assert.throws(() => jerseyLifeSummary(life,2022,2024))
+})
+
+test('publisher censoring preserves explicit limits and distinguishes a published numeric 2.5', () => {
+  const def = {code:'SN_ITK_DEFC', criterion:'undernourishment', unit:'PERCENT', dimensions:{}}
+  const raw = {geoAreaCode:'398', series:def.code, dimensions:{'Reporting Type':'G'}, attributes:{Units:'PERCENT'}, timePeriodStart:2024}
+  for (const value of ['2.5','<2.5']) {
+    const obs = parseSdgObservation({...raw,value},def)!
+    assert.equal(score([obs]).sources[0].qualifier,value.startsWith('<') ? '<' : undefined)
+  }
+  assert.equal(parseSdgObservation({...raw,value:'< '},def),null)
+})
+
+test('a latest-only bulletin preserves earlier years through outages and a lagging historical release', async () => {
+  const published = (year: number, value: number, datasetId: string) => observation('JE','prospects',year,value,{datasetId})
+  let historical: OfficialObservation[] | null = [published(2023,1,'history')]
+  let bulletin: OfficialObservation[] | null = [published(2024,-1,'bulletin')]
+  const source: OfficialProvider = {id:'jersey-test',name:'Jersey',countries:['JE'],criteria:['prospects'],license:'test',url:'https://official.example',
+    fetch:async()=>{if (!historical) throw Error('offline'); return historical},
+    fetchLatest:async()=>{if (!bulletin) throw Error('offline'); return bulletin}}
+  const service=createComparisonDataService({indicators:{},providers:[source],attempts:1,now:()=>new Date('2026-11-30T12:00:00Z'),warn() {}})
+  const years = async () => {
+    await service.refreshComparisonData(true)
+    const snapshot = await service.comparisonSnapshot(['JE'])
+    return snapshot.scores.find(r=>r.criterionId==='prospects')!.data!.yearCandidates!.map(v=>[v.year,v.sources[0].value])
+  }
+  assert.deepEqual(await years(),[[2024,-1],[2023,1]])
+  historical=null; bulletin=[published(2025,-2,'bulletin')]
+  assert.deepEqual(await years(),[[2025,-2],[2024,-1],[2023,1]])
+  historical=[published(2023,.8,'history')]; bulletin=null
+  assert.deepEqual(await years(),[[2025,-2],[2024,-1],[2023,.8]])
+  historical=null
+  assert.deepEqual(await years(),[[2025,-2],[2024,-1],[2023,.8]])
+  historical=[published(2025,-1.9,'history'),published(2024,-1.1,'history'),published(2023,.8,'history')]
+  assert.deepEqual(await years(),[[2025,-1.9],[2024,-1.1],[2023,.8]])
+})
 
 test('category observation age limits include the boundary and retain older publications without a score', () => {
   for (const [criterion, age] of [['crime', 3], ['work', 3], ['internet', 3], ['life_expectancy', 5], ['water', 5], ['education', 8], ['ecology', 8]] as const) {

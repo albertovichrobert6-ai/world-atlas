@@ -1,3 +1,6 @@
+import { lookupCountry } from './countryCatalog'
+import { translate, translator } from './translate'
+import { type Language } from './language'
 import { useEffect, useRef, useState } from 'react'
 import type { Map as MapLibreMap, GeoJSONSource, MapMouseEvent } from 'maplibre-gl'
 import type { Feature } from 'geojson'
@@ -9,7 +12,7 @@ import './country-size.css'
 
 type Copy={id:string;feature:Feature;origin:number[];position:number[];rotation:number;color:string;name:string}
 const colors=['#4d85f8','#f3984d','#a874e6','#60c9a1','#ed6471','#e6bc57']
-export default function CountrySizeTool({map,ready,active,language,bottom}:{map:MapLibreMap|null;ready:boolean;active:boolean;language:'ru'|'en';bottom:number}) {
+export default function CountrySizeTool({map,ready,active,language,bottom}:{map:MapLibreMap|null;ready:boolean;active:boolean;language:Language;bottom:number}) {
  const [copies,setCopies]=useState<Copy[]>([]), [selected,setSelected]=useState('')
  const [card,setCard]=useState<{id:string;x:number;y:number}|null>(null)
  const [clipboardMessage,setClipboardMessage]=useState('')
@@ -27,7 +30,7 @@ export default function CountrySizeTool({map,ready,active,language,bottom}:{map:
  const duplicate=(id:string)=>{const copy=copiesRef.current.find(c=>c.id===id);if(copy)pasteCopy(copy)}
  const remove=(id:string)=>{if(!copiesRef.current.some(c=>c.id===id))return;remember();setCurrent(copiesRef.current.filter(c=>c.id!==id));if(selectedRef.current===id)select('')}
  const undo=()=>{const state=history.current.pop();if(!state)return;drag.current=null;setCurrent(state.copies);select(state.selected);setCard(null)}
- const t=(ru:string,en:string)=>language==='ru'?ru:en
+ const t=translator(language)
  useEffect(()=>{
   if(!map||!ready)return
   const source='atlas-size-copies', fill='atlas-size-fill', line='atlas-size-line'
@@ -50,7 +53,7 @@ export default function CountrySizeTool({map,ready,active,language,bottom}:{map:
    const position = target.anchor ?? [event.lngLat.lng, event.lngLat.lat]
    const id = crypto.randomUUID()
    const color = colors[copiesRef.current.length % colors.length]
-   const name = language === 'ru' ? country.properties.name_ru : country.properties.name_en
+   const name = lookupCountry(target.code)?.[language] || country.properties.name_en
    remember()
    setCurrent([...copiesRef.current, { id, feature: country, origin: position, position, rotation: 0, color, name }])
    select(id)
@@ -66,15 +69,15 @@ export default function CountrySizeTool({map,ready,active,language,bottom}:{map:
   const key=(event:KeyboardEvent)=>{const target=event.target as HTMLElement|null;if(target?.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return
    const modifier=(event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey
    const mapFocus=!target||target===document.body||!!target.closest('.map,.country-size-panel,.maplibregl-canvas-container')
-   if(modifier&&(event.code==='KeyC'||event.key.toLowerCase()==='c')&&mapFocus&&!window.getSelection()?.toString()){const copy=copiesRef.current.find(c=>c.id===selectedRef.current);if(copy){copied.current={...copy,origin:[...copy.origin],position:[...copy.position]};pasteCount.current=0;const name=String(copy.feature.properties?.[language==='ru'?'name_ru':'name_en']||copy.name);setClipboardMessage(language==='ru'?`Скопировано: ${name}`:`Copied: ${name}`);event.preventDefault();event.stopPropagation()}return}
-   if(modifier&&(event.code==='KeyV'||event.key.toLowerCase()==='v')&&mapFocus&&copied.current){event.preventDefault();event.stopPropagation();pasteCopy(copied.current,++pasteCount.current);const name=String(copied.current.feature.properties?.[language==='ru'?'name_ru':'name_en']||copied.current.name);setClipboardMessage(language==='ru'?`Вставлено: ${name}`:`Pasted: ${name}`);return}
+   if(modifier&&(event.code==='KeyC'||event.key.toLowerCase()==='c')&&mapFocus&&!window.getSelection()?.toString()){const copy=copiesRef.current.find(c=>c.id===selectedRef.current);if(copy){copied.current={...copy,origin:[...copy.origin],position:[...copy.position]};pasteCount.current=0;const name=lookupCountry(copy.feature.properties?.iso_a2 || '')?.[language] || copy.name;setClipboardMessage(translate(language, "Скопировано: {0}", "Copied: {0}", name));event.preventDefault();event.stopPropagation()}return}
+   if(modifier&&(event.code==='KeyV'||event.key.toLowerCase()==='v')&&mapFocus&&copied.current){event.preventDefault();event.stopPropagation();pasteCopy(copied.current,++pasteCount.current);const name=String(copied.current.feature.properties?.[language==='ru'?'name_ru':'name_en']||copied.current.name);setClipboardMessage(translate(language, "Вставлено: {0}", "Pasted: {0}", name));return}
    if(modifier&&(event.code==='KeyZ'||event.key.toLowerCase()==='z')){if(history.current.length){event.preventDefault();event.stopPropagation();undo()}return}
    if(!event.ctrlKey&&!event.metaKey&&!event.altKey&&(event.key==='Delete'||event.key==='Backspace')&&selectedRef.current){event.preventDefault();event.stopPropagation();remove(selectedRef.current)}
   }
   window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true)
  },[active,map,language])
  if(!active)return null
- const copyName=(c:Copy)=>{const name=String(c.feature.properties?.[language==='ru'?'name_ru':'name_en']||c.name),code=c.feature.properties?.iso_a2;const matching=copies.filter(x=>x.feature.properties?.iso_a2===code);return matching.length>1?`${name} · ${matching.findIndex(x=>x.id===c.id)+1}`:name}
+ const copyName=(c:Copy)=>{const name=lookupCountry(c.feature.properties?.iso_a2 || '')?.[language] || c.name,code=c.feature.properties?.iso_a2;const matching=copies.filter(x=>x.feature.properties?.iso_a2===code);return matching.length>1?`${name} · ${matching.findIndex(x=>x.id===c.id)+1}`:name}
  const entries=copies.map(c=>({id:c.id,code:String(c.feature.properties?.iso_a2||''),name:copyName(c),color:c.color}))
  const cardEntry=entries.find(c=>c.id===card?.id)
  return <><section className="country-size-panel" style={{bottom}} aria-label={t('Размер стран','Country size')}><strong>{t('Размер стран','Country size')}</strong><small>{t('Ctrl+C / Ctrl+V — копировать · Ctrl+Z — отмена · ПКМ — сведения','Ctrl+C / Ctrl+V — copy · Ctrl+Z — undo · right-click — details')}</small>{clipboardMessage&&<small role="status">{clipboardMessage}</small>}<div className="country-size-list">{copies.map(c=><div key={c.id} className={selected===c.id?'active':''}><button type="button" onClick={()=>select(c.id)}><i style={{background:c.color}}/>{copyName(c)}</button><button type="button" title={t('Создать копию','Duplicate country')} aria-label={`${t('Создать копию','Duplicate country')}: ${copyName(c)}`} onClick={()=>duplicate(c.id)}>＋</button><button type="button" title={t('Повернуть на 15°','Rotate 15°')} aria-label={t('Повернуть','Rotate')} onClick={()=>{remember();setCurrent(copiesRef.current.map(x=>x.id===c.id?{...x,rotation:x.rotation+15}:x))}}>↻</button><button type="button" title={t('Вернуть на место','Reset position')} aria-label={t('Вернуть на место','Reset position')} onClick={()=>{remember();setCurrent(copiesRef.current.map(x=>x.id===c.id?{...x,position:x.origin,rotation:0}:x))}}>⌂</button><button type="button" title={t('Удалить','Remove')} aria-label={t('Удалить','Remove')} onClick={()=>remove(c.id)}>×</button></div>)}</div>{copies.length>0&&<button type="button" onClick={()=>{remember();setCurrent([]);select('')}}>{t('Очистить','Clear all')}</button>}</section>{card&&cardEntry&&<CountrySizeCard entry={cardEntry} entries={entries} point={card} language={language} onClose={()=>setCard(null)}/>}</>

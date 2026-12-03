@@ -13,7 +13,7 @@ if ($env:ATLAS_SINGLE_USER_SYNC -eq '1' -and -not $env:DATABASE_URL) {
     Write-Warning 'Не удалось запустить PostgreSQL. Атлас запустится с хранением данных в браузере.'
   }
 }
-if (-not (Test-Path (Join-Path $root 'node_modules\vite\bin\vite.js'))) {
+if (-not (Test-Path (Join-Path $root 'node_modules\vite\bin\vite.js')) -or -not (Test-Path (Join-Path $root 'node_modules\unpdf\package.json'))) {
   Write-Host 'Первый запуск: устанавливаю зависимости приложения…' -ForegroundColor Cyan
   & (Join-Path $nodeDir 'npm.cmd') install
   if ($LASTEXITCODE -ne 0) { throw 'npm install завершился с ошибкой.' }
@@ -24,25 +24,10 @@ if (-not (Test-Path (Join-Path $root '.tools\speech\ggml-small-q5_1.bin')) -or -
   & (Join-Path $nodeDir 'node.exe') (Join-Path $root 'scripts\setup-speech.mjs')
   if ($LASTEXITCODE -ne 0) { Write-Warning 'Не удалось подготовить распознавание речи. Остальные функции атласа доступны.' }
 }
-$process = Start-Process -FilePath $env:ComSpec -ArgumentList '/c', 'npm run dev' -WorkingDirectory $root -PassThru -NoNewWindow
 try {
-  $ready = $false
-  for ($i = 0; $i -lt 60; $i++) {
-    if ($process.HasExited) { throw "Сервер завершился с кодом $($process.ExitCode). Проверьте зависимости и порт 4174/5173." }
-    $client = New-Object System.Net.Sockets.TcpClient
-    try {
-      $connect = $client.BeginConnect('127.0.0.1',5173,$null,$null)
-      if ($connect.AsyncWaitHandle.WaitOne(1000)) { $client.EndConnect($connect); $ready = $client.Connected }
-    } catch { $ready = $false } finally { $client.Close() }
-    if ($ready) { break }
-    Start-Sleep -Seconds 1
-  }
-  if (-not $ready) { throw 'Сервер не открылся за 60 секунд.' }
-  Start-Process 'http://127.0.0.1:5173'
-  Write-Host 'Атлас открыт. Не закрывайте это окно, пока работает приложение; Ctrl+C остановит сервер.' -ForegroundColor Green
-  while (-not $process.HasExited) { Start-Sleep -Seconds 1 }
+  & (Join-Path $nodeDir 'node.exe') (Join-Path $root 'scripts\start-source.mjs') --portable
+  if ($LASTEXITCODE -ne 0) { throw "Сервер завершился с кодом $LASTEXITCODE. Проверьте зависимости и порты 4174/5173." }
 } finally {
-  if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
   $tools = Join-Path $root '.tools'
   $pg = Get-ChildItem -Path $tools -Filter 'pg_ctl.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
   $data = Join-Path $root 'data\postgresql'

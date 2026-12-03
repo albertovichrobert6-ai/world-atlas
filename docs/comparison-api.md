@@ -1,8 +1,8 @@
 # Country comparison data
 
-The default catalog is version 2: **30 automatically sourced criteria in 7 sections**, replacing the old 20-criterion catalog with only nine connected criteria. The transport is World Bank WDI/WGI (28 named official series) plus directly discovered UNDP HDR time-series CSV (2 schooling components). WHO, UNICEF, UNESCO, ITU, ILO, UNODC, FAO and IMF remain credited as custodians of the WDI series. Reviewing a website does not mean that its API is connected.
+The standard comparison contains 30 criteria in seven sections. The service reads 28 World Bank series, two UNDP schooling series and 41 supplementary series from international, regional and territorial publishers. The source registry lists each dataset and its geographic scope.
 
-See the [18-platform source review](comparison-source-review-2026-11-05.md), current [live verification snapshot](comparison-data-verification.json), and historical [4 November audit](comparison-audit-2026-11-04.md).
+The current audit includes source releases, a per-country matrix and the desktop browser checks. [Compare verification](compare-verification/report.md)
 
 ## Connected criteria
 
@@ -39,19 +39,19 @@ See the [18-platform source review](comparison-source-review-2026-11-05.md), cur
 | undernourishment | SN.ITK.DEFC.ZS | Prevalence of undernourishment · FAO | Lower raw value is preferable |
 | child_nutrition | SH.STA.STNT.ME.ZS | Child stunting · UNICEF / WHO / World Bank JME modelled estimate | Lower raw value is preferable |
 
-Scales and bilingual limitations are defined in server/comparisonIndicators.ts. They are fixed application preferences, **not official organizational ratings**. Normalized values retain six decimal places through calculations; the interface rounds only for display. Source values retain full precision and show units and observation year. FAO values at the publication floor are displayed as <2.5%, not an exact prevalence. Inflation and modelled unemployment are informational: their normalized value is null and they do not enter the data total.
+The app normalizes eligible statistics to a scale of 0–10 and retains six decimal places for each criterion. Sources expose their raw values, units and years. UN undernourishment observations preserve the published qualifier. WDI encodes the reporting floor as 2.5 and the interface displays ≤2.5%. Inflation and modelled unemployment are reference indicators.
 
 ## Common comparison basis
 
 Every selected country uses the same eligible criterion IDs. Missing, incompatible-year or context-only rows never become zeros or averages. Source rows remain visible even when excluded from the common total.
 
-For each criterion, the backend prefers the latest shared year no more than three years behind the newest available observation. Otherwise it retains each country's latest observation; a spread over two years is marked non-comparable. All sources reject future observations and those older than eight years.
+For each criterion, Compare prefers a year shared by the participants with sufficient coverage, within three years of their newest observation. Otherwise it compares their latest eligible values when the years differ by at most two. The freshness window is three, five or eight years depending on the section. Older publications remain visible with their year.
 
-A section needs at least half its eligible criteria shared by all countries to enter the data total. The data total averages these section means with equal section weights, avoiding extra weight merely because a section contains more criteria. Places are assigned to finite final scores; below 60% of eligible criteria or 75% of eligible sections they are explicitly provisional. The first three places retain gold, silver and bronze medals. Without a data total or personal rating there is no score or place. Ties retain selection order.
+At least half of a section’s eligible criteria must be shared. The data total averages eligible section means with equal weights. Official statistical ranks require 60% of eligible criteria and 75% of sections. Any numeric total has a place. After the official participants, Compare ranks countries with limited shared data, followed by countries with limited individual data. Equal unrounded totals within each group share a competition rank (1, 1, 3). A country with a provisional total and at least 60% of current criteria also shows its position among all numeric totals if the two positions differ.
 
 Section headers show their shared comparable scores even when coverage is insufficient for inclusion in the final index, with the used/eligible criterion count. If no criteria are shared in a section, the header can show the country's available score, underlined with a tooltip identifying its separate basis. This display does not add excluded values to the final index. Missing observations and absent personal ratings remain empty. The interface explains the calculation in its existing methodology details; it has no separate top coverage banner or refresh button.
 
-Personal ratings and notes remain subjective and browser-local. The final mixes the common data total with the personal mean in the selected proportion, retaining the available side if the other is missing. They are not sent to source providers.
+Personal ratings and notes stay in the workspace. Data uses the statistical total, You uses the personal mean, and Equal requires both and averages them.
 
 ## Refresh and cache
 
@@ -73,4 +73,4 @@ The existing world-atlas-comparison-v1 storage key is preserved. A catalogVersio
 
 ## Verification
 
-Run npm run test:comparison and npm run build. The read-only npm run audit:comparison independently downloads all thirty source series, checks every one of 250 catalog codes in six-country batches, compares actual raw values and years (including shared-year selection), detects missing available outputs, verifies provenance, and writes docs/comparison-data-verification.json. It never writes user records.
+The per-country verification reads publisher files independently and compares them with the actual HTTP snapshots. See the report for the commands, cutoff date, missing-data classifications and results. The older npm run audit:comparison command reads the saved application cache. [Latest report](compare-verification/report.md)

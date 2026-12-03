@@ -1,3 +1,5 @@
+import { localeFor, type Language } from './language'
+import { translate } from './translate'
 import areaData from '../country-data/country-areas.json'
 import { normalizeCountryCode } from './countryCatalog'
 import type { CountryProfile } from './countryProfile'
@@ -5,7 +7,6 @@ import type { CountryProfile } from './countryProfile'
 type Area = { km2: number; source: string; landOnly?: boolean }
 const areas: Partial<Record<string, Area>> = areaData.overrides
 const yearbookAreas: Partial<Record<string, number>> = areaData.yearbook
-const locale = { ru: 'ru-RU', en: 'en-US' }
 
 export function countryArea(code: string): Area | undefined {
   const canonical = normalizeCountryCode(code)
@@ -20,15 +21,15 @@ export function withCountryArea(profile: CountryProfile): CountryProfile {
   return { ...profile, areaKm2: area?.km2, areaSource: area?.source }
 }
 
-export function formatCountryArea(area: Area | undefined, language: 'ru' | 'en', compact = false) {
-  if (!area) return language === 'ru' ? 'Нет данных о площади' : 'Area unavailable'
+export function formatCountryArea(area: Area | undefined, language: Language, compact = false) {
+  if (!area) return translate(language, 'Нет данных о площади', 'Area unavailable')
   const number = compact && area.km2 >= 1_000
-    ? new Intl.NumberFormat(locale[language], { notation: 'compact', maximumFractionDigits: 1 })
-    : new Intl.NumberFormat(locale[language], { maximumFractionDigits: 4 })
+    ? new Intl.NumberFormat(localeFor(language), { notation: 'compact', maximumFractionDigits: 1 })
+    : new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 4 })
   return `${number.format(area.km2)} ${language === 'ru' ? 'км²' : 'km²'}`
 }
 
-export function countryAreaLabel(area: Area | undefined, language: 'ru' | 'en') {
-  if (area?.landOnly) return language === 'ru' ? 'Площадь суши' : 'Land area'
-  return language === 'ru' ? 'Площадь' : 'Area'
+export function countryAreaLabel(area: Area | undefined, language: Language) {
+  if (area?.landOnly) return translate(language, 'Площадь суши', 'Land area')
+  return translate(language, 'Площадь', 'Area')
 }

@@ -1,3 +1,5 @@
+import { translate, translator } from './translate'
+import { type Language, localeFor } from './language'
 import { CountTooltip } from './CountTooltip'
 import { FlagImage } from './FlagImage'
 import { CountryCountIcon } from './CountryCountIcon'
@@ -16,7 +18,7 @@ import { useWorkspace } from './WorkspaceContext'
 import { ringMusicBands, useRingMusic } from './useRingMusic'
 import './charts.css'
 
-type Props = { places: ChartPlace[]; placeActivity:PlaceActivity[]; markedCountryCount:number; categories:string[]; language: 'ru' | 'en'; lightMode: boolean; getLabel: (place: ChartPlace) => string; getFlagCode: (place: ChartPlace) => string; getCategoryLabel: (category: string) => string; getCategoryColor: (category: string) => string; onSelect: (place: ChartPlace) => void }
+type Props = { places: ChartPlace[]; placeActivity:PlaceActivity[]; markedCountryCount:number; categories:string[]; language: Language; lightMode: boolean; getLabel: (place: ChartPlace) => string; getFlagCode: (place: ChartPlace) => string; getCategoryLabel: (category: string) => string; getCategoryColor: (category: string) => string; onSelect: (place: ChartPlace) => void }
 function useBox(ref: RefObject<HTMLElement | null>) {
   const [box,setBox] = useState({width:0,height:0})
   useEffect(() => {
@@ -105,7 +107,7 @@ function RatingRidges({places,settings,props,color,number}:ViewProps) {
   const guide = (points:PlotPoint[]) => points.map(coords).join(' ')
   const ticks = height<220 ? [0,5,10] : [0,2,4,6,8,10]
   const language = props.language
-  const scoreLabel = language==='ru'?'Оценка':'Rating'
+  const scoreLabel = translate(language, "Оценка", "Rating")
   useEffect(()=>{setPage(0);setActive(null)},[places])
   useEffect(()=>{if(list.current) list.current.scrollTop=0},[offset])
   return <div className="ac-ridges">
@@ -178,8 +180,8 @@ function RatingRidges({places,settings,props,color,number}:ViewProps) {
       <div className="ac-chart-navigation">
         <span>{offset+1}–{offset+shown.length} / {places.length}</span>
         {pageCount>1&&<>
-          <button type="button" disabled={offset===0} onClick={()=>setPage(offset/ridgePageSize-1)} aria-label={language==='ru'?'Предыдущие страны':'Previous countries'}><ChevronLeft size={14}/></button>
-          <button type="button" disabled={offset+shown.length===places.length} onClick={()=>setPage(offset/ridgePageSize+1)} aria-label={language==='ru'?'Следующие страны':'Next countries'}><ChevronRight size={14}/></button>
+          <button type="button" disabled={offset===0} onClick={()=>setPage(offset/ridgePageSize-1)} aria-label={translate(language, "Предыдущие страны", "Previous countries")}><ChevronLeft size={14}/></button>
+          <button type="button" disabled={offset+shown.length===places.length} onClick={()=>setPage(offset/ridgePageSize+1)} aria-label={translate(language, "Следующие страны", "Next countries")}><ChevronRight size={14}/></button>
         </>}
       </div>
     </div>
@@ -200,9 +202,9 @@ function LineChart({places,settings,props,color,number}:ViewProps) {
   useEffect(() => { if (viewport.current) { viewport.current.scrollLeft=0; setScroll(0) } },[places])
   return <div className="ac-cartesian">
     <div className="ac-chart-navigation">
-      <div className="ac-wave-legend">{waveSeries.filter(({radius})=>!radius||places.length>=3).reverse().map(series=><span key={series.radius} data-radius={series.radius}>{series[props.language]}</span>)}</div>
+      <div className="ac-wave-legend">{waveSeries.filter(({radius})=>!radius||places.length>=3).reverse().map(series=><span key={series.radius} data-radius={series.radius}>{translate(props.language, series.ru, series.en)}</span>)}</div>
       <span>{start}–{Math.max(start,end)} / {places.length}</span>
-      {overflow && <><button type="button" onClick={()=>move(-1)} disabled={scroll<1} aria-label={props.language==='ru'?'Предыдущие страны':'Previous countries'}><ChevronLeft size={14}/></button><button type="button" onClick={()=>move(1)} disabled={scroll+box.width>=width-2} aria-label={props.language==='ru'?'Следующие страны':'Next countries'}><ChevronRight size={14}/></button></>}
+      {overflow && <><button type="button" onClick={()=>move(-1)} disabled={scroll<1} aria-label={translate(props.language, "Предыдущие страны", "Previous countries")}><ChevronLeft size={14}/></button><button type="button" onClick={()=>move(1)} disabled={scroll+box.width>=width-2} aria-label={translate(props.language, "Следующие страны", "Next countries")}><ChevronRight size={14}/></button></>}
     </div>
     <div className="ac-cartesian-main">
       <svg className="ac-axis" width="30" height={svgHeight} aria-hidden="true">{ticks.map(tick=><text key={tick} x="24" y={bottom-tick/10*plotHeight+4} textAnchor="end">{tick}</text>)}</svg>
@@ -253,10 +255,9 @@ function ringTilePeak(angle:number) {
 function RingChart(view:ViewProps & {disc:RefObject<SVGGElement | null>; musicActive:boolean; coverUrl:string; bounds:{width:number;height:number}}) {
   const {places,settings,props,color,number}=view
   const root=useRef<HTMLDivElement>(null)
-  const russian=props.language==='ru'
   const size=Math.max(40,Math.min(380,view.bounds.height-14,(view.bounds.width-8)*.35))
   const {mean,sectors} = useMemo(()=>ratingRing(places),[places])
-  const average = props.language==='ru'?'Средняя':'Average'
+  const average = translate(props.language, "Средняя", "Average")
   const hovered = useRef<string|null>(null)
   const focused = useRef<string|null>(null)
   const highlight = useRef<{id:string|null; nodes:Element[]}>({id:null,nodes:[]})
@@ -280,7 +281,7 @@ function RingChart(view:ViewProps & {disc:RefObject<SVGGElement | null>; musicAc
     onFocus={event=>{focused.current=placeAt(event.target);updateHighlight()}}
     onBlur={event=>{focused.current=placeAt(event.relatedTarget);updateHighlight()}}>
     <div className="ac-ring" style={{width:size,height:size}}>
-      <svg viewBox={view.musicActive?'-150 -150 300 300':'-126 -126 252 252'} width={size} height={size} role="img" aria-label={settings.showValues?`${average} · ${number(mean)}/10`:russian?'Кольцо оценок':'Rating ring'}>
+      <svg viewBox={view.musicActive?'-150 -150 300 300':'-126 -126 252 252'} width={size} height={size} role="img" aria-label={settings.showValues?`${average} · ${number(mean)}/10`:translate(props.language, "Кольцо оценок", "Rating ring")}>
         <g className="ac-ring-disc" ref={view.disc}>
         {sectors.map(({category,start,end,step,mean,tiles})=>{
           const limits={innerRadius:ringInnerRadius,startAngle:start,endAngle:end}
@@ -320,8 +321,8 @@ function RingChart(view:ViewProps & {disc:RefObject<SVGGElement | null>; musicAc
 export default function ChartsPanel(props:Props) {
   const {storage}=useWorkspace()
   const {places,categories:availableCategories,language,lightMode,getCategoryColor,getCategoryLabel,getLabel}=props
-  const text=(ru:string,en:string)=>language==='ru'?ru:en
-  const number=useMemo(()=>new Intl.NumberFormat(language==='ru'?'ru-RU':'en-US',{maximumFractionDigits:2}).format,[language])
+  const text=translator(language)
+  const number=useMemo(()=>new Intl.NumberFormat(localeFor(language),{maximumFractionDigits:2}).format,[language])
   const [settings,setSettings]=useState<ChartSettings>(()=>{try{return readChartSettings(JSON.parse(storage.getItem('world-atlas-chart-settings')||'{}'))}catch{return readChartSettings(null)}})
   const chartSettings=useDeferredValue(settings)
   const timeline=settings.type==='bar'
@@ -438,7 +439,7 @@ export default function ChartsPanel(props:Props) {
     <header className="ac-header"><div className="ac-heading"><CountTooltip text={text('Отмеченные государства из 195: члены ООН и государства-наблюдатели. Территории не учитываются.','Saved states out of 195: UN members and observer states. Territories are excluded.')}><CountryCountIcon size={17}/><span className="ac-country-count">{props.markedCountryCount}/{UN_STATE_CODES.size}</span></CountTooltip></div>
       {shown.length>0&&<div className="ac-legend" aria-label={text('Категории показанных мест','Categories of displayed places')}>{categoryCounts.map(([category,count])=><span key={category}><i style={{background:settings.categoryColors?getCategoryColor(category):neutralColor}}/>{getCategoryLabel(category)} <small>{count}</small></span>)}</div>}
       <div className="ac-toolbar">
-        <select aria-label={text('Тип графика','Chart type')} value={settings.type} onChange={event=>patch({type:event.target.value as ChartSettings['type']})}>{CHART_TYPES.map(type=><option key={type.id} value={type.id}>{language==='ru'?type.ru:type.en}</option>)}</select>
+        <select aria-label={text('Тип графика','Chart type')} value={settings.type} onChange={event=>patch({type:event.target.value as ChartSettings['type']})}>{CHART_TYPES.map(type=><option key={type.id} value={type.id}>{text(type.ru,type.en)}</option>)}</select>
         <select aria-label={text('Сортировка и категория','Sort and category')} value={settings.categoryFilter?`category:${settings.categoryFilter}`:timeline?settings.timelineOrder:settings.sort} onChange={event=>{
           const value=event.target.value
           if(value.startsWith('category:'))patch({categoryFilter:value.slice(9)})
@@ -455,7 +456,7 @@ export default function ChartsPanel(props:Props) {
     <div className="ac-stage" ref={stage} aria-busy={settings!==chartSettings}>{stageBox.width===0?null:!hasChartData?<div className="ac-empty"><ChartsIcon size={22}/><b>{hasSourceData?text('Нет мест для выбранного фильтра','No places match this filter'):text('Здесь появятся ваши оценки','Your ratings will appear here')}</b><span>{hasSourceData?text('Измените фильтр или выбор мест в настройках.','Change the filter or selected places in settings.'):text('Добавьте место в атлас и укажите оценку.','Add a place to the atlas and rate it.')}</span></div>:chart}</div>
     {settingsOpen&&createPortal(<aside ref={popup} className={`ac-settings-pop${lightMode?' is-light':''}`} style={popupStyle} role="dialog" aria-label={text('Настройки графика','Chart settings')} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeSettings()}}}>
       <header><h3>{text('Настройки графика','Chart settings')}</h3><button type="button" onClick={closeSettings} aria-label={text('Закрыть настройки графика','Close chart settings')}><X size={16}/></button></header>
-      <div className="ac-type-grid">{CHART_TYPES.map(type=><button key={type.id} type="button" aria-pressed={settings.type===type.id} onClick={()=>patch({type:type.id})}>{language==='ru'?type.ru:type.en}</button>)}</div>
+      <div className="ac-type-grid">{CHART_TYPES.map(type=><button key={type.id} type="button" aria-pressed={settings.type===type.id} onClick={()=>patch({type:type.id})}>{text(type.ru,type.en)}</button>)}</div>
       <label className="ac-settings-select">{text('Показать','Show')}<select aria-label={text('Фильтр графика','Chart filter')} value={settings.filter} onChange={event=>patch({filter:event.target.value as ChartSettings['filter']})}><option value="all">{text('Все места','All places')}</option><option value="low">{text('Низкие оценки · до 4','Low ratings · below 4')}</option><option value="mid">{text('Средние оценки · 4–7','Medium ratings · 4–7')}</option><option value="high">{text('Высокие оценки · от 7','High ratings · 7 and up')}</option><option value="favorites">{text('Только избранное','Favorites only')}</option></select></label>
       {(['showNames','showValues','categoryColors'] as const).map((key,index)=><label className="ac-checkbox" key={key}><input type="checkbox" checked={settings[key]} onChange={()=>patch({[key]:!settings[key]})}/>{[text('Названия мест','Place names'),text('Оценки','Rating values'),text('Цвета категорий','Category colors')][index]}</label>)}
       {settings.type==='donut'&&<label className="ac-checkbox"><input type="checkbox" checked={settings.ringEqualizer} onChange={event=>patch({ringEqualizer:event.target.checked})}/>{text('Музыкальный эквалайзер','Music equalizer')}</label>}

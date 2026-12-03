@@ -1,0 +1,4838 @@
+{
+  "(Real GDP per capita growth + 10) / 2, clamped to 0–10. Latest observation, not a forecast.": {
+    "fr": "(croissance réelle du PIB par habitant + 10) / 2, fixée à 0–10. Dernière observation, pas une prévision.",
+    "es": "(crecimiento per cápita real + 10) / 2, sujetado a 0-10. Última observación, no un pronóstico.",
+    "pt": "(Crescimento real do PIB per capita + 10) / 2, preso a 0–10. Última observação, não uma previsão.",
+    "de": "(reales BIP pro Kopfwachstum + 10) / 2, auf 0–10 geklemmt. Neueste Beobachtung, keine Prognose."
+  },
+  "10 × (1 − PM2.5 / 50), clamped to 0–10. An app scale, not a WHO index or all environmental quality. WHO annual PM2.5 guideline: 5 µg/m³.": {
+    "fr": "10 × (1 − PM2,5 / 50), fixé à 0–10. Une échelle d'application, pas un index de l'OMS ou toute qualité environnementale. OMS PM2,5 Ligne directrice annuelle : 5 µg/m³.",
+    "es": "10 × (1 − PM2.5 / 50), sujetado a 0–10. una escala de aplicación, no un índice de la OMS o toda la calidad ambiental. Directriz anual de PM2.5 de la OMS: 5 µg/m³.",
+    "pt": "10 × (1 − pM2,5 / 50), fixado em 0–10. Uma escala de apps, não um índice da OMS ou toda a qualidade ambiental. Orientação anual da OMS PM2.5: 5 µg/m³.",
+    "de": "10 × (1 − PM2,5 / 50), auf 0–10 geklemmt. Eine App-Skala, nicht ein WHO-Index oder die gesamte Umweltqualität. WHO jährliche PM2.5-Richtlinie: 5 µg/m³."
+  },
+  "10 × (1 − homicides / 50), clamped to 0–10. Higher means fewer homicides, not an overall crime index.": {
+    "fr": "10 × (1 − homicides / 50), serrés à 0–10. Plus élevé signifie moins d'homicides, pas un indice de criminalité global.",
+    "es": "10 × (1 − homicidios / 50), sujetas a 0–10. Más alto significa menos homicidios, no un índice de delincuencia general.",
+    "pt": "10 × (1 − homicídios / 50), fixado em 0–10. Maior significa menos homicídios, não um índice geral de crimes.",
+    "de": "10 × (1 - Mord / 50), auf 0–10 geklemmt. Höher bedeutet weniger Mord, nicht ein Gesamtkriminalitätsindex."
+  },
+  "10 × (1 − maternal mortality / 1,000), clamped to 0–10. A modelled estimate per 100,000 live births with uncertainty, not an exact count.": {
+    "fr": "10 × (1 − mortalité maternelle / 1 000), fixé à 0–10. Une estimation modélisée pour 100 000 naissances vivantes avec incertitude, et non un décompte exact.",
+    "es": "10 × (1 − mortalidad materna / 1000), sujetas a 0–10. Una estimación modelada por 100.000 nacidos vivos con incertidumbre, no un conteo exacto.",
+    "pt": "10 × (1 − mortalidade materna / 1.000), clampeado para 0–10. Uma estimativa modelada por 100.000 nascidos vivos com incerteza, não uma contagem exata.",
+    "de": "10 × (1 - Müttersterblichkeit / 1.000), auf 0–10 geklemmt. Eine modellierte Schätzung pro 100.000 Lebendgeburten mit Unsicherheit und nicht genauer Zählung."
+  },
+  "10 × (1 − out-of-pocket share / 100). Patient payments as a share of current health expenditure, not treatment prices or complete financial protection.": {
+    "fr": "10 × (1 − part de débourse / 100). Les paiements des patients sont une part des dépenses de santé actuelles, et non des prix de traitement ou une protection financière complète.",
+    "es": "10 × (1 − cuota de bolsillo / 100). Los pagos de los pacientes como parte de los gastos de salud actuales, no de los precios del tratamiento o de la protección financiera completa.",
+    "pt": "10 × (1 − ação desembolsada / 100). Pagamentos de pacientes como parte dos gastos atuais com saúde, não de preços de tratamento ou total proteção financeira.",
+    "de": "10 × (1 − Freigabeanteil / 100). Patientenzahlungen als Anteil der laufenden Gesundheitsausgaben, nicht der Behandlungspreise oder des vollständigen finanziellen Schutzes."
+  },
+  "10 × (1 − out-of-school share / 100). Primary-school-age children not enrolled in primary or secondary education, not all minors.": {
+    "fr": "10 × (1 − Part non scolarisé / 100). Enfants d'âge scolaire primaire non inscrits à l'enseignement primaire ou secondaire, pas tous mineurs.",
+    "es": "10 × (1 − acción fuera de la escuela / 100). Niños en edad escolar primaria no matriculados en educación primaria o secundaria, no todos los menores de edad.",
+    "pt": "10 × (1 − participação fora da escola / 100). Crianças em idade escolar primária não matriculadas no ensino fundamental ou médio, nem todas menores.",
+    "de": "10 × (1 − außerschulische Aktie / 100). Kinder im Grundschulalter, die nicht im Primar- oder Sekundarbereich eingeschrieben sind, nicht alle Minderjährigen."
+  },
+  "10 × (1 − stunting / 50), clamped to 0–10. Children under five with low height for age; JME modelled estimate, not a new survey in that year.": {
+    "fr": "10 × (1 − retard de croissance / 50), serré à 0–10. les enfants de moins de cinq ans avec une faible taille pour l'âge ; JME a modélisé une estimation, pas une nouvelle enquête cette année-là.",
+    "es": "10 × (1 − retraso en el crecimiento / 50), sujetado a 0–10. Niños menores de cinco años con baja estatura para la edad; Estimación modelada JME, no una nueva encuesta en ese año.",
+    "pt": "10 × (1 − atrofia / 50), fixado em 0–10. Crianças menores de cinco anos com baixa estatura para idade; A JME modelou estimativas, não uma nova pesquisa naquele ano.",
+    "de": "10 × (1 − Stunting / 50), auf 0–10 geklemmt. Kinder unter fünf Jahren mit geringer Größe für das Alter; JME modellierte Schätzung, keine neue Umfrage in diesem Jahr."
+  },
+  "10 × (1 − under-five mortality / 100), clamped to 0–10. Deaths per 1,000 live births; a UN inter-agency estimate.": {
+    "fr": "10 × (1 − mortalité des moins de cinq ans / 100), fixé à 0–10. décès pour 1 000 naissances vivantes; Une estimation interinstitutions des Nations Unies.",
+    "es": "10 × (1 − mortalidad de menores de cinco / 100), sujetas a 0–10. muertes por 1.000 nacidos vivos; una estimación entre organismos de la ONU.",
+    "pt": "10 × (1 − mortalidade de menores de cinco anos / 100), presa a 0–10. mortes por 1.000 nascidos vivos; Uma estimativa entre agências da ONU.",
+    "de": "10 × (1 - unter fünf Mortalität / 100), auf 0–10 geklemmt. Todesfälle pro 1.000 Lebendgeburten; eine UN-Inter-Agency-Schätzung."
+  },
+  "10 × (1 − unemployment / 30), clamped to 0–10. National definitions can differ.": {
+    "fr": "10 × (1 − chômage / 30), fixé à 0–10. Les définitions nationales peuvent différer.",
+    "es": "10 × (1 − desempleo / 30), sujetas a 0–10. Las definiciones nacionales pueden diferir.",
+    "pt": "10 × (1 − desemprego / 30), fixado em 0–10. As definições nacionais podem ser diferentes.",
+    "de": "10 × (1 − Arbeitslosigkeit / 30), auf 0–10 geklemmt. Nationale Definitionen können unterschiedlich sein."
+  },
+  "100% data": {
+    "fr": "100 % de données",
+    "es": "100% de datos",
+    "pt": "100% dados",
+    "de": "100% Daten"
+  },
+  "100% you": {
+    "fr": "100 % vous",
+    "es": "100% tu",
+    "pt": "100% você",
+    "de": "100% du"
+  },
+  "2021 intl.$": {
+    "fr": "2021 Intl.$",
+    "es": "2021 Intl.$",
+    "pt": "2021 intl.$",
+    "de": "2021 intl. $"
+  },
+  "3-country average": {
+    "fr": "Moyenne à 3 pays",
+    "es": "Promedio de 3 países",
+    "pt": "Média de 3 países",
+    "de": "3-Länder-Durchschnitt"
+  },
+  "3D columns": {
+    "fr": "Colonnes 3D",
+    "es": "Columnas 3D",
+    "pt": "Colunas 3D",
+    "de": "3D-Spalten"
+  },
+  "50% data · 50% you": {
+    "fr": "50% de données · 50% vous",
+    "es": "50% de datos · 50%",
+    "pt": "50% de dados · 50% você",
+    "de": "50% Daten · 50% Sie"
+  },
+  "7-country average": {
+    "fr": "Moyenne à 7 pays",
+    "es": "Promedio de 7 países",
+    "pt": "Média de 7 países",
+    "de": "7-Länder-Durchschnitt"
+  },
+  "A column with that name already exists": {
+    "fr": "Une colonne avec ce nom existe déjà",
+    "es": "Ya existe una columna con ese nombre",
+    "pt": "Já existe uma coluna com esse nome",
+    "de": "Eine Spalte mit diesem Namen existiert bereits"
+  },
+  "A country list with filters and configurable columns.": {
+    "fr": "Une liste de pays avec des filtres et des colonnes configurables.",
+    "es": "Una lista de países con filtros y columnas configurables.",
+    "pt": "Uma lista de países com filtros e colunas configuráveis.",
+    "de": "Eine Länderliste mit Filtern und konfigurierbaren Spalten."
+  },
+  "About": {
+    "fr": "À propos",
+    "es": "Acerca de la aplicación",
+    "pt": "Sobre o aplicativo",
+    "de": "Über die App"
+  },
+  "About the country": {
+    "fr": "À propos du pays",
+    "es": "Sobre el país",
+    "pt": "Sobre o país",
+    "de": "Über das Land"
+  },
+  "Above the data score": {
+    "fr": "Au-dessus du score de données",
+    "es": "Por encima de la puntuación de datos",
+    "pt": "Acima da pontuação de dados",
+    "de": "Über der Datenbewertung"
+  },
+  "Absolute WGI governance score 0–100 / 10. Model-based perception estimate with uncertainty, not a percentile or the old RL.EST.": {
+    "fr": "Score de gouvernance absolue du WGI 0–100 / 10. Estimation de perception basée sur un modèle avec incertitude, pas un centile ou l'ancien RL.est.",
+    "es": "Puntuación absoluta de gobernanza de WGI 0–100 / 10. Estimación de percepción basada en modelos con incertidumbre, no un percentil o el antiguo Rl.est.",
+    "pt": "Pontuação absoluta de governança WGI 0–100/10. Estimativa de percepção baseada em modelo com incerteza, não um percentil ou o antigo RL.EST.",
+    "de": "Absolute WGI-Governance-Score 0–100 / 10. Modellbasierte Wahrnehmungsschätzung mit Unsicherheit, kein Perzentil oder das alte rl.est."
+  },
+  "Absolute WGI score 0–100 / 10. Model-based assessment of public services and policy implementation.": {
+    "fr": "Score absolu du WGI 0–100 / 10. Évaluation basée sur un modèle des services publics et de la mise en œuvre des politiques.",
+    "es": "Puntuación absoluta de WGI 0–100 / 10. Evaluación basada en modelos de servicios públicos e implementación de políticas.",
+    "pt": "Pontuação absoluta do WGI 0–100/10. Avaliação baseada em modelo de serviços públicos e implementação de políticas.",
+    "de": "Absolute WGI-Punktzahl 0–100 / 10. Modellbasierte Bewertung der öffentlichen Dienste und der Umsetzung der Richtlinien."
+  },
+  "Absolute WGI score 0–100 / 10. Model-based perception of corruption control, not the proportion of corrupt people.": {
+    "fr": "Score WGI absolu 0–100 / 10. Perception basée sur un modèle du contrôle de la corruption, et non la proportion de personnes corrompues.",
+    "es": "Puntuación absoluta de WGI 0–100 / 10. Percepción basada en modelos del control de la corrupción, no la proporción de personas corruptas.",
+    "pt": "Pontuação absoluta do WGI 0–100/10. Percepção baseada em modelo sobre o controle da corrupção, não na proporção de pessoas corruptas.",
+    "de": "Absolute WGI-Punktzahl 0–100 / 10. Modellbasierte Wahrnehmung der Korruptionskontrolle, nicht der Anteil korrupter Personen."
+  },
+  "Absolute WGI score 0–100 / 10. Model-based political stability and absence of violence, not a travel-safety forecast.": {
+    "fr": "Score absolu du WGI 0–100 / 10. Stabilité politique basée sur des modèles et absence de violence, pas une prévision de sécurité des déplacements.",
+    "es": "Puntuación absoluta de WGI 0–100 / 10. Estabilidad política basada en modelos y ausencia de violencia, no un pronóstico de seguridad en viajes.",
+    "pt": "Pontuação absoluta do WGI 0–100/10. Estabilidade política baseada em modelo e ausência de violência, não uma previsão de segurança de viagem.",
+    "de": "Absolute WGI-Punktzahl 0–100 / 10. Modellbasierte politische Stabilität und Abwesenheit von Gewalt, keine Reisesicherheitsprognose."
+  },
+  "Access to electricity · World Bank": {
+    "fr": "Accès à l'électricité · Banque mondiale",
+    "es": "Acceso a la electricidad · Banco Mundial",
+    "pt": "Acesso à eletricidade · Banco Mundial",
+    "de": "Zugang zu Strom · Weltbank"
+  },
+  "Activity calendar": {
+    "fr": "Calendrier des activités",
+    "es": "Calendario de actividades",
+    "pt": "Calendário de atividades",
+    "de": "Aktivitätskalender"
+  },
+  "Add a country": {
+    "fr": "Ajouter un pays",
+    "es": "Agregar un país",
+    "pt": "Adicione um país",
+    "de": "Ein Land hinzufügen"
+  },
+  "Add a country to the atlas to create the first node.": {
+    "fr": "Ajoutez un pays à l’atlas pour créer le premier nœud.",
+    "es": "Añade un país al atlas para crear el primer nodo.",
+    "pt": "Adicione um país ao atlas para criar o primeiro nó.",
+    "de": "Füge dem Atlas ein Land hinzu, um den ersten Knoten zu erstellen."
+  },
+  "Add a place to the atlas and rate it.": {
+    "fr": "Ajoutez une place à l'atlas et notez-le.",
+    "es": "Agregue un lugar al Atlas y califíquelo.",
+    "pt": "Adicione um lugar ao atlas e avalie-o.",
+    "de": "Fügen Sie dem Atlas einen Platz hinzu und bewerten Sie ihn."
+  },
+  "Add another point to measure": {
+    "fr": "Ajouter un autre point à mesurer",
+    "es": "Agregar otro punto a la medida",
+    "pt": "Adicione outro ponto para medir",
+    "de": "Fügen Sie einen weiteren Punkt zum Messen hinzu"
+  },
+  "Add category": {
+    "fr": "Ajouter une catégorie",
+    "es": "Añadir categoría",
+    "pt": "Adicionar categoria",
+    "de": "Kategorie hinzufügen"
+  },
+  "Add column": {
+    "fr": "Ajouter une colonne",
+    "es": "Añadir columna",
+    "pt": "Adicionar coluna",
+    "de": "Spalte hinzufügen"
+  },
+  "Add country": {
+    "fr": "Ajouter un pays",
+    "es": "Agregar país",
+    "pt": "Adicionar país",
+    "de": "Land hinzufügen"
+  },
+  "Add criterion": {
+    "fr": "Ajouter un critère",
+    "es": "Añadir criterio",
+    "pt": "Adicionar critério",
+    "de": "Kriterium hinzufügen"
+  },
+  "Add image": {
+    "fr": "Ajouter une image",
+    "es": "Agregar imagen",
+    "pt": "Adicionar imagem",
+    "de": "Bild hinzufügen"
+  },
+  "Add section": {
+    "fr": "Ajouter une section",
+    "es": "Agregar sección",
+    "pt": "Adicionar seção",
+    "de": "Abschnitt hinzufügen"
+  },
+  "Add to comparison": {
+    "fr": "Ajouter à la comparaison",
+    "es": "Añadir a la comparación",
+    "pt": "Adicione à comparação",
+    "de": "Zum Vergleich hinzufügen"
+  },
+  "Add to favorites": {
+    "fr": "Ajouter aux favoris",
+    "es": "Añadir a favoritos",
+    "pt": "Adicionar aos favoritos",
+    "de": "Zu Favoriten hinzufügen"
+  },
+  "Added": {
+    "fr": "Ajoutée",
+    "es": "Añadido",
+    "pt": "Adicionado",
+    "de": "Zusätzlich"
+  },
+  "Added the first {0} countries in this category": {
+    "fr": "Ajout des premiers pays {0} dans cette catégorie",
+    "es": "Se agregaron los primeros {0} países de esta categoría",
+    "pt": "Adicionados os primeiros {0} países desta categoria",
+    "de": "Die ersten {0}-Länder in dieser Kategorie hinzugefügt"
+  },
+  "Addition timeline": {
+    "fr": "Chronologie supplémentaire",
+    "es": "Línea de tiempo de adición",
+    "pt": "Linha do tempo de adição",
+    "de": "Addition Timeline"
+  },
+  "Addition times": {
+    "fr": "Heures supplémentaires",
+    "es": "Tiempos de adición",
+    "pt": "Tempos de adição",
+    "de": "Additionszeiten"
+  },
+  "Air and nutrition": {
+    "fr": "Air et nutrition",
+    "es": "Aire y nutrición",
+    "pt": "Ar e nutrição",
+    "de": "Luft und Ernährung"
+  },
+  "Air quality": {
+    "fr": "Qualité de l'air",
+    "es": "Calidad del aire",
+    "pt": "Qualidade do ar",
+    "de": "Luftqualität"
+  },
+  "Align left": {
+    "fr": "Aligner à gauche",
+    "es": "Alinear a la izquierda",
+    "pt": "Alinhe para a esquerda",
+    "de": "Links ausrichten"
+  },
+  "Align right": {
+    "fr": "Aligner à droite",
+    "es": "Alinear a la derecha",
+    "pt": "Alinhe direito",
+    "de": "Rechts ausrichten"
+  },
+  "All": {
+    "fr": "Tout",
+    "es": "Todos",
+    "pt": "Tudo",
+    "de": "Alles"
+  },
+  "All categories": {
+    "fr": "Toutes les catégories",
+    "es": "Todas las categorías",
+    "pt": "Todas as categorias",
+    "de": "Alle Kategorien"
+  },
+  "All favorites": {
+    "fr": "Tous les favoris",
+    "es": "Todos los favoritos",
+    "pt": "Todos os favoritos",
+    "de": "Alle Favoriten"
+  },
+  "All places": {
+    "fr": "Tous les endroits",
+    "es": "Todos los lugares",
+    "pt": "Todos os lugares",
+    "de": "Alle Orte"
+  },
+  "All time": {
+    "fr": "Tout le temps",
+    "es": "Todo el tiempo",
+    "pt": "Tempo todo",
+    "de": "Jederzeit"
+  },
+  "Allow microphone access in the browser and Windows privacy settings.": {
+    "fr": "Autorisez l'accès au microphone dans les paramètres de confidentialité du navigateur et de Windows.",
+    "es": "Permita el acceso al micrófono en la configuración de privacidad del navegador y de Windows.",
+    "pt": "Permitir o acesso ao microfone no navegador e nas configurações de privacidade do Windows.",
+    "de": "Ermöglichen Sie den Mikrofonzugriff in den Einstellungen des Browsers und der Windows-Datenschutz."
+  },
+  "Annual consumer price change, %. Context only, without a score: neither deflation nor high inflation automatically means better living conditions.": {
+    "fr": "Variation annuelle des prix à la consommation, %. Contexte uniquement, sans score : ni la déflation ni l'inflation élevée ne signifient automatiquement de meilleures conditions de vie.",
+    "es": "Cambio anual de precios al consumidor, %. Contexto solamente, sin puntuación: ni la deflación ni la alta inflación automáticamente significan mejores condiciones de vida.",
+    "pt": "Mudança anual de preços ao consumidor, %. Contexto apenas, sem pontuação: nem a deflação nem a alta inflação significam automaticamente melhores condições de vida.",
+    "de": "Jährliche Verbraucherpreisänderung, %. Nur Kontext, ohne Punktzahl: Weder Deflation noch hohe Inflation bedeutet automatisch bessere Lebensbedingungen."
+  },
+  "Any rating": {
+    "fr": "N'importe quelle évaluation",
+    "es": "Cualquier calificación",
+    "pt": "Qualquer classificação",
+    "de": "Jede Bewertung"
+  },
+  "Appearance": {
+    "fr": "Apparence",
+    "es": "Apariencia",
+    "pt": "Aparência",
+    "de": "Darstellung"
+  },
+  "Apply": {
+    "fr": "Appliquer",
+    "es": "Aplicar",
+    "pt": "Aplicar",
+    "de": "Übernehmen"
+  },
+  "Apply settings and tags to “{0}”?": {
+    "fr": "Appliquer les paramètres et les balises à « {0} » ?",
+    "es": "¿Aplicar configuraciones y etiquetas a “{0}”?",
+    "pt": "Aplique configurações e tags a “{0}”?",
+    "de": "Setzen Sie Einstellungen und Tags auf „{0}”?"
+  },
+  "Approx. ": {
+    "fr": "Env. ",
+    "es": "Aprox. ",
+    "pt": "Aprox. ",
+    "de": "Ca. "
+  },
+  "Approximate addition times": {
+    "fr": "Heures d'ajout approximatives",
+    "es": "Tiempos de adición aproximados",
+    "pt": "Tempos aproximados de adição",
+    "de": "Ungefähre Additionszeiten"
+  },
+  "Approximately equal": {
+    "fr": "A peu près égal",
+    "es": "Aproximadamente igual",
+    "pt": "Aproximadamente igual",
+    "de": "Ungefähr gleich"
+  },
+  "Area": {
+    "fr": "Superficie",
+    "es": "Superficie",
+    "pt": "Área",
+    "de": "Fläche"
+  },
+  "Area unavailable": {
+    "fr": "Superficie indisponible",
+    "es": "Superficie no disponible",
+    "pt": "Área indisponível",
+    "de": "Fläche nicht verfügbar"
+  },
+  "At period end": {
+    "fr": "À la fin de la période",
+    "es": "Al final del período",
+    "pt": "No final do período",
+    "de": "Am Ende des Zeitraums"
+  },
+  "Atlas order": {
+    "fr": "Commande d'Atlas",
+    "es": "Pedido de Atlas",
+    "pt": "Pedido do Atlas",
+    "de": "Atlasbestellung"
+  },
+  "Atlas sections": {
+    "fr": "Sections de l’atlas",
+    "es": "Secciones del atlas",
+    "pt": "Seções do atlas",
+    "de": "Atlasbereiche"
+  },
+  "Atlas tools": {
+    "fr": "Outils de l’atlas",
+    "es": "Herramientas del atlas",
+    "pt": "Ferramentas do atlas",
+    "de": "Atlaswerkzeuge"
+  },
+  "Atlos index · 0–10, higher is better.": {
+    "fr": "Indice ATLOS · 0–10, plus élevé, c'est mieux.",
+    "es": "Índice Atlos · 0–10, más alto es mejor.",
+    "pt": "Índice ATLOS · 0–10, mais alto é melhor.",
+    "de": "Atlos-Index · 0–10, höher ist besser."
+  },
+  "Audio capture is unavailable in this browser": {
+    "fr": "La capture audio n'est pas disponible dans ce navigateur",
+    "es": "La captura de audio no está disponible en este navegador",
+    "pt": "A captura de áudio não está disponível neste navegador",
+    "de": "Die Audioaufnahme ist in diesem Browser nicht verfügbar"
+  },
+  "Audio input": {
+    "fr": "Entrée audio",
+    "es": "Entrada de audio",
+    "pt": "Entrada de áudio",
+    "de": "Audioeingang"
+  },
+  "Audio unavailable. Retry": {
+    "fr": "Audio non disponible. Refaire",
+    "es": "Audio no disponible. Rever",
+    "pt": "Áudio indisponível. Tentar novamente",
+    "de": "Audio nicht verfügbar. Wiederholen"
+  },
+  "Available": {
+    "fr": "Disponible",
+    "es": "Disponible",
+    "pt": "Disponível",
+    "de": "Verfügbar"
+  },
+  "Available workspace slot": {
+    "fr": "Emplacement d'espace de travail disponible",
+    "es": "Ranura de espacio de trabajo disponible",
+    "pt": "Slot de espaço de trabalho disponível",
+    "de": "Verfügbarer Arbeitsbereich"
+  },
+  "Available {0}/{1}. Section score uses {2}/{3}.": {
+    "fr": "Disponible {0} / {1} . Le score de section utilise {2} / {3} .",
+    "es": "Disponible {0} / {1} . La puntuación de la sección usa {2} / {3} .",
+    "pt": "Disponível {0} / {1} . A pontuação da seção usa {2} / {3} .",
+    "de": "Verfügbar {0} / {1}. Die Abschnittsbewertung verwendet {2} / {3}."
+  },
+  "Average": {
+    "fr": "Moyenne",
+    "es": "Media",
+    "pt": "Média",
+    "de": "Durchschnitt"
+  },
+  "Average rating": {
+    "fr": "Note moyenne",
+    "es": "Valoración media",
+    "pt": "Avaliação média",
+    "de": "Durchschnittliche Bewertung"
+  },
+  "Average salary": {
+    "fr": "Salaire moyen",
+    "es": "Salario medio",
+    "pt": "Salário médio",
+    "de": "Durchschnittsgehalt"
+  },
+  "Back to criterion": {
+    "fr": "Retour au critère",
+    "es": "Volver al criterio",
+    "pt": "Voltar ao critério",
+    "de": "Zurück zum Kriterium"
+  },
+  "Back to settings": {
+    "fr": "Retour aux paramètres",
+    "es": "Volver a Configuración",
+    "pt": "Voltar às configurações",
+    "de": "Zurück zu den Einstellungen"
+  },
+  "Basic drinking water": {
+    "fr": "Eau potable de base",
+    "es": "Agua potable básica",
+    "pt": "Água potável básica",
+    "de": "Grundtrinkwasser"
+  },
+  "Basic sanitation": {
+    "fr": "Assainissement de base",
+    "es": "Saneamiento básico",
+    "pt": "Saneamento básico",
+    "de": "Grundsanierung"
+  },
+  "Below the data score": {
+    "fr": "En dessous du score de données",
+    "es": "Por debajo de la puntuación de datos",
+    "pt": "Abaixo da pontuação dos dados",
+    "de": "Unterhalb der Datenbewertung"
+  },
+  "Between-group repulsion": {
+    "fr": "Répulsion intergroupe",
+    "es": "Repulsión entre grupos",
+    "pt": "Repulsão entre grupos",
+    "de": "Zwischengruppenabstoßung"
+  },
+  "Bold": {
+    "fr": "Gras",
+    "es": "Negrita",
+    "pt": "Negrito",
+    "de": "Fett"
+  },
+  "Bold label": {
+    "fr": "Bold label",
+    "es": "Etiqueta en negrita",
+    "pt": "Rótulo em negrito",
+    "de": "Fettes Etikett"
+  },
+  "Bring to front": {
+    "fr": "Présenter",
+    "es": "Traer al frente",
+    "pt": "Traga para a frente",
+    "de": "Nach vorne bringen"
+  },
+  "Browser cache unavailable. Persistence between launches is temporarily limited.": {
+    "fr": "Cache du navigateur non disponible. La persistance entre les lancements est temporairement limitée.",
+    "es": "Caché del navegador no disponible. La persistencia entre lanzamientos es temporalmente limitada.",
+    "pt": "Cache do navegador indisponível. A persistência entre os lançamentos é temporariamente limitada.",
+    "de": "Browser-Cache nicht verfügbar. Die Persistenz zwischen den Starts ist vorübergehend begrenzt."
+  },
+  "Browser storage is full. The backup was not imported.": {
+    "fr": "Le stockage du navigateur est complet. La sauvegarde n'a pas été importée.",
+    "es": "El almacenamiento del navegador está lleno. La copia de seguridad no fue importada.",
+    "pt": "O armazenamento do navegador está cheio. O backup não foi importado.",
+    "de": "Die Speicherung des Browsers ist voll. Das Backup wurde nicht importiert."
+  },
+  "Bubble motion": {
+    "fr": "Mouvement des bulles",
+    "es": "Movimiento de las burbujas",
+    "pt": "Movimento das bolhas",
+    "de": "Bewegung der Blasen"
+  },
+  "Cancel": {
+    "fr": "Annuler",
+    "es": "Cancelar",
+    "pt": "Cancelar",
+    "de": "Abbrechen"
+  },
+  "Cancel image selection": {
+    "fr": "Annuler la sélection des images",
+    "es": "Cancelar selección de imagen",
+    "pt": "Cancelar a seleção da imagem",
+    "de": "Bildauswahl abbrechen"
+  },
+  "Capital": {
+    "fr": "Capitale",
+    "es": "Capital",
+    "pt": "Capital",
+    "de": "Hauptstadt"
+  },
+  "Card view": {
+    "fr": "Vue de la carte",
+    "es": "Vista de tarjeta",
+    "pt": "Visualização do cartão",
+    "de": "Kartenansicht"
+  },
+  "Categories": {
+    "fr": "Catégories",
+    "es": "Categorías",
+    "pt": "Categorias",
+    "de": "Kategorien"
+  },
+  "Categories of displayed places": {
+    "fr": "Catégories de lieux affichés",
+    "es": "Categorías de lugares mostrados",
+    "pt": "Categorias de lugares exibidos",
+    "de": "Kategorien der angezeigten Orte"
+  },
+  "Categories set each place status and map color. Deleting a category also deletes every place saved with it.": {
+    "fr": "Catégories Définissez le statut de chaque lieu et la couleur de la carte. La suppression d'une catégorie supprime également chaque endroit enregistré avec.",
+    "es": "Las categorías establecen el estado de cada lugar y el color del mapa. Eliminar una categoría también elimina cada lugar guardado con ella.",
+    "pt": "Categorias Defina o status de cada lugar e a cor do mapa. A exclusão de uma categoria também exclui todos os locais salvos com ela.",
+    "de": "Kategorien Legen Sie jeden Ortsstatus und jede Kartenfarbe fest. Durch das Löschen einer Kategorie wird auch jeder gespeicherte Ort gelöscht."
+  },
+  "Category": {
+    "fr": "Catégorie",
+    "es": "Categoría",
+    "pt": "Categoria",
+    "de": "Kategorie"
+  },
+  "Category color": {
+    "fr": "Catégorie Couleur",
+    "es": "Categoría Color",
+    "pt": "Cor da categoria",
+    "de": "Kategorie Farbe"
+  },
+  "Category colors": {
+    "fr": "Couleurs de catégorie",
+    "es": "Colores de categoría",
+    "pt": "Cores da categoria",
+    "de": "Kategorie Farben"
+  },
+  "Category name": {
+    "fr": "Nom de la catégorie",
+    "es": "Nombre de la categoría",
+    "pt": "Nome da categoria",
+    "de": "Kategoriename"
+  },
+  "Category removed": {
+    "fr": "Catégorie supprimée",
+    "es": "Categoría eliminada",
+    "pt": "Categoria removida",
+    "de": "Kategorie entfernt"
+  },
+  "Center": {
+    "fr": "Centre",
+    "es": "Centrar",
+    "pt": "Centro",
+    "de": "Center"
+  },
+  "Change the filter or selected places in settings.": {
+    "fr": "Modifiez le filtre ou les lieux sélectionnés dans les paramètres.",
+    "es": "Cambie el filtro o los lugares seleccionados en Configuración.",
+    "pt": "Altere o filtro ou os locais selecionados em Configurações.",
+    "de": "Ändern Sie den Filter oder die ausgewählten Stellen in den Einstellungen."
+  },
+  "Changes could not be saved.": {
+    "fr": "Les modifications n'ont pas pu être enregistrées.",
+    "es": "No se pudieron guardar los cambios.",
+    "pt": "Não foi possível salvar as alterações.",
+    "de": "Änderungen konnten nicht gespeichert werden."
+  },
+  "Chart filter": {
+    "fr": "Filtre graphique",
+    "es": "Filtro de gráfico",
+    "pt": "Filtro de gráfico",
+    "de": "Diagrammfilter"
+  },
+  "Chart settings": {
+    "fr": "Paramètres du graphique",
+    "es": "Configuración de gráfico",
+    "pt": "Configurações do gráfico",
+    "de": "Diagrammeinstellungen"
+  },
+  "Chart type": {
+    "fr": "Type de graphique",
+    "es": "Tipo de gráfico",
+    "pt": "Tipo de gráfico",
+    "de": "Diagrammtyp"
+  },
+  "Charts": {
+    "fr": "Graphiques",
+    "es": "Gráficos",
+    "pt": "Gráficos",
+    "de": "Diagramme"
+  },
+  "Child stunting": {
+    "fr": "Retard d'enfant",
+    "es": "Niño en retraso",
+    "pt": "Atrofia da criança",
+    "de": "Kind-Stunts"
+  },
+  "Childhood DPT vaccination": {
+    "fr": "Vaccination DPT chez les enfants",
+    "es": "Vacunación DPT infantil",
+    "pt": "Vacinação para DPT na infância",
+    "de": "DPT-Impfung im Kindesalter"
+  },
+  "Children out of primary school": {
+    "fr": "Enfants hors de l'école primaire",
+    "es": "Niños fuera de la escuela primaria",
+    "pt": "Crianças fora do ensino fundamental",
+    "de": "Kinder aus der Grundschule"
+  },
+  "Choose a country": {
+    "fr": "Choisissez un pays",
+    "es": "Elige un país",
+    "pt": "Escolha um país",
+    "de": "Wählen Sie ein Land"
+  },
+  "Choose a country and capture thoughts, plans or impressions. Notes from country cards appear here too.": {
+    "fr": "Choisissez un pays et capturez des pensées, des plans ou des impressions. Les notes des cartes de pays apparaissent ici aussi.",
+    "es": "Elija un país y capture pensamientos, planes o impresiones. Las notas de las tarjetas de país también aparecen aquí.",
+    "pt": "Escolha um país e capture pensamentos, planos ou impressões. Notas de cartões de país também aparecem aqui.",
+    "de": "Wählen Sie ein Land und erfassen Sie Gedanken, Pläne oder Eindrücke. Auch Notizen von Landkarten erscheinen hier."
+  },
+  "Choose a country from the list": {
+    "fr": "Choisissez un pays dans la liste",
+    "es": "Elija un país de la lista",
+    "pt": "Escolha um país da lista",
+    "de": "Wählen Sie ein Land aus der Liste"
+  },
+  "Choose a country to write about": {
+    "fr": "Choisissez un pays sur lequel écrire",
+    "es": "Elige un país para escribir",
+    "pt": "Escolha um país para escrever",
+    "de": "Wählen Sie ein Land, über das Sie schreiben möchten"
+  },
+  "Choose a day or the start of a range": {
+    "fr": "Choisissez un jour ou le début d'une plage",
+    "es": "Elija un día o el comienzo de un rango",
+    "pt": "Escolha um dia ou o início de uma faixa",
+    "de": "Wählen Sie einen Tag oder den Beginn eines Bereichs"
+  },
+  "Choose a raster image.": {
+    "fr": "Choisissez une image raster.",
+    "es": "Elija una imagen de trama.",
+    "pt": "Escolha uma imagem raster.",
+    "de": "Wählen Sie ein Rasterbild."
+  },
+  "Choose a second day to set the range": {
+    "fr": "Choisissez un deuxième jour pour définir la plage",
+    "es": "Elija un segundo día para establecer el rango",
+    "pt": "Escolha um segundo dia para definir o intervalo",
+    "de": "Wählen Sie einen zweiten Tag, um den Bereich festzulegen"
+  },
+  "Choose an image.": {
+    "fr": "Choisissez une image.",
+    "es": "Elija una imagen.",
+    "pt": "Escolha uma imagem.",
+    "de": "Wählen Sie ein Bild."
+  },
+  "Choose custom color": {
+    "fr": "Choisissez une couleur personnalisée",
+    "es": "Elija el color personalizado",
+    "pt": "Escolha a cor personalizada",
+    "de": "Wählen Sie benutzerdefinierte Farbe"
+  },
+  "Choose the entire screen and enable system audio sharing": {
+    "fr": "Choisissez l'écran entier et activez le partage audio du système",
+    "es": "Elija toda la pantalla y habilite el uso compartido de audio del sistema",
+    "pt": "Escolha a tela inteira e ative o compartilhamento de áudio do sistema",
+    "de": "Wählen Sie den gesamten Bildschirm und aktivieren Sie die System-Audio-Freigabe"
+  },
+  "Choose your microphone and test it before recording. Device names appear after microphone access is allowed.": {
+    "fr": "Choisissez votre micro et testez-le avant d'enregistrer. Les noms d'appareils s'affichent après l'autorisation du microphone",
+    "es": "Elija su micrófono y pruébelo antes de grabar. Los nombres de los dispositivos aparecen después de permitir el acceso al micrófono.",
+    "pt": "Escolha o seu microfone e teste-o antes de gravar. Os nomes dos dispositivos aparecem após o acesso ao microfone ser permitido.",
+    "de": "Wählen Sie Ihr Mikrofon und testen Sie es vor der Aufnahme. Gerätenamen werden angezeigt, nachdem der Mikrofonzugriff zulässig ist."
+  },
+  "Clean cooking access": {
+    "fr": "Accès à la cuisson propre",
+    "es": "Acceso limpio a la cocina",
+    "pt": "Acesso de cozinha limpo",
+    "de": "Sauberer Kochzugang"
+  },
+  "Clear": {
+    "fr": "Clair",
+    "es": "Claro",
+    "pt": "Claro",
+    "de": "Klar"
+  },
+  "Clear all": {
+    "fr": "Tout effacer",
+    "es": "Limpiar todo",
+    "pt": "Limpar tudo",
+    "de": "Alles löschen"
+  },
+  "Clear drawings": {
+    "fr": "Dessins clairs",
+    "es": "Dibujos claros",
+    "pt": "Desenhos claros",
+    "de": "Klare Zeichnungen"
+  },
+  "Clear search": {
+    "fr": "Effacer la recherche",
+    "es": "Búsqueda clara",
+    "pt": "Pesquisa clara",
+    "de": "Suche löschen"
+  },
+  "Clear selection": {
+    "fr": "Sélection claire",
+    "es": "Borrar selección",
+    "pt": "Seleção clara",
+    "de": "Auswahl klar"
+  },
+  "Click a name to edit it. Renaming and moving preserve ratings and notes.": {
+    "fr": "Cliquez sur un nom pour le modifier. Renommer et déplacer des notes et des notes.",
+    "es": "Haga clic en un nombre para editarlo. Renombrar y mover las clasificaciones y notas de reservas.",
+    "pt": "Clique em um nome para editá-lo. Renomear e mover as classificações e notas da preservação.",
+    "de": "Klicken Sie auf einen Namen, um ihn zu bearbeiten. Umbenennen und Verschieben von Bewertungen und Notizen erhalten."
+  },
+  "Click the image where you want to add text. For a plain label, open Drawing and choose Text.": {
+    "fr": "Cliquez sur l'image où vous souhaitez ajouter du texte. Pour une étiquette simple, ouvrez le dessin et choisissez Texte.",
+    "es": "Haga clic en la imagen donde desea agregar texto. Para una etiqueta simple, abra Dibujo y elija Texto.",
+    "pt": "Clique na imagem onde você deseja adicionar texto. Para uma etiqueta simples, abra o desenho e escolha o texto.",
+    "de": "Klicken Sie auf das Bild, auf dem Sie Text hinzufügen möchten. Öffnen Sie für ein einfaches Etikett die Zeichnung und wählen Sie Text."
+  },
+  "Click the map to place a point": {
+    "fr": "Cliquez sur la carte pour placer un point",
+    "es": "Haga clic en el mapa para colocar un punto",
+    "pt": "Clique no mapa para colocar um ponto",
+    "de": "Klicken Sie auf die Karte, um einen Punkt zu platzieren"
+  },
+  "Close": {
+    "fr": "Fermer",
+    "es": "Cerrar",
+    "pt": "Fechar",
+    "de": "Schließen"
+  },
+  "Close chart settings": {
+    "fr": "Fermer les paramètres du graphique",
+    "es": "Cerrar la configuración del gráfico",
+    "pt": "Feche as configurações do gráfico",
+    "de": "Schließen Sie die Diagrammeinstellungen"
+  },
+  "Close country actions": {
+    "fr": "Fermer les actions du pays",
+    "es": "Acciones cercanas al país",
+    "pt": "Ações próximas do país",
+    "de": "Länderaktionen schließen"
+  },
+  "Close country details": {
+    "fr": "Fermer la fiche du pays",
+    "es": "Cerrar la ficha del país",
+    "pt": "Fechar detalhes do país",
+    "de": "Länderkarte schließen"
+  },
+  "Close drawing": {
+    "fr": "Fermer le dessin",
+    "es": "Cerrar dibujo",
+    "pt": "Fechar o desenho",
+    "de": "Zeichnung schließen"
+  },
+  "Close management": {
+    "fr": "Gestion étroite",
+    "es": "Cerrar gestión",
+    "pt": "Gerenciamento próximo",
+    "de": "Management schließen"
+  },
+  "Close measurement": {
+    "fr": "Fermer la mesure",
+    "es": "Cerrar medida",
+    "pt": "Fechar a medição",
+    "de": "Messung schließen"
+  },
+  "Close microphone settings": {
+    "fr": "Fermer les paramètres du microphone",
+    "es": "Cerrar ajustes de micrófono",
+    "pt": "Feche as configurações do microfone",
+    "de": "Schließen Sie die Mikrofoneinstellungen"
+  },
+  "Close tool": {
+    "fr": "Fermer l'outil",
+    "es": "Herramienta para cerrar",
+    "pt": "Fechar ferramenta",
+    "de": "Werkzeug schließen"
+  },
+  "Collapse all": {
+    "fr": "Tout effondrer",
+    "es": "Contraer todo",
+    "pt": "Recolher tudo",
+    "de": "Alle zusammenbrechen"
+  },
+  "Collapse panel": {
+    "fr": "Panneau de réduction",
+    "es": "Panel de colapso",
+    "pt": "Painel Recolher",
+    "de": "Panel einstürzen"
+  },
+  "Color": {
+    "fr": "Couleur",
+    "es": "Color",
+    "pt": "Cor",
+    "de": "Farbe"
+  },
+  "Column name": {
+    "fr": "Nom de la colonne",
+    "es": "Nombre de columna",
+    "pt": "Nome da coluna",
+    "de": "Spaltenname"
+  },
+  "Columns": {
+    "fr": "Colonnes",
+    "es": "Columnas",
+    "pt": "Colunas",
+    "de": "Spalten"
+  },
+  "Compact": {
+    "fr": "Compact",
+    "es": "Compacta",
+    "pt": "Compacto",
+    "de": "Kompakt"
+  },
+  "Compare": {
+    "fr": "Comparer",
+    "es": "Comparar",
+    "pt": "Comparar",
+    "de": "Vergleich"
+  },
+  "Compare with": {
+    "fr": "Comparer avec",
+    "es": "Comparar con",
+    "pt": "Compare com",
+    "de": "Vergleichen mit"
+  },
+  "Comparison": {
+    "fr": "Comparaison",
+    "es": "Comparación",
+    "pt": "Comparação",
+    "de": "Vergleich"
+  },
+  "Comparison name": {
+    "fr": "Nom de la comparaison",
+    "es": "Nombre de comparación",
+    "pt": "Nome da comparação",
+    "de": "Vergleichsname"
+  },
+  "Connect device audio": {
+    "fr": "Connect device audio",
+    "es": "Conectar audio del dispositivo",
+    "pt": "Conecte o áudio do dispositivo",
+    "de": "Geräte-Audio anschließen"
+  },
+  "Connections between saved countries by category.": {
+    "fr": "Connexions entre pays enregistrés par catégorie.",
+    "es": "Conexiones entre países guardados por categoría.",
+    "pt": "Conexões entre países salvos por categoria.",
+    "de": "Verbindungen zwischen gespeicherten Ländern nach Kategorie."
+  },
+  "Considering": {
+    "fr": "À envisager",
+    "es": "En consideración",
+    "pt": "Em consideração",
+    "de": "In Erwägung"
+  },
+  "Consumer price inflation": {
+    "fr": "Inflation des prix des consommateurs",
+    "es": "Inflación de precios al consumidor",
+    "pt": "Inflação de preços ao consumidor",
+    "de": "Verbraucherpreisinflation"
+  },
+  "Context": {
+    "fr": "Le contexte",
+    "es": "Contexto",
+    "pt": "Contexto",
+    "de": "Kontext"
+  },
+  "Contextual ILO modelled estimate, %. Includes reported and imputed data. ILO advises against country rankings using imputed values; this series is excluded from the index.": {
+    "fr": "Estimation modélisée par l'OIT contextuelle, %. Comprend des données déclarées et imputées. L'OIT déconseille le classement par pays en utilisant des valeurs imputées ; Cette série est exclue de l'index.",
+    "es": "Estimación contextual modelada de la OIT, %. Incluye datos reportados e imputados. La OIT desaconseja las clasificaciones de países utilizando valores imputados; Esta serie está excluida del índice.",
+    "pt": "Estimativa modelada da OIT contextual, %. Inclui dados relatados e imputados. A OIT desaconselha as classificações dos países usando valores imputados; Esta série é excluída do índice.",
+    "de": "Kontextuelle ILO-modellierte Schätzung,%. Enthält gemeldete und imputierte Daten. Die ILO rät von Länder-Rankings mit unterstellten Werten ab; Diese Serie ist aus dem Index ausgeschlossen."
+  },
+  "Continue": {
+    "fr": "Poursuivre",
+    "es": "Continuar",
+    "pt": "Continuar",
+    "de": "Fortsetzen"
+  },
+  "Control of corruption": {
+    "fr": "Contrôle de la corruption",
+    "es": "Control de la corrupción",
+    "pt": "Controle da corrupção",
+    "de": "Kontrolle der Korruption"
+  },
+  "Coordinates": {
+    "fr": "Coordonnées",
+    "es": "Coordenadas",
+    "pt": "Coordenadas",
+    "de": "Koordinaten"
+  },
+  "Copied: {0}": {
+    "fr": "Copie : {0}",
+    "es": "Copiado: {0}",
+    "pt": "Copiado: {0}",
+    "de": "Kopiert: {0}"
+  },
+  "Cost of living": {
+    "fr": "Coût de la vie",
+    "es": "El precio de vivir",
+    "pt": "Custo de vida",
+    "de": "Lebenskosten"
+  },
+  "Could not capture audio. Check the microphone and site settings.": {
+    "fr": "Impossible de capturer l'audio. Vérifiez les paramètres du microphone et du site.",
+    "es": "No se pudo capturar audio. Compruebe la configuración del micrófono y del sitio.",
+    "pt": "Não foi possível capturar o áudio. Verifique as configurações do microfone e do site.",
+    "de": "Audio konnte nicht aufgenommen werden. Überprüfen Sie die Mikrofon- und Site-Einstellungen."
+  },
+  "Could not connect device audio": {
+    "fr": "Could not connect device audio",
+    "es": "No se pudo conectar el audio del dispositivo",
+    "pt": "Não foi possível conectar o áudio do dispositivo",
+    "de": "Geräte-Audio konnte nicht angeschlossen werden"
+  },
+  "Could not create the backup. Check that your recordings are available.": {
+    "fr": "Impossible de créer la sauvegarde. Vérifiez que vos enregistrements sont disponibles.",
+    "es": "No se pudo crear la copia de seguridad. Compruebe que sus grabaciones estén disponibles.",
+    "pt": "Não foi possível criar o backup. Verifique se suas gravações estão disponíveis.",
+    "de": "Das Backup konnte nicht erstellt werden. Überprüfen Sie, ob Ihre Aufnahmen verfügbar sind."
+  },
+  "Could not import the country data backup": {
+    "fr": "Impossible d'importer la sauvegarde des données du pays",
+    "es": "No se pudo importar la copia de seguridad de datos del país",
+    "pt": "Não foi possível importar o backup de dados do país",
+    "de": "Die Länderdatensicherung konnte nicht importiert werden"
+  },
+  "Could not import the settings file": {
+    "fr": "Impossible d'importer le fichier de paramètres",
+    "es": "No se pudo importar el archivo de configuración",
+    "pt": "Não foi possível importar o arquivo de configurações",
+    "de": "Die Einstellungsdatei konnte nicht importiert werden"
+  },
+  "Could not open the image.": {
+    "fr": "Impossible d'ouvrir l'image.",
+    "es": "No se pudo abrir la imagen.",
+    "pt": "Não foi possível abrir a imagem.",
+    "de": "Das Bild konnte nicht geöffnet werden."
+  },
+  "Could not open the image. Try another file.": {
+    "fr": "Impossible d'ouvrir l'image. Essayez un autre fichier.",
+    "es": "No se pudo abrir la imagen. Pruebe con otro archivo.",
+    "pt": "Não foi possível abrir a imagem. tente outro arquivo.",
+    "de": "Das Bild konnte nicht geöffnet werden. Versuchen Sie es mit einer anderen Datei."
+  },
+  "Could not play the file": {
+    "fr": "Impossible de lire le fichier",
+    "es": "No se pudo reproducir el archivo",
+    "pt": "Não foi possível reproduzir o arquivo",
+    "de": "Die Datei konnte nicht abgespielt werden"
+  },
+  "Could not record audio. Check your microphone.": {
+    "fr": "Impossible d'enregistrer l'audio Vérifiez votre microphone.",
+    "es": "No se pudo grabar audio. Revisa tu micrófono.",
+    "pt": "Não foi possível gravar áudio. Verifique seu microfone.",
+    "de": "Audio konnte nicht aufgenommen werden. Überprüfen Sie Ihr Mikrofon."
+  },
+  "Could not refresh data.": {
+    "fr": "Impossible d'actualiser les données.",
+    "es": "No se pudo actualizar los datos.",
+    "pt": "Não foi possível atualizar os dados.",
+    "de": "Daten konnten nicht aktualisiert werden."
+  },
+  "Could not restore the backup. Check its format and available storage.": {
+    "fr": "Impossible de restaurer la sauvegarde. Vérifiez son format et le stockage disponible.",
+    "es": "No se pudo restaurar la copia de seguridad. Compruebe su formato y almacenamiento disponible.",
+    "pt": "Não foi possível restaurar o backup. Verifique seu formato e armazenamento disponível.",
+    "de": "Das Backup konnte nicht wiederhergestellt werden. Überprüfen Sie das Format und den verfügbaren Speicher."
+  },
+  "Could not save a complete backup: check that voice recordings are available.": {
+    "fr": "Impossible d'enregistrer une sauvegarde complète : vérifiez que les enregistrements vocaux sont disponibles.",
+    "es": "No se pudo guardar una copia de seguridad completa: comprueba que las grabaciones de voz estén disponibles.",
+    "pt": "Não foi possível salvar um backup completo: verifique se as gravações de voz estão disponíveis.",
+    "de": "Eine vollständige Sicherung konnte nicht gespeichert werden: Überprüfen Sie, ob Sprachaufzeichnungen verfügbar sind."
+  },
+  "Could not save audio. Download it to keep a copy.": {
+    "fr": "Impossible d'enregistrer l'audio. Téléchargez-le pour conserver une copie.",
+    "es": "No se pudo guardar el audio. Descárgalo para guardar una copia.",
+    "pt": "Não foi possível salvar o áudio. Faça o download para manter uma cópia.",
+    "de": "Audio konnte nicht gespeichert werden. Laden Sie es herunter, um eine Kopie zu behalten."
+  },
+  "Could not save the change": {
+    "fr": "Impossible d'enregistrer la modification",
+    "es": "No se pudo guardar el cambio",
+    "pt": "Não foi possível salvar a alteração",
+    "de": "Die Änderung konnte nicht gespeichert werden"
+  },
+  "Could not save the note": {
+    "fr": "Impossible d'enregistrer la note",
+    "es": "No se pudo guardar la nota",
+    "pt": "Não foi possível salvar a nota",
+    "de": "Die Notiz konnte nicht gespeichert werden"
+  },
+  "Could not save the workspace. Check the available browser storage.": {
+    "fr": "Impossible d’enregistrer l’espace de travail. Vérifiez l’espace disponible dans le navigateur.",
+    "es": "No se pudo guardar el espacio de trabajo. Comprueba el espacio disponible en el navegador.",
+    "pt": "Não foi possível salvar o espaço de trabalho. Verifique o espaço disponível no navegador.",
+    "de": "Der Arbeitsbereich konnte nicht gespeichert werden. Prüfe den verfügbaren Browserspeicher."
+  },
+  "Could not transcribe the phrase. Its audio was saved in the note.": {
+    "fr": "Impossible de transcrire la phrase. Son son a été enregistré dans la note.",
+    "es": "No se pudo transcribir la frase. Su audio se guardó en la nota.",
+    "pt": "Não foi possível transcrever a frase. Seu áudio foi salvo na nota.",
+    "de": "Konnte den Satz nicht transkribieren. Sein Audio wurde in der Notiz gespeichert."
+  },
+  "Countries": {
+    "fr": "Pays",
+    "es": "Países",
+    "pt": "Países",
+    "de": "Länder"
+  },
+  "Countries marked as favorites.": {
+    "fr": "Pays marqués comme favoris.",
+    "es": "Países marcados como favoritos.",
+    "pt": "Países marcados como favoritos.",
+    "de": "Länder als Favoriten markiert."
+  },
+  "Countries with notes": {
+    "fr": "Pays avec notes",
+    "es": "Países con notas",
+    "pt": "Países com notas",
+    "de": "Länder mit Notizen"
+  },
+  "Countries with saved notes": {
+    "fr": "Pays avec des notes enregistrées",
+    "es": "Países con notas guardadas",
+    "pt": "Países com notas salvas",
+    "de": "Länder mit gespeicherten Notizen"
+  },
+  "Country": {
+    "fr": "Pays",
+    "es": "País",
+    "pt": "País",
+    "de": "Land"
+  },
+  "Country area on hover": {
+    "fr": "Superficie au survol",
+    "es": "Superficie al pasar el cursor",
+    "pt": "Área ao passar o cursor",
+    "de": "Fläche beim Zeigen"
+  },
+  "Country borders": {
+    "fr": "Frontières nationales",
+    "es": "Fronteras nacionales",
+    "pt": "Fronteiras nacionais",
+    "de": "Ländergrenzen"
+  },
+  "Country card animations": {
+    "fr": "Animations de la fiche du pays",
+    "es": "Animaciones de la ficha del país",
+    "pt": "Animações da ficha do país",
+    "de": "Animationen der Länderkarte"
+  },
+  "Country comparison": {
+    "fr": "Comparaison de pays",
+    "es": "Comparación de países",
+    "pt": "Comparação do país",
+    "de": "Ländervergleich"
+  },
+  "Country data backup": {
+    "fr": "Sauvegarde des données des pays",
+    "es": "Copia de seguridad de los datos de países",
+    "pt": "Backup dos dados de países",
+    "de": "Sicherung der Länderdaten"
+  },
+  "Country data backup downloaded": {
+    "fr": "Sauvegarde des données par pays téléchargée",
+    "es": "Descarga de copia de seguridad de datos de país",
+    "pt": "Backup de dados do país baixado",
+    "de": "Länderdatensicherung heruntergeladen"
+  },
+  "Country details": {
+    "fr": "Fiche du pays",
+    "es": "Ficha del país",
+    "pt": "Detalhes do país",
+    "de": "Länderdetails"
+  },
+  "Country facts unavailable.": {
+    "fr": "Informations sur le pays indisponibles.",
+    "es": "Datos del país no disponibles.",
+    "pt": "Dados do país indisponíveis.",
+    "de": "Länderdaten nicht verfügbar."
+  },
+  "Country indicators and your ratings.": {
+    "fr": "Indicateurs de pays et vos notes.",
+    "es": "Indicadores de país y sus calificaciones.",
+    "pt": "Indicadores de país e suas classificações.",
+    "de": "Länderindikatoren und Ihre Bewertungen."
+  },
+  "Country information could not be loaded.": {
+    "fr": "Les informations de pays n'ont pas pu être chargées.",
+    "es": "No se pudo cargar la información del país.",
+    "pt": "As informações do país não puderam ser carregadas.",
+    "de": "Länderinformationen konnten nicht geladen werden."
+  },
+  "Country not identified": {
+    "fr": "Pays non identifié",
+    "es": "País no identificado",
+    "pt": "País não identificado",
+    "de": "Land nicht identifiziert"
+  },
+  "Country note": {
+    "fr": "Note de pays",
+    "es": "Nota del país",
+    "pt": "Nota do país",
+    "de": "Ländernotiz"
+  },
+  "Country notes": {
+    "fr": "Notes de pays",
+    "es": "Notas de país",
+    "pt": "Notas do país",
+    "de": "Ländernotizen"
+  },
+  "Country rating": {
+    "fr": "Classement du pays",
+    "es": "Calificación del país",
+    "pt": "Classificação do país",
+    "de": "Länderbewertung"
+  },
+  "Country rating from 0 to 10": {
+    "fr": "Notation par pays de 0 à 10",
+    "es": "Clasificación del país de 0 a 10",
+    "pt": "Classificação do país de 0 a 10",
+    "de": "Länderbewertung von 0 bis 10"
+  },
+  "Country size": {
+    "fr": "Taille des pays",
+    "es": "Tamaño de los países",
+    "pt": "Tamanho dos países",
+    "de": "Ländergrößen"
+  },
+  "Country, city, or place…": {
+    "fr": "Pays, ville ou lieu…",
+    "es": "País, ciudad o lugar…",
+    "pt": "País, cidade ou lugar…",
+    "de": "Land, Stadt oder Ort…"
+  },
+  "Create": {
+    "fr": "Créer",
+    "es": "Crear",
+    "pt": "Crio",
+    "de": "Schaffen"
+  },
+  "Crime": {
+    "fr": "Crime",
+    "es": "Crimen",
+    "pt": "Crime",
+    "de": "Kriminalität"
+  },
+  "Criteria used in the data score": {
+    "fr": "Critères utilisés dans le score de données",
+    "es": "Criterios utilizados en la puntuación de datos",
+    "pt": "Critérios usados na pontuação dos dados",
+    "de": "In der Datenbewertung verwendete Kriterien"
+  },
+  "Criteria with current data out of all scoring criteria": {
+    "fr": "Critères avec des données actuelles hors de tous les critères de notation",
+    "es": "Criterios con datos actuales de todos los criterios de puntuación",
+    "pt": "Critérios com dados atuais de todos os critérios de pontuação",
+    "de": "Kriterien mit aktuellen Daten aus allen Bewertungskriterien"
+  },
+  "Criterion": {
+    "fr": "Critère",
+    "es": "Criterio",
+    "pt": "Critério",
+    "de": "Kriterium"
+  },
+  "Ctrl+C / Ctrl+V — copy · Ctrl+Z — undo · right-click — details": {
+    "fr": "Ctrl+C/Ctrl+V — Copie · Ctrl+Z — Annuler · Clic droit — Détails",
+    "es": "Ctrl+C / Ctrl+V — Copiar · Ctrl+Z — Deshacer · Haga clic con el botón derecho — Detalles",
+    "pt": "Ctrl+C/Ctrl+V — Copiar · Ctrl+Z — Desfazer · Clique com o botão direito do mouse — Detalhes",
+    "de": "Strg+C / Strg+V — Kopieren · Strg+Z — Rückgängig · Rechtsklick — Details"
+  },
+  "Cultural life": {
+    "fr": "Vie culturelle",
+    "es": "Vida cultural",
+    "pt": "Vida cultural",
+    "de": "Kulturelles Leben"
+  },
+  "Culture": {
+    "fr": "Culture",
+    "es": "Cultura",
+    "pt": "Cultura",
+    "de": "Kultur"
+  },
+  "Currencies": {
+    "fr": "Devises",
+    "es": "Monedas",
+    "pt": "Moedas",
+    "de": "Währungen"
+  },
+  "Currency": {
+    "fr": "Devise",
+    "es": "Moneda",
+    "pt": "Moeda",
+    "de": "Währung"
+  },
+  "Current": {
+    "fr": "Actuels",
+    "es": "Actuales",
+    "pt": "Atuais",
+    "de": "Aktuell"
+  },
+  "Current criteria {0} of {1}. Sufficiently covered sections {2} of {3}.": {
+    "fr": "Critères actuels {0} de {1} . Sections suffisamment couvertes {2} de {3} .",
+    "es": "Criterios actuales {0} de {1} . Secciones suficientemente cubiertas {2} de {3} .",
+    "pt": "Critérios atuais {0} de {1} . Seções suficientemente cobertas {2} de {3} .",
+    "de": "Aktuelle Kriterien {0} von {1}. Ausreichend abgedeckte Abschnitte {2} von {3}."
+  },
+  "Current data": {
+    "fr": "Données actuelles",
+    "es": "Datos actuales",
+    "pt": "Dados atuais",
+    "de": "Aktuelle Daten"
+  },
+  "Custom": {
+    "fr": "Personnalisé",
+    "es": "Personalizado",
+    "pt": "Personalizado",
+    "de": "Benutzerdefiniert"
+  },
+  "Custom color": {
+    "fr": "Couleur personnalisée",
+    "es": "Color personalizado",
+    "pt": "Cor personalizada",
+    "de": "Benutzerdefinierte Farbe"
+  },
+  "Dark": {
+    "fr": "Sombre",
+    "es": "Oscuro",
+    "pt": "Escuro",
+    "de": "Dunkel"
+  },
+  "Data": {
+    "fr": "Données",
+    "es": "Datos",
+    "pt": "Dados",
+    "de": "Daten"
+  },
+  "Data and sources": {
+    "fr": "Données et sources",
+    "es": "Datos y fuentes",
+    "pt": "Dados e fontes",
+    "de": "Daten und Quellen"
+  },
+  "Data coverage for ": {
+    "fr": "Couverture des données pour ",
+    "es": "Cobertura de datos para ",
+    "pt": "Cobertura de dados para ",
+    "de": "Datenabdeckung für "
+  },
+  "Data score": {
+    "fr": "Note des données",
+    "es": "Puntuación de datos",
+    "pt": "Pontuação dos dados",
+    "de": "Datenbewertung"
+  },
+  "Data uses the statistical score. You uses the mean of your entered ratings. Equal gives each score a 50% weight and requires both scores.": {
+    "fr": "Les données utilisent le score statistique. Vous utilisez la moyenne de vos notes saisies. Equal donne à chaque score un poids de 50 % et nécessite les deux scores.",
+    "es": "Los datos utilizan la puntuación estadística. Utiliza la media de sus calificaciones ingresadas. Equal le da a cada puntaje un 50% de peso y requiere ambas puntuaciones.",
+    "pt": "Os dados usam a pontuação estatística. Você usa a média de suas classificações inseridas. O igual dá a cada pontuação um peso de 50% e requer ambas as pontuações.",
+    "de": "Daten verwendet die statistische Bewertung. Sie verwenden den Mittelwert Ihrer eingegebenen Bewertungen. Gleich gibt jeder Partitur ein Gewicht von 50% und erfordert beide Punkte."
+  },
+  "Date unavailable": {
+    "fr": "Date indisponible",
+    "es": "Fecha no disponible",
+    "pt": "Data indisponível",
+    "de": "Datum nicht verfügbar"
+  },
+  "Delete": {
+    "fr": "Supprimer",
+    "es": "Eliminar",
+    "pt": "Excluir",
+    "de": "Löschen"
+  },
+  "Delete all map drawings?": {
+    "fr": "Supprimer tous les dessins de carte ?",
+    "es": "¿Eliminar todos los dibujos de mapas?",
+    "pt": "Excluir todos os desenhos do mapa?",
+    "de": "Alle Kartenzeichnungen löschen?"
+  },
+  "Delete category": {
+    "fr": "Supprimer la catégorie",
+    "es": "Eliminar categoría",
+    "pt": "Excluir categoria",
+    "de": "Kategorie löschen"
+  },
+  "Delete category “{0}”?": {
+    "fr": "Supprimer la catégorie « {0} » ?",
+    "es": "¿Eliminar categoría “{0}”?",
+    "pt": "Excluir categoria “{0}”?",
+    "de": "Kategorie „{0}“ löschen?"
+  },
+  "Delete column": {
+    "fr": "Supprimer la colonne",
+    "es": "Eliminar columna",
+    "pt": "Excluir coluna",
+    "de": "Spalte löschen"
+  },
+  "Delete comparison and its ratings?": {
+    "fr": "Supprimer la comparaison et ses notes ?",
+    "es": "¿Eliminar comparación y sus calificaciones?",
+    "pt": "Excluir comparação e suas classificações?",
+    "de": "Vergleich und seine Bewertungen löschen?"
+  },
+  "Delete criterion": {
+    "fr": "Supprimer le critère",
+    "es": "Eliminar criterio",
+    "pt": "Exclua o critério",
+    "de": "Kriterium löschen"
+  },
+  "Delete note": {
+    "fr": "Supprimer la note",
+    "es": "Eliminar nota",
+    "pt": "Excluir nota",
+    "de": "Hinweis löschen"
+  },
+  "Delete object": {
+    "fr": "Supprimer un objet",
+    "es": "Eliminar objeto",
+    "pt": "Excluir objeto",
+    "de": "Objekt löschen"
+  },
+  "Delete section": {
+    "fr": "Section de suppression",
+    "es": "Eliminar sección",
+    "pt": "Excluir seção",
+    "de": "Abschnitt löschen"
+  },
+  "Delete the note about {0}? The country will remain in the atlas.": {
+    "fr": "Supprimer la note sur {0} ? Le pays restera dans l'Atlas.",
+    "es": "Eliminar la nota sobre {0} ? El país permanecerá en el Atlas.",
+    "pt": "Exclua a nota sobre {0} ? O país permanecerá no atlas.",
+    "de": "Löschen Sie die Notiz über {0}? Das Land wird im Atlas bleiben."
+  },
+  "Delete this criterion and its ratings?": {
+    "fr": "Supprimer ce critère et ses notes ?",
+    "es": "¿Eliminar este criterio y sus calificaciones?",
+    "pt": "Excluir este critério e suas classificações?",
+    "de": "Dieses Kriterium und seine Bewertungen löschen?"
+  },
+  "Delete this section and all its criteria?": {
+    "fr": "Supprimer cette section et tous ses critères ?",
+    "es": "¿Eliminar esta sección y todos sus criterios?",
+    "pt": "Excluir esta seção e todos os seus critérios?",
+    "de": "Diesen Abschnitt und alle seine Kriterien löschen?"
+  },
+  "Delete this workspace and all its data?": {
+    "fr": "Supprimer cet espace de travail et toutes ses données ?",
+    "es": "¿Eliminar este espacio de trabajo y todos sus datos?",
+    "pt": "Excluir este espaço de trabalho e todos os seus dados?",
+    "de": "Diesen Arbeitsbereich und alle seine Daten löschen?"
+  },
+  "Delete workspace": {
+    "fr": "Delete workspace",
+    "es": "Eliminar espacio de trabajo",
+    "pt": "Excluir espaço de trabalho",
+    "de": "Arbeitsbereich löschen"
+  },
+  "Delete workspace {0}": {
+    "fr": "Supprimer l'espace de travail {0}",
+    "es": "Eliminar espacio de trabajo {0}",
+    "pt": "Excluir espaço de trabalho {0}",
+    "de": "Arbeitsbereich löschen {0}"
+  },
+  "Deleted {0} places": {
+    "fr": "Supprimé {0} lieux",
+    "es": "Eliminados {0} Lugares",
+    "pt": "Excluído {0} Lugares",
+    "de": "Gelöscht {0} Orte"
+  },
+  "Density": {
+    "fr": "Densité",
+    "es": "Densidad",
+    "pt": "Densidade",
+    "de": "Dichte"
+  },
+  "Description": {
+    "fr": "Description",
+    "es": "Descripción",
+    "pt": "Descrição",
+    "de": "Beschreibung"
+  },
+  "Device audio connected": {
+    "fr": "Appareil audio connecté",
+    "es": "Dispositivo de audio conectado",
+    "pt": "Áudio do dispositivo conectado",
+    "de": "Geräte-Audio angeschlossen"
+  },
+  "Diaspora": {
+    "fr": "Diaspora",
+    "es": "Diáspora",
+    "pt": "Diáspora",
+    "de": "Diaspora"
+  },
+  "Dictate text": {
+    "fr": "Dicter le texte",
+    "es": "Dictar texto",
+    "pt": "Ditar o texto",
+    "de": "Text diktieren"
+  },
+  "Dictate text · local speech recognition": {
+    "fr": "Dicter le texte · Reconnaissance locale",
+    "es": "Dictar texto · Reconocimiento de voz local",
+    "pt": "Ditar o texto · Reconhecimento de fala local",
+    "de": "Text diktieren · Lokale Spracherkennung"
+  },
+  "Differences from your ratings": {
+    "fr": "Différences avec vos notes",
+    "es": "Diferencias con sus calificaciones",
+    "pt": "Diferenças em relação às suas classificações",
+    "de": "Unterschiede zu Ihren Bewertungen"
+  },
+  "Different years · outside total": {
+    "fr": "Différentes années · En dehors du total",
+    "es": "Diferentes años · Fuera Total",
+    "pt": "Anos diferentes · Total externo",
+    "de": "Unterschiedliche Jahre · Außerhalb"
+  },
+  "Disconnect": {
+    "fr": "Couper",
+    "es": "Desconectar",
+    "pt": "Desligar",
+    "de": "Trennen"
+  },
+  "Distance measurement": {
+    "fr": "Mesure de distance",
+    "es": "Medición de distancia",
+    "pt": "Medição da distância",
+    "de": "Entfernungsmessung"
+  },
+  "Done": {
+    "fr": "Fini",
+    "es": "Hecho",
+    "pt": "Feito",
+    "de": "Getan"
+  },
+  "Download": {
+    "fr": "Télécharger",
+    "es": "Descargar",
+    "pt": "Baixar",
+    "de": "Nachladen"
+  },
+  "Download audio": {
+    "fr": "Télécharger le son",
+    "es": "Descargar audio",
+    "pt": "Baixe o áudio",
+    "de": "Audio herunterladen"
+  },
+  "Download backup": {
+    "fr": "Télécharger la sauvegarde",
+    "es": "Descargar copia de seguridad",
+    "pt": "Baixe o backup",
+    "de": "Backup herunterladen"
+  },
+  "Drag around map markers or Overview nodes · Delete removes selected": {
+    "fr": "Faites glisser autour des marqueurs de carte ou des nœuds de vue d'ensemble · Supprimer supprime la sélection",
+    "es": "Arrastre alrededor de marcadores de mapa o nodos de descripción general · Eliminar Elimina eliminados seleccionados",
+    "pt": "Arraste os marcadores do mapa ou os nós de visão geral · Excluir Remove selecionados",
+    "de": "Ziehen Sie um die Kartenmarkierungen oder Übersichtsknoten · Löschen entfernt ausgewählte"
+  },
+  "Drag table headers to reorder. Removed built-in columns can be restored.": {
+    "fr": "Faites glisser les en-têtes de table pour réorganiser. Les colonnes intégrées supprimées peuvent être restaurées.",
+    "es": "Arrastre los encabezados de las tablas para reordenar. Las columnas integradas eliminadas se pueden restaurar.",
+    "pt": "Arraste os cabeçalhos da tabela para reordenar. As colunas internas removidas podem ser restauradas.",
+    "de": "Drag table headers to reorder. Entfernte integrierte Spalten können wiederhergestellt werden."
+  },
+  "Drag to reorder": {
+    "fr": "Faites glisser pour réorganiser",
+    "es": "Arrastre para reordenar",
+    "pt": "Arraste para reordenar",
+    "de": "Zum Nachordnen ziehen"
+  },
+  "Drag to resize the notes list": {
+    "fr": "Faites glisser pour redimensionner la liste des notes",
+    "es": "Arrastre para cambiar el tamaño de la lista de notas",
+    "pt": "Arraste para redimensionar a lista de notas",
+    "de": "Ziehen Sie, um die Größe der Notizenliste zu ändern"
+  },
+  "Draw": {
+    "fr": "Dessiner",
+    "es": "Dibujar",
+    "pt": "Desenhar",
+    "de": "Remis"
+  },
+  "Draw on map": {
+    "fr": "Dessiner sur la carte",
+    "es": "Dibujar en el mapa",
+    "pt": "Desenhe no mapa",
+    "de": "Auf der Karte zeichnen"
+  },
+  "Drawing color": {
+    "fr": "Couleur de dessin",
+    "es": "Color de dibujo",
+    "pt": "Cor do desenho",
+    "de": "Zeichnungsfarbe"
+  },
+  "Drawing editor": {
+    "fr": "Éditeur de dessin",
+    "es": "Redactor de dibujo",
+    "pt": "Editor de desenho",
+    "de": "Zeicheneditor"
+  },
+  "Drawing is too large. Remove some objects or simplify the lines.": {
+    "fr": "Le dessin est trop grand. Supprimez certains objets ou simplifiez les lignes.",
+    "es": "El dibujo es demasiado grande. Quite algunos objetos o simplifique las líneas.",
+    "pt": "O desenho é muito grande. Remova alguns objetos ou simplifique as linhas.",
+    "de": "Zeichnen ist zu groß. Entfernen Sie einige Objekte oder vereinfachen Sie die Linien."
+  },
+  "Drawing label": {
+    "fr": "Étiquette de dessin",
+    "es": "Etiqueta del dibujo",
+    "pt": "Etiqueta do desenho",
+    "de": "Zeichnungsetikett"
+  },
+  "Drawing tools": {
+    "fr": "Outils de dessin",
+    "es": "Herramientas de dibujo",
+    "pt": "Ferramentas de desenho",
+    "de": "Zeichenwerkzeuge"
+  },
+  "Duplicate": {
+    "fr": "Double",
+    "es": "Duplicar",
+    "pt": "Duplicado",
+    "de": "Duplikat"
+  },
+  "Duplicate country": {
+    "fr": "Pays en double",
+    "es": "País duplicado",
+    "pt": "País duplicado",
+    "de": "Doppeltes Land"
+  },
+  "Edit": {
+    "fr": "Éditer",
+    "es": "Editar",
+    "pt": "Editar",
+    "de": "Bearbeiten"
+  },
+  "Edit criterion name": {
+    "fr": "Modifier le nom du critère",
+    "es": "Editar nombre de criterio",
+    "pt": "Editar o nome do critério",
+    "de": "Bearbeiten Sie den Namen des Kriteriums"
+  },
+  "Edit drawing": {
+    "fr": "Modifier le dessin",
+    "es": "Editar dibujo",
+    "pt": "Editar desenho",
+    "de": "Zeichnung bearbeiten"
+  },
+  "Edit section name": {
+    "fr": "Modifier le nom de la section",
+    "es": "Editar nombre de la sección",
+    "pt": "Editar o nome da seção",
+    "de": "Abschnittsname bearbeiten"
+  },
+  "Edit text": {
+    "fr": "Modifier le texte",
+    "es": "Editar texto",
+    "pt": "Editar texto",
+    "de": "Text bearbeiten"
+  },
+  "Education": {
+    "fr": "Éducation",
+    "es": "Educación",
+    "pt": "Educação",
+    "de": "Bildung"
+  },
+  "Education and learning access": {
+    "fr": "Education and learning access",
+    "es": "Educación y acceso al aprendizaje",
+    "pt": "Ensino e acesso ao aprendizado",
+    "de": "Bildungs- und Lernzugang"
+  },
+  "Electricity access": {
+    "fr": "Accès électricité",
+    "es": "Acceso a la electricidad",
+    "pt": "Acesso à eletricidade",
+    "de": "Stromzugang"
+  },
+  "Electricity and internet": {
+    "fr": "Électricité et Internet",
+    "es": "Electricidad e Internet",
+    "pt": "Eletricidade e Internet",
+    "de": "Strom und Internet"
+  },
+  "Empty note": {
+    "fr": "Note vide",
+    "es": "Nota vacía",
+    "pt": "Nota vazia",
+    "de": "Leere Notiz"
+  },
+  "Enter a rating from 0 to 10": {
+    "fr": "Entrez une note de 0 à 10",
+    "es": "Ingrese una calificación de 0 a 10",
+    "pt": "Insira uma classificação de 0 a 10",
+    "de": "Geben Sie eine Bewertung von 0 bis 10 ein"
+  },
+  "Enter an https://, http:// or mailto: link.": {
+    "fr": "Entrez un lien https://, http:// ou mailto : lien.",
+    "es": "Introduzca un enlace https://, http:// o Mailto:.",
+    "pt": "Insira um link https://, http:// ou mailto:.",
+    "de": "Geben Sie einen https://, http:// oder mailto: Link ein."
+  },
+  "Entertainment": {
+    "fr": "Divertissement",
+    "es": "Entretenimiento",
+    "pt": "Diversão",
+    "de": "Unterhaltung"
+  },
+  "Environment": {
+    "fr": "Environnement",
+    "es": "Medio ambiente",
+    "pt": "Meio ambiente",
+    "de": "Umwelt"
+  },
+  "Equal": {
+    "fr": "À parts égales",
+    "es": "Por igual",
+    "pt": "Por igual",
+    "de": "Gleich"
+  },
+  "Erase strokes": {
+    "fr": "Effacer les coups",
+    "es": "Borrar trazos",
+    "pt": "Apagar os traços",
+    "de": "Löschen von Strichen"
+  },
+  "Estimated total: some older entries have no exact date.": {
+    "fr": "Total estimé : certaines entrées plus anciennes n'ont pas de date exacte.",
+    "es": "Total estimado: algunas entradas más antiguas no tienen fecha exacta.",
+    "pt": "Total estimado: algumas entradas mais antigas não têm data exata.",
+    "de": "Geschätzte Summe: Einige ältere Einträge haben kein genaues Datum."
+  },
+  "Expand all": {
+    "fr": "Développer tout",
+    "es": "Ampliar todo",
+    "pt": "Expandir tudo",
+    "de": "Alle erweitern"
+  },
+  "Expand panel": {
+    "fr": "Panneau d'extension",
+    "es": "Ampliar panel",
+    "pt": "Expandir Painel",
+    "de": "Erweitern Sie das Feld"
+  },
+  "Expand panel to full screen": {
+    "fr": "Afficher le panneau en plein écran",
+    "es": "Mostrar el panel en pantalla completa",
+    "pt": "Mostrar o painel em tela cheia",
+    "de": "Panel im Vollbild anzeigen"
+  },
+  "Expanded in the table": {
+    "fr": "Développé dans le tableau",
+    "es": "Ampliado en la tabla",
+    "pt": "Expandido na tabela",
+    "de": "In der Tabelle erweitert"
+  },
+  "Expected years of schooling": {
+    "fr": "Années de scolarité prévues",
+    "es": "Años esperados de escolaridad",
+    "pt": "Anos esperados de escolaridade",
+    "de": "Erwartete Schuljahre"
+  },
+  "Expected years of schooling: 0–18 years → 0–10. UNDP HDR estimate assuming current enrolment patterns persist, not a guarantee for a child.": {
+    "fr": "Années de scolarité prévues : 0 à 18 ans → 0 à 10. Estimation du PNUD HDR En supposant que les habitudes d'inscription actuelles persistent, et non une garantie pour un enfant.",
+    "es": "Años esperados de escolaridad: 0–18 años → 0–10. Estimación HDR del PNUD Suponiendo que persisten los patrones de inscripción actuales, no es una garantía para un niño.",
+    "pt": "Anos esperados de escolaridade: 0–18 anos → 0–10. Estimativa do UNDP HDR, assumindo que os padrões atuais de matrícula persistem, não uma garantia para uma criança.",
+    "de": "Erwartete Schuljahre: 0–18 Jahre → 0–10. UNDP-HDR-Schätzung Angenommen, dass die aktuellen Registrierungsmuster bestehen bleiben, ist keine Garantie für ein Kind."
+  },
+  "Export atlas backup": {
+    "fr": "Exporter la sauvegarde de l'atlas",
+    "es": "Exportar copia de seguridad de Atlas",
+    "pt": "Exportar Backup do Atlas",
+    "de": "Exportieren Sie Atlas-Backup"
+  },
+  "Export table to CSV": {
+    "fr": "Exporter la table au CSV",
+    "es": "Tabla de exportación a CSV",
+    "pt": "Exportar tabela para csv",
+    "de": "Tabelle in CSV exportieren"
+  },
+  "FAO · % of population · reporting floor 2.5%": {
+    "fr": "FAO · % de la population · Déclaration 2,5 %",
+    "es": "FAO · % de la población · Planta de presentación de informes 2,5%",
+    "pt": "FAO · % da população · Reportagem de 2,5%",
+    "de": "FAO · % der Bevölkerung · Berichtsgrenze 2,5%"
+  },
+  "Favorite": {
+    "fr": "Préféré",
+    "es": "Favorito",
+    "pt": "Favorito",
+    "de": "Lieblings-"
+  },
+  "Favorites": {
+    "fr": "Favoris",
+    "es": "Favoritos",
+    "pt": "Favoritos",
+    "de": "Favoriten"
+  },
+  "Favorites only": {
+    "fr": "Favoris uniquement",
+    "es": "Solo favoritos",
+    "pt": "Somente favoritos",
+    "de": "Nur Favoriten"
+  },
+  "File selected": {
+    "fr": "Fichier sélectionné",
+    "es": "Archivo seleccionado",
+    "pt": "Arquivo selecionado",
+    "de": "Datei ausgewählt"
+  },
+  "Fill": {
+    "fr": "Remplir",
+    "es": "Llenar",
+    "pt": "Preencher",
+    "de": "Füllen"
+  },
+  "Filter by category": {
+    "fr": "Filtrer par catégorie",
+    "es": "Filtrar por categoría",
+    "pt": "Filtre por categoria",
+    "de": "Nach Kategorie filtern"
+  },
+  "Filter by rating": {
+    "fr": "Filtrer par évaluation",
+    "es": "Filtrar por clasificación",
+    "pt": "Filtre por classificação",
+    "de": "Nach Bewertung filtern"
+  },
+  "Final": {
+    "fr": "Résultat",
+    "es": "Resultado",
+    "pt": "Resultado",
+    "de": "Ergebnis"
+  },
+  "Find a country for a note": {
+    "fr": "Rechercher un pays pour une note",
+    "es": "Buscar un país para una nota",
+    "pt": "Buscar um país para uma nota",
+    "de": "Land für eine Notiz suchen"
+  },
+  "Find a country in the atlas": {
+    "fr": "Trouver un pays dans l'Atlas",
+    "es": "Encuentra un país en el Atlas",
+    "pt": "Encontre um país no atlas",
+    "de": "Finde ein Land im Atlas"
+  },
+  "Find a country or place": {
+    "fr": "Rechercher un pays ou un lieu",
+    "es": "Buscar un país o un lugar",
+    "pt": "Buscar um país ou lugar",
+    "de": "Land oder Ort suchen"
+  },
+  "Find a country…": {
+    "fr": "Rechercher un pays…",
+    "es": "Buscar un país…",
+    "pt": "Buscar um país…",
+    "de": "Land suchen…"
+  },
+  "Find a section or criterion": {
+    "fr": "Trouver une section ou un critère",
+    "es": "Encontrar una sección o criterio",
+    "pt": "Encontre uma seção ou critério",
+    "de": "Finden Sie einen Abschnitt oder ein Kriterium"
+  },
+  "Find a selected country": {
+    "fr": "Trouver un pays sélectionné",
+    "es": "Encontrar un país seleccionado",
+    "pt": "Encontrar um país selecionado",
+    "de": "Finde ein ausgewähltes Land"
+  },
+  "Find country": {
+    "fr": "Trouver le pays",
+    "es": "Encontrar país",
+    "pt": "Encontre o país",
+    "de": "Land finden"
+  },
+  "Finish drawing": {
+    "fr": "Terminer le dessin",
+    "es": "Terminar de dibujo",
+    "pt": "Termine o desenho",
+    "de": "Beenden Sie das Zeichnen"
+  },
+  "Fit canvas": {
+    "fr": "Ajuster la toile",
+    "es": "Lienzo de ajuste",
+    "pt": "Ajuste a tela",
+    "de": "Auf Leinwand passen"
+  },
+  "Fixed broadband access": {
+    "fr": "Accès haut débit fixe",
+    "es": "Acceso fijo de banda ancha",
+    "pt": "Acesso fixo à banda larga",
+    "de": "Breitband-Zugriff korrigiert"
+  },
+  "Fixed broadband subscriptions per 100 people: 0–50 → 0–10. Not the share of distinct users or connection speed.": {
+    "fr": "Correction des abonnements à large bande pour 100 personnes : 0–50 → 0–10. Pas le partage d'utilisateurs distincts ou la vitesse de connexion.",
+    "es": "Suscripciones de banda ancha fija por cada 100 personas: 0–50 → 0–10. No es la participación de usuarios distintos ni la velocidad de conexión.",
+    "pt": "Corrigidas assinaturas de banda larga por 100 pessoas: 0–50 → 0–10. Não a participação de usuários distintos ou velocidade de conexão.",
+    "de": "Feste Breitband-Abonnements pro 100 Personen: 0–50 → 0–10. nicht der Anteil unterschiedlicher Benutzer oder Verbindungsgeschwindigkeit."
+  },
+  "Flat map": {
+    "fr": "Plan",
+    "es": "Mapa plano",
+    "pt": "Mapa plano",
+    "de": "Flache Karte"
+  },
+  "For countries marked Limited data, the first number is their place among all displayed scores. The second is their place after officially ranked countries. Within that group, countries are ranked by score.": {
+    "fr": "Pour les pays marqués de données limitées, le premier chiffre est leur place parmi tous les scores affichés. La seconde est leur place après les pays officiellement classés. Au sein de ce groupe, les pays sont classés par score.",
+    "es": "Para los países marcados con datos limitados, el primer número es su lugar entre todos los puntajes mostrados. El segundo es su lugar después de los países clasificados oficialmente. Dentro de ese grupo, los países se clasifican por puntuación.",
+    "pt": "Para os países com dados limitados, o primeiro número é o lugar deles entre todas as pontuações exibidas. O segundo é o seu lugar depois de países oficialmente classificados. Dentro desse grupo, os países são classificados por pontuação.",
+    "de": "Für Länder, die mit begrenzten Daten gekennzeichnet sind, ist die erste Zahl ihr Platz unter allen angezeigten Bewertungen. Der zweite ist ihr Platz nach offiziell eingestuften Ländern. Innerhalb dieser Gruppe werden die Länder nach Punktzahl eingestuft."
+  },
+  "Full": {
+    "fr": "Complet",
+    "es": "Completa",
+    "pt": "Completo",
+    "de": "Vollständig"
+  },
+  "Full source refresh has not completed yet.": {
+    "fr": "La mise à jour complète de la source n'est pas encore terminée.",
+    "es": "La actualización de fuente completa aún no se ha completado.",
+    "pt": "A atualização completa da fonte ainda não foi concluída.",
+    "de": "Die vollständige Aktualisierung der Quelle ist noch nicht abgeschlossen."
+  },
+  "GDP growth · World Bank": {
+    "fr": "Croissance du PIB · Banque mondiale",
+    "es": "Crecimiento del PIB · Banco Mundial",
+    "pt": "Crescimento do PIB · Banco Mundial",
+    "de": "BIP-Wachstum · Weltbank"
+  },
+  "GDP per capita growth": {
+    "fr": "Croissance du PIB par habitant",
+    "es": "PIB per cápita Crecimiento",
+    "pt": "Crescimento do PIB per capita",
+    "de": "Pro-Kopf-Wachstum"
+  },
+  "GDP per capita growth · World Bank": {
+    "fr": "PIB par habitant Croissance · Banque mondiale",
+    "es": "Crecimiento del PIB per cápita · Banco Mundial",
+    "pt": "Crescimento do PIB per capita · Banco Mundial",
+    "de": "Pro-Kopf-Wachstum · Weltbank"
+  },
+  "GNI PPP · 2021 international $ · not a wage": {
+    "fr": "RNB PPP · 2021 International $ · Pas de salaire",
+    "es": "PPP de GNI · 2021 Internacional $ · No es un salario",
+    "pt": "GNI PPP · 2021 $ · Não é um salário",
+    "de": "BNE PPP · 2021 International $ · Kein Lohn"
+  },
+  "GNI per capita, PPP · World Bank": {
+    "fr": "RNB par habitant, PPP · Banque mondiale",
+    "es": "INB per cápita, PPP · Banco Mundial",
+    "pt": "GNI per capita, PPP · Banco Mundial",
+    "de": "BNE pro Kopf, PPP · Weltbank"
+  },
+  "GNI per capita, constant PPP · World Bank": {
+    "fr": "RNB par habitant, PPP constant · Banque mondiale",
+    "es": "INB per cápita, PPP constante · Banco Mundial",
+    "pt": "GNI per capita, PPP constante · Banco Mundial",
+    "de": "BNE pro Kopf, konstante PPP · Weltbank"
+  },
+  "Government effectiveness": {
+    "fr": "Efficacité du gouvernement",
+    "es": "Eficacia del gobierno",
+    "pt": "Eficácia do governo",
+    "de": "Wirksamkeit der Regierung"
+  },
+  "Graph settings": {
+    "fr": "Paramètres du graphique",
+    "es": "Configuración de gráficos",
+    "pt": "Configurações do gráfico",
+    "de": "Diagrammeinstellungen"
+  },
+  "Heading level": {
+    "fr": "Niveau de titre",
+    "es": "Nivel de rumbo",
+    "pt": "Nível de rumo",
+    "de": "Überschrift Level"
+  },
+  "Health and environment": {
+    "fr": "Santé et environnement",
+    "es": "Salud y Medio Ambiente",
+    "pt": "Saúde e Meio Ambiente",
+    "de": "Gesundheit und Umwelt"
+  },
+  "Health and healthcare": {
+    "fr": "Santé et soins de santé",
+    "es": "Salud y Salud",
+    "pt": "Saúde e saúde",
+    "de": "Gesundheit und Gesundheitswesen"
+  },
+  "Health service coverage": {
+    "fr": "Couverture des services de santé",
+    "es": "Cobertura del servicio de salud",
+    "pt": "Cobertura de serviços de saúde",
+    "de": "Krankenversicherungsschutz"
+  },
+  "Healthcare": {
+    "fr": "Soins de santé",
+    "es": "Sanidad",
+    "pt": "Saúde",
+    "de": "Gesundheitswesen"
+  },
+  "Help": {
+    "fr": "Aide",
+    "es": "Ayuda",
+    "pt": "Ajuda",
+    "de": "Hilfe"
+  },
+  "High ratings · 7 and up": {
+    "fr": "Notes élevées · 7 et plus",
+    "es": "Calificaciones altas · 7 y más",
+    "pt": "Altas classificações · 7 e acima",
+    "de": "Hohe Bewertungen · 7 und höher"
+  },
+  "Highest rating": {
+    "fr": "Meilleure note",
+    "es": "Mayor valoración",
+    "pt": "Maior avaliação",
+    "de": "Höchste Bewertung"
+  },
+  "Highest ratings": {
+    "fr": "Notes les plus élevées",
+    "es": "Calificaciones más altas",
+    "pt": "Classificações mais altas",
+    "de": "Höchste Bewertungen"
+  },
+  "How countries are counted": {
+    "fr": "Comment les pays sont comptés",
+    "es": "Cómo se cuentan los países",
+    "pt": "Como os países são contados",
+    "de": "Wie Länder gezählt werden"
+  },
+  "How scores are calculated": {
+    "fr": "Comment les scores sont calculés",
+    "es": "Cómo se calculan las puntuaciones",
+    "pt": "Como as pontuações são calculadas",
+    "de": "Wie die Ergebnisse berechnet werden"
+  },
+  "IHME / World Bank · µg/m³": {
+    "fr": "IHME / Banque mondiale · µg/m³",
+    "es": "IHME / Banco Mundial · µg/m³",
+    "pt": "IHME / Banco Mundial · µg/m³",
+    "de": "IHME / Weltbank · µg/m³"
+  },
+  "ILO · % of labour force · definitions differ": {
+    "fr": "OIT · % de la main-d'œuvre · Les définitions diffèrent",
+    "es": "OIT · % de la fuerza laboral · Las definiciones difieren",
+    "pt": "OIT · % da força de trabalho · As definições diferem",
+    "de": "ILO · % der Erwerbsbevölkerung · Definitionen unterscheiden sich"
+  },
+  "ILO · % · context, excluded from rankings": {
+    "fr": "OIT · % · Contexte, exclus des classements",
+    "es": "OIT · % · Contexto, excluido de las clasificaciones",
+    "pt": "OIT · % · Contexto, excluído dos rankings",
+    "de": "ILO · % · Kontext, ausgenommen von Rankings"
+  },
+  "IMF / WDI · annual % · context only": {
+    "fr": "FMI / WDI · % annuel · Contexte uniquement",
+    "es": "FMI / WDI · % anual · Sólo contexto",
+    "pt": "FMI/WDI · % anual · Contexto somente",
+    "de": "IWF / WDI · Jährlich % · Nur Kontext"
+  },
+  "ITU · % of population": {
+    "fr": "UIT · % de la population",
+    "es": "UIT · % de población",
+    "pt": "UIT · % da população",
+    "de": "ITU · % der Bevölkerung"
+  },
+  "ITU · subscriptions per 100 people · not speed": {
+    "fr": "UIT · Abonnements pour 100 personnes · Pas de vitesse",
+    "es": "UIT · Suscripciones por 100 personas · No velocidad",
+    "pt": "ITU · Assinaturas por 100 pessoas · Não velocidade",
+    "de": "ITU · Abonnements pro 100 Personen · nicht Geschwindigkeit"
+  },
+  "Image": {
+    "fr": "Image",
+    "es": "Imagen",
+    "pt": "Imagem",
+    "de": "Image"
+  },
+  "Image URL": {
+    "fr": "URL d'image",
+    "es": "URL de la imagen",
+    "pt": "URL da imagem",
+    "de": "Bild-URL"
+  },
+  "Image description": {
+    "fr": "Description de l'image",
+    "es": "Imagen Descripción",
+    "pt": "Descrição da imagem",
+    "de": "Bildbeschreibung"
+  },
+  "Import": {
+    "fr": "Importer",
+    "es": "Importar",
+    "pt": "Importar",
+    "de": "Import"
+  },
+  "Import backup": {
+    "fr": "Importer la sauvegarde",
+    "es": "Importar copia de seguridad",
+    "pt": "Importar backup",
+    "de": "Backup importieren"
+  },
+  "Import country data into “{0}”? This replaces the countries, favorites and notes in that workspace.": {
+    "fr": "Importer des données de pays dans « {0} » ? Cela remplace les pays, les favoris et les notes de cet espace de travail.",
+    "es": "¿Importar datos de país a “{0}”? Esto reemplaza los países, favoritos y notas en ese espacio de trabajo.",
+    "pt": "Importe dados do país para “{0}”? Isso substitui os países, favoritos e notas nesse espaço de trabalho.",
+    "de": "Länderdaten in „{0}“ importieren? Dies ersetzt die Länder, Favoriten und Notizen in diesem Arbeitsbereich."
+  },
+  "Import data": {
+    "fr": "Importer des données",
+    "es": "Importar datos",
+    "pt": "Importar dados",
+    "de": "Daten importieren"
+  },
+  "In score": {
+    "fr": "Dans la note",
+    "es": "En la puntuación",
+    "pt": "Na pontuação",
+    "de": "In Bewertung"
+  },
+  "Income and economy": {
+    "fr": "Revenu et économie",
+    "es": "Ingresos y economía",
+    "pt": "Renda e economia",
+    "de": "Einkommen und Wirtschaft"
+  },
+  "Income per person": {
+    "fr": "Revenu par personne",
+    "es": "Ingresos por persona",
+    "pt": "Renda por pessoa",
+    "de": "Einkommen pro Person"
+  },
+  "Incomparable data": {
+    "fr": "Données incomparables",
+    "es": "Datos incomparables",
+    "pt": "Dados incomparáveis",
+    "de": "Unvergleichbare Daten"
+  },
+  "Individuals using the Internet · ITU": {
+    "fr": "Personnes utilisant Internet · UIT",
+    "es": "Individuos que utilizan Internet · ITU",
+    "pt": "Indivíduos que usam a Internet · ITU",
+    "de": "Personen, die das Internet nutzen · ITU"
+  },
+  "Infrastructure": {
+    "fr": "Infrastructure",
+    "es": "Infraestructura",
+    "pt": "Infra-estrutura",
+    "de": "Infrastruktur"
+  },
+  "Insert table": {
+    "fr": "Insérer un tableau",
+    "es": "Insertar mesa",
+    "pt": "Insira a tabela",
+    "de": "Tabelle einfügen"
+  },
+  "Intentional homicides": {
+    "fr": "Homicides intentionnels",
+    "es": "Homicidios intencionales",
+    "pt": "Homicídios intencionais",
+    "de": "Absichtliche Morde"
+  },
+  "Intentional homicides · UNODC": {
+    "fr": "Homicides intentionnels · ONUDC",
+    "es": "Homicidios intencionales · UNODC",
+    "pt": "Homicídios intencionais · UNODC",
+    "de": "Absichtliche Tötungen · UNODC"
+  },
+  "Interactive saved places graph": {
+    "fr": "Graphique interactif des lieux enregistrés",
+    "es": "Gráfico de lugares guardados interactivos",
+    "pt": "Gráfico interativo de lugares salvos",
+    "de": "Interaktives Diagramm für gespeicherte Orte"
+  },
+  "Internet and connectivity": {
+    "fr": "Internet et connectivité",
+    "es": "Internet y conectividad",
+    "pt": "Internet e conectividade",
+    "de": "Internet und Konnektivität"
+  },
+  "Internet use": {
+    "fr": "Utilisation d'Internet",
+    "es": "Uso de Internet",
+    "pt": "Uso da Internet",
+    "de": "Internetnutzung"
+  },
+  "Italic": {
+    "fr": "Italique",
+    "es": "Cursiva",
+    "pt": "Itálico",
+    "de": "Kursiv"
+  },
+  "Justify": {
+    "fr": "Justifier",
+    "es": "Justificar",
+    "pt": "Justificar",
+    "de": "Rechtfertigen"
+  },
+  "Keep at least one category": {
+    "fr": "Gardez au moins une catégorie",
+    "es": "Mantenga al menos una categoría",
+    "pt": "Mantenha pelo menos uma categoria",
+    "de": "Halten Sie mindestens eine Kategorie"
+  },
+  "Keep at least one column visible": {
+    "fr": "Gardez au moins une colonne visible",
+    "es": "Mantenga al menos una columna visible",
+    "pt": "Mantenha pelo menos uma coluna visível",
+    "de": "Halten Sie mindestens eine Spalte sichtbar"
+  },
+  "Keep at least one workspace": {
+    "fr": "Gardez au moins un espace de travail",
+    "es": "Mantenga al menos un espacio de trabajo",
+    "pt": "Mantenha pelo menos um espaço de trabalho",
+    "de": "Halten Sie mindestens einen Arbeitsbereich"
+  },
+  "Label font size": {
+    "fr": "Taille de police d'étiquette",
+    "es": "Tamaño de fuente de la etiqueta",
+    "pt": "Tamanho da fonte do rótulo",
+    "de": "Schriftgröße beschriften"
+  },
+  "Labels and cities": {
+    "fr": "Noms et villes",
+    "es": "Nombres y ciudades",
+    "pt": "Nomes e cidades",
+    "de": "Beschriftungen und Städte"
+  },
+  "Land area": {
+    "fr": "Superficie terrestre",
+    "es": "Superficie terrestre",
+    "pt": "Área terrestre",
+    "de": "Landfläche"
+  },
+  "Language": {
+    "fr": "Langue",
+    "es": "Idioma",
+    "pt": "Idioma",
+    "de": "Sprache"
+  },
+  "Language comfort": {
+    "fr": "Confort linguistique",
+    "es": "Comodidad del lenguaje",
+    "pt": "Conforto da linguagem",
+    "de": "Sprachkomfort"
+  },
+  "Languages": {
+    "fr": "Langues",
+    "es": "Idiomas",
+    "pt": "Idiomas",
+    "de": "Sprachen"
+  },
+  "Latest publication": {
+    "fr": "Dernière publication",
+    "es": "Última publicación",
+    "pt": "Última publicação",
+    "de": "Neueste Veröffentlichung"
+  },
+  "Layer settings": {
+    "fr": "Paramètres de calque",
+    "es": "Configuración de capa",
+    "pt": "Configurações da camada",
+    "de": "Ebeneneinstellungen"
+  },
+  "Legal system": {
+    "fr": "Système judiciaire",
+    "es": "Sistema jurídico",
+    "pt": "Sistema legal",
+    "de": "Rechtssystem"
+  },
+  "Less": {
+    "fr": "Moins",
+    "es": "Menos",
+    "pt": "Menos",
+    "de": "Weniger"
+  },
+  "Life evaluation": {
+    "fr": "Évaluation de la vie",
+    "es": "Evaluación de vida",
+    "pt": "Avaliação da vida",
+    "de": "Lebensbewertung"
+  },
+  "Life expectancy": {
+    "fr": "Espérance de vie",
+    "es": "Esperanza de vida",
+    "pt": "Expectativa de vida",
+    "de": "Lebenserwartung"
+  },
+  "Life expectancy at birth: 40–85 years → 0–10. A period demographic estimate, not a prediction for an individual.": {
+    "fr": "Espérance de vie à la naissance : 40–85 ans → 0–10. Une estimation démographique de la période, et non une prédiction pour un individu.",
+    "es": "Esperanza de vida al nacer: 40–85 años → 0–10. Una estimación demográfica de período, no una predicción para un individuo.",
+    "pt": "Expectativa de vida ao nascer: 40–85 anos → 0–10. Uma estimativa demográfica do período, não uma previsão para um indivíduo.",
+    "de": "Lebenserwartung bei der Geburt: 40–85 Jahre → 0–10. Eine demografische Periodenschätzung, keine Vorhersage für eine Person."
+  },
+  "Light": {
+    "fr": "Clair",
+    "es": "Claro",
+    "pt": "Claro",
+    "de": "Hell"
+  },
+  "Limit 6": {
+    "fr": "Limite 6",
+    "es": "Límite 6",
+    "pt": "Limite 6",
+    "de": "Limit 6"
+  },
+  "Limited data": {
+    "fr": "Données limitées",
+    "es": "Datos limitados",
+    "pt": "Dados limitados",
+    "de": "Begrenzte Daten"
+  },
+  "Limited shared data": {
+    "fr": "Données communes limitées",
+    "es": "Datos comunes limitados",
+    "pt": "Dados comuns limitados",
+    "de": "Begrenzte gemeinsame Daten"
+  },
+  "Line": {
+    "fr": "Ligne",
+    "es": "Línea",
+    "pt": "Linha",
+    "de": "Linie"
+  },
+  "Link URL": {
+    "fr": "URL de lien",
+    "es": "URL del enlace",
+    "pt": "URL do link",
+    "de": "Link-URL"
+  },
+  "Link length": {
+    "fr": "Longueur du lien",
+    "es": "Duración del enlace",
+    "pt": "Comprimento do link",
+    "de": "Linklänge"
+  },
+  "Link text": {
+    "fr": "Lien texte",
+    "es": "Texto del enlace",
+    "pt": "Texto do link",
+    "de": "Text verlinken"
+  },
+  "Lived here": {
+    "fr": "Vécu ici",
+    "es": "Vivió aquí",
+    "pt": "Morava aqui",
+    "de": "Lebte hier"
+  },
+  "Loading audio…": {
+    "fr": "Chargement audio…",
+    "es": "Cargando audio…",
+    "pt": "Carregando áudio…",
+    "de": "Audio laden…"
+  },
+  "Loading country facts…": {
+    "fr": "Chargement de la fiche du pays…",
+    "es": "Cargando datos del país…",
+    "pt": "Carregando dados do país…",
+    "de": "Länderdaten werden geladen…"
+  },
+  "Loading data…": {
+    "fr": "Chargement des données…",
+    "es": "Cargando datos…",
+    "pt": "Carregando dados…",
+    "de": "Daten laden…"
+  },
+  "Loading…": {
+    "fr": "Chargement…",
+    "es": "Cargando…",
+    "pt": "Carregando…",
+    "de": "Laden…"
+  },
+  "Log GNI PPP scale: 1,000–150,000 constant 2021 international dollars → 0–10. This is not a salary.": {
+    "fr": "Échelle PPP de log RNB : 1 000 à 150 000 Dollars internationaux 2021 → 0–10. Ce n'est pas un salaire.",
+    "es": "Log GNI Escala PPP: 1.000–150.000 Constante 2021 Dólares internacionales → 0–10. Esto no es un sueldo.",
+    "pt": "Escala de log GNI PPP: 1.000–150.000 dólares internacionais constantes 2021 → 0–10. Isso não é um salário.",
+    "de": "Log GNI PPP-Skala: 1.000–150.000 Konstante 2021 Internationale Dollar → 0–10. Dies ist kein Gehalt."
+  },
+  "Low ratings · below 4": {
+    "fr": "Faibles notes · moins de 4",
+    "es": "Calificaciones bajas · por debajo de 4",
+    "pt": "Avaliações baixas · Abaixo de 4",
+    "de": "Niedrige Bewertungen · unter 4"
+  },
+  "Lower secondary completion": {
+    "fr": "Achèvement secondaire inférieur",
+    "es": "Finalización secundaria inferior",
+    "pt": "Conclusão secundária inferior",
+    "de": "Untere sekundäre Fertigstellung"
+  },
+  "Lower secondary completion / 10, capped at 10. The gross ratio can exceed 100%; it does not measure learning quality.": {
+    "fr": "Achèvement secondaire inférieur / 10, plafonné à 10. Le ratio brut peut dépasser 100 % ; Il ne mesure pas la qualité de l'apprentissage.",
+    "es": "Finalización secundaria inferior / 10, con un límite de 10. La relación bruta puede exceder el 100%; No mide la calidad del aprendizaje.",
+    "pt": "Conclusão secundária inferior / 10, limitada a 10. A relação bruta pode exceder 100%; Não mede a qualidade do aprendizado.",
+    "de": "Untere Sekundärabschluss / 10, begrenzt auf 10. Das Bruttoverhältnis kann 100% überschreiten; Es misst nicht die Lernqualität."
+  },
+  "Lower secondary completion rate · UNESCO UIS": {
+    "fr": "Taux d'achèvement du deuxième cycle inférieur · UI de l'UNESCO",
+    "es": "Tasa de finalización secundaria más baja · UNESCO UIS",
+    "pt": "Taxa de conclusão secundária inferior · UIS da UNESCO",
+    "de": "Untere sekundäre Abschlussrate · UNESCO-UIs"
+  },
+  "Lowest rating": {
+    "fr": "Note la plus basse",
+    "es": "Calificación más baja",
+    "pt": "Classificação mais baixa",
+    "de": "Niedrigste Bewertung"
+  },
+  "Lowest ratings": {
+    "fr": "Notes les plus basses",
+    "es": "Calificaciones más bajas",
+    "pt": "Avaliações mais baixas",
+    "de": "Niedrigste Bewertungen"
+  },
+  "MAP THEME": {
+    "fr": "THÈME DE LA CARTE",
+    "es": "TEMA DEL MAPA",
+    "pt": "TEMA DO MAPA",
+    "de": "KARTENTHEMA"
+  },
+  "Main": {
+    "fr": "Principal",
+    "es": "Principal",
+    "pt": "Principal",
+    "de": "Hauptbereich"
+  },
+  "Manage": {
+    "fr": "Gérer",
+    "es": "Gestionar",
+    "pt": "Gerir",
+    "de": "Verwalten"
+  },
+  "Manage categories and country marks.": {
+    "fr": "Gérer les catégories et les marques de pays.",
+    "es": "Gestione las categorías y las marcas de país.",
+    "pt": "Gerenciar categorias e marcas de país.",
+    "de": "Kategorien und Ländermarkierungen verwalten."
+  },
+  "Manage comparison": {
+    "fr": "Gérer la comparaison",
+    "es": "Gestionar comparación",
+    "pt": "Gerenciar comparação",
+    "de": "Vergleich verwalten"
+  },
+  "Map & layers": {
+    "fr": "Carte et couches",
+    "es": "Mapa y capas",
+    "pt": "Mapa e camadas",
+    "de": "Karte und Ebenen"
+  },
+  "Map credits": {
+    "fr": "Sources de la carte",
+    "es": "Créditos del mapa",
+    "pt": "Créditos do mapa",
+    "de": "Kartenquellen"
+  },
+  "Map drawing": {
+    "fr": "Dessin à la carte",
+    "es": "Dibujo de mapas",
+    "pt": "Desenho do mapa",
+    "de": "Kartenzeichnung"
+  },
+  "Map inertia": {
+    "fr": "Carte Inertie",
+    "es": "Mapa de inercia",
+    "pt": "Inércia do mapa",
+    "de": "Kartenträgheit"
+  },
+  "Map layers": {
+    "fr": "Couches de la carte",
+    "es": "Capas del mapa",
+    "pt": "Camadas do mapa",
+    "de": "Kartenebenen"
+  },
+  "Map style updated": {
+    "fr": "Style de carte mis à jour",
+    "es": "Estilo de mapa actualizado",
+    "pt": "Estilo do mapa atualizado",
+    "de": "Kartenstil aktualisiert"
+  },
+  "Mark category": {
+    "fr": "Marquer la catégorie",
+    "es": "Marcar categoría",
+    "pt": "Categoria da marca",
+    "de": "Kategorie markieren"
+  },
+  "Matches the data score": {
+    "fr": "Correspond au score de données",
+    "es": "Coincide con la puntuación de datos",
+    "pt": "Corresponde à pontuação dos dados",
+    "de": "Stimmt mit der Datenbewertung überein"
+  },
+  "Maternal mortality": {
+    "fr": "Mortalité maternelle",
+    "es": "Mortalidad materna",
+    "pt": "Mortalidade materna",
+    "de": "Müttersterblichkeit"
+  },
+  "Maximum 6 workspaces": {
+    "fr": "Maximum 6 espaces de travail",
+    "es": "Máximo 6 espacios de trabajo",
+    "pt": "Máximo de 6 espaços de trabalho",
+    "de": "Maximal 6 Arbeitsbereiche"
+  },
+  "Mean years of schooling": {
+    "fr": "Années moyennes de scolarité",
+    "es": "Años medios de escolaridad",
+    "pt": "Anos médios de escolaridade",
+    "de": "Mittlere Schuljahre"
+  },
+  "Mean years of schooling among adults aged 25+: 0–15 years → 0–10. UNDP HDR estimate with modelling and gap filling; not learning quality.": {
+    "fr": "Années moyennes de scolarité chez les adultes âgés de 25 ans et plus : 0 à 15 ans → 0 à 10. Estimation du PNUD HDR avec modélisation et comblement des écarts ; pas la qualité d'apprentissage.",
+    "es": "Años medios de escolaridad entre adultos mayores de 25 años: 0–15 años → 0–10. Estimación HDR del PNUD con modelado y llenado de huecos; No aprender calidad.",
+    "pt": "Anos médios de escolaridade entre adultos com mais de 25 anos: 0–15 anos → 0–10. Estimativa do UNDP HDR com modelagem e preenchimento de lacunas; Não aprender qualidade.",
+    "de": "Mittlere Schuljahre bei Erwachsenen ab 25 Jahren: 0–15 Jahre → 0–10. UNDP-HDR-Schätzung mit Modellierung und Lückenfüllung; Qualität nicht lernen."
+  },
+  "Measure distance": {
+    "fr": "Mesurer la distance",
+    "es": "Medir distancia",
+    "pt": "Medir a distância",
+    "de": "Entfernung messen"
+  },
+  "Medium ratings · 4–7": {
+    "fr": "Notes moyennes · 4–7",
+    "es": "Calificaciones medias · 4–7",
+    "pt": "Classificações médias · 4–7",
+    "de": "Mittlere Bewertungen · 4–7"
+  },
+  "Microphone": {
+    "fr": "Microphone",
+    "es": "Micrófono",
+    "pt": "Microfone",
+    "de": "Mikrofon"
+  },
+  "Microphone and sound check": {
+    "fr": "Vérification du microphone et du son",
+    "es": "Comprobación de micrófono y sonido",
+    "pt": "Microfone e verificação de som",
+    "de": "Mikrofon und Soundcheck"
+  },
+  "Microphone level": {
+    "fr": "Niveau microphone",
+    "es": "Nivel de micrófono",
+    "pt": "Nível do microfone",
+    "de": "Mikrofonpegel"
+  },
+  "Microphone settings": {
+    "fr": "Paramètres du microphone",
+    "es": "Configuración de micrófono",
+    "pt": "Configurações do microfone",
+    "de": "Mikrofoneinstellungen"
+  },
+  "Microphone {0}": {
+    "fr": "Microphone {0}",
+    "es": "Micrófono {0}",
+    "pt": "Microfone {0}",
+    "de": "Mikrofon {0}"
+  },
+  "Mini": {
+    "fr": "Mini",
+    "es": "Mini",
+    "pt": "Mini",
+    "de": "Mini"
+  },
+  "Money and work": {
+    "fr": "Argent et travail",
+    "es": "Dinero y trabajo",
+    "pt": "Dinheiro e trabalho",
+    "de": "Geld und Arbeit"
+  },
+  "More": {
+    "fr": "Plus",
+    "es": "Más",
+    "pt": "Mais",
+    "de": "Mehr"
+  },
+  "Move country down": {
+    "fr": "Déplacer le pays vers le bas",
+    "es": "Mover el país hacia abajo",
+    "pt": "Mover o país para baixo",
+    "de": "Land nach unten ziehen"
+  },
+  "Move country up": {
+    "fr": "Déplacer le pays vers le haut",
+    "es": "Mueve el país hacia arriba",
+    "pt": "Mova o país para cima",
+    "de": "Land nach oben bewegen"
+  },
+  "Move criterion": {
+    "fr": "Critère de déplacement",
+    "es": "Mover criterio",
+    "pt": "Mover o critério",
+    "de": "Kriterium verschieben"
+  },
+  "Move criterion down": {
+    "fr": "Déplacer le critère vers le bas",
+    "es": "Mover el criterio hacia abajo",
+    "pt": "Mova o critério para baixo",
+    "de": "Bewegen Sie das Kriterium nach unten"
+  },
+  "Move criterion up": {
+    "fr": "Déplacer le critère vers le haut",
+    "es": "Mover criterio hacia arriba",
+    "pt": "Mova o critério para cima",
+    "de": "Kriterium nach oben bewegen"
+  },
+  "Move here": {
+    "fr": "S’y installer",
+    "es": "Mudarse aquí",
+    "pt": "Mudar para cá",
+    "de": "Hierher ziehen"
+  },
+  "Move section down": {
+    "fr": "Déplacer la section vers le bas",
+    "es": "Mover la sección hacia abajo",
+    "pt": "Mova a seção para baixo",
+    "de": "Abschnitt nach unten bewegen"
+  },
+  "Move section up": {
+    "fr": "Déplacer la section vers le haut",
+    "es": "Mover sección hacia arriba",
+    "pt": "Mova a seção para cima",
+    "de": "Abschnitt nach oben bewegen"
+  },
+  "Move to": {
+    "fr": "Déménager à",
+    "es": "Mover a",
+    "pt": "Mover para",
+    "de": "Ziehen nach"
+  },
+  "Move to category": {
+    "fr": "Passer à la catégorie",
+    "es": "Mover a la categoría",
+    "pt": "Mover para a categoria",
+    "de": "In die Kategorie wechseln"
+  },
+  "Music equalizer": {
+    "fr": "Égaliseur de musique",
+    "es": "Ecualizador de música",
+    "pt": "Equalizador de música",
+    "de": "Musik-Equalizer"
+  },
+  "Name": {
+    "fr": "Prénom",
+    "es": "Nombre",
+    "pt": "Nome",
+    "de": "Name"
+  },
+  "Name A–Z": {
+    "fr": "Nom A–Z",
+    "es": "Nombre A-Z",
+    "pt": "Nome A–Z",
+    "de": "Name A–Z"
+  },
+  "Name: A—Z": {
+    "fr": "Nom : A–Z",
+    "es": "Nombre: A–Z",
+    "pt": "Nome: A–Z",
+    "de": "Name: A–Z"
+  },
+  "Name: Z—A": {
+    "fr": "Nom : Z–A",
+    "es": "Nombre: Z–A",
+    "pt": "Nome: Z–A",
+    "de": "Name: Z–A"
+  },
+  "Never visited": {
+    "fr": "Jamais visité",
+    "es": "Nunca visitado",
+    "pt": "Nunca visitei",
+    "de": "Nie besucht"
+  },
+  "New column name": {
+    "fr": "Nouveau nom de colonne",
+    "es": "Nuevo nombre de columna",
+    "pt": "Novo nome da coluna",
+    "de": "Neuer Spaltenname"
+  },
+  "New criterion": {
+    "fr": "Nouveau critère",
+    "es": "Nuevo criterio",
+    "pt": "Novo critério",
+    "de": "Neues Kriterium"
+  },
+  "New name": {
+    "fr": "Nouveau nom",
+    "es": "Nombre nuevo",
+    "pt": "Novo nome",
+    "de": "Neuer Name"
+  },
+  "New note": {
+    "fr": "Nouvelle note",
+    "es": "Nota nueva",
+    "pt": "Nova nota",
+    "de": "Neue Anmerkung"
+  },
+  "New personal comparison": {
+    "fr": "Nouvelle comparaison personnelle",
+    "es": "Nueva comparación personal",
+    "pt": "Nova comparação pessoal",
+    "de": "Neuer persönlicher Vergleich"
+  },
+  "New section": {
+    "fr": "Nouvelle section",
+    "es": "Nueva sección",
+    "pt": "Nova seção",
+    "de": "Neuer Abschnitt"
+  },
+  "New workspace": {
+    "fr": "Nouvel espace de travail",
+    "es": "Nuevo espacio de trabajo",
+    "pt": "Novo espaço de trabalho",
+    "de": "Neuer Arbeitsbereich"
+  },
+  "New workspace name": {
+    "fr": "Nouveau nom d'espace de travail",
+    "es": "Nuevo nombre del espacio de trabajo",
+    "pt": "Novo nome do espaço de trabalho",
+    "de": "Neuer Arbeitsbereichsname"
+  },
+  "Newest first": {
+    "fr": "Le plus récent en premier",
+    "es": "El primero más nuevo",
+    "pt": "Mais recente primeiro",
+    "de": "Neueste zuerst"
+  },
+  "Next countries": {
+    "fr": "Prochains pays",
+    "es": "Próximos países",
+    "pt": "Próximos países",
+    "de": "Nächste Länder"
+  },
+  "Next month": {
+    "fr": "Le mois prochain",
+    "es": "Próximo mes",
+    "pt": "Próximo mês",
+    "de": "Nächsten Monat"
+  },
+  "No activity": {
+    "fr": "Aucune activité",
+    "es": "Sin actividad",
+    "pt": "Nenhuma atividade",
+    "de": "Keine Aktivität"
+  },
+  "No activity in this period": {
+    "fr": "Aucune activité dans cette période",
+    "es": "Ninguna actividad en este período",
+    "pt": "Nenhuma atividade neste período",
+    "de": "Keine Aktivität in dieser Zeit"
+  },
+  "No category": {
+    "fr": "Aucune catégorie",
+    "es": "Sin categoría",
+    "pt": "Nenhuma categoria",
+    "de": "Keine Kategorie"
+  },
+  "No compatible publication was found in the checked source releases.": {
+    "fr": "Aucune publication compatible n'a été trouvée dans les versions de source cochées.",
+    "es": "No se encontró ninguna publicación compatible en las versiones de origen comprobadas.",
+    "pt": "Nenhuma publicação compatível foi encontrada nas versões de origem verificada.",
+    "de": "In den geprüften Quellveröffentlichungen wurde keine kompatible Veröffentlichung gefunden."
+  },
+  "No countries found, or all are already selected": {
+    "fr": "Aucun pays trouvé, ou tous sont déjà sélectionnés",
+    "es": "No se encontraron países, o todos ya están seleccionados",
+    "pt": "Nenhum país encontrado ou todos já estão selecionados",
+    "de": "Keine Länder gefunden oder alle sind bereits ausgewählt"
+  },
+  "No countries match these filters": {
+    "fr": "Aucun pays ne correspond à ces filtres",
+    "es": "Ningún país coincide con estos filtros",
+    "pt": "Nenhum país corresponde a esses filtros",
+    "de": "Keine Länder stimmen mit diesen Filtern überein"
+  },
+  "No countries selected. Add a country to start comparing.": {
+    "fr": "Aucun pays sélectionné. Ajoutez un pays pour commencer à comparer.",
+    "es": "No hay países seleccionados. agregar un país para comenzar a comparar.",
+    "pt": "Nenhum país selecionado. Adicione um país para começar a comparar.",
+    "de": "Keine Länder ausgewählt. Fügen Sie ein Land hinzu, um zu vergleichen."
+  },
+  "No criteria yet. Use + to add the first one.": {
+    "fr": "Pas encore de critère. Utilisez + pour ajouter le premier.",
+    "es": "Aún no hay criterios. Usa + para agregar el primero.",
+    "pt": "Ainda não há critérios. Use + para adicionar o primeiro.",
+    "de": "Noch keine Kriterien. Verwenden Sie +, um den ersten hinzuzufügen."
+  },
+  "No current data": {
+    "fr": "Aucune donnée actuelle",
+    "es": "Sin datos actuales",
+    "pt": "Sem dados atuais",
+    "de": "Keine aktuellen Daten"
+  },
+  "No data": {
+    "fr": "Pas de données",
+    "es": "SIN DATOS",
+    "pt": "Sem dados",
+    "de": "Keine Daten"
+  },
+  "No data for this criterion.": {
+    "fr": "Aucune donnée pour ce critère.",
+    "es": "No hay datos para este criterio.",
+    "pt": "Nenhum dado para este critério.",
+    "de": "Keine Daten für dieses Kriterium."
+  },
+  "No favorites here yet": {
+    "fr": "Pas encore de favoris ici",
+    "es": "No hay favoritos aquí todavía",
+    "pt": "Nenhum favorito aqui ainda",
+    "de": "Noch keine Favoriten hier"
+  },
+  "No matching favorites": {
+    "fr": "Pas de favoris correspondants",
+    "es": "No hay favoritos que coincidan",
+    "pt": "Sem favoritos correspondentes",
+    "de": "Keine passenden Favoriten"
+  },
+  "No microphone sound received. Choose another microphone next to the record button.": {
+    "fr": "Aucun son de microphone n'est reçu. Choisissez un autre microphone à côté du bouton d'enregistrement.",
+    "es": "No se ha recibido sonido de micrófono. Elija otro micrófono junto al botón de grabación.",
+    "pt": "Nenhum som de microfone recebido. Escolha outro microfone ao lado do botão Gravar.",
+    "de": "Kein Mikrofonton empfangen. Wählen Sie neben der Schaltfläche Aufnahme ein anderes Mikrofon."
+  },
+  "No personal rating": {
+    "fr": "Aucune note personnelle",
+    "es": "Sin calificación personal",
+    "pt": "Nenhuma classificação pessoal",
+    "de": "Keine persönliche Bewertung"
+  },
+  "No phrase recognized. Check microphone level and try speaking clearly.": {
+    "fr": "Aucune phrase reconnue. Vérifiez le niveau du microphone et essayez de parler clairement.",
+    "es": "Ninguna frase reconocida. Compruebe el nivel del micrófono e intente hablar con claridad.",
+    "pt": "Nenhuma frase reconhecida. Verifique o nível do microfone e tente falar claramente.",
+    "de": "Kein Satz erkannt. Überprüfen Sie den Mikrofonpegel und versuchen Sie, klar zu sprechen."
+  },
+  "No places found": {
+    "fr": "Aucun endroit trouvé",
+    "es": "No se encontraron lugares",
+    "pt": "Nenhum lugar encontrado",
+    "de": "Keine Orte gefunden"
+  },
+  "No places match this filter": {
+    "fr": "Aucun endroit ne correspond à ce filtre",
+    "es": "Ningún lugar coincide con este filtro",
+    "pt": "Nenhum lugar corresponde a este filtro",
+    "de": "Keine Orte stimmen mit diesem Filter überein"
+  },
+  "No publication found": {
+    "fr": "Aucune publication trouvée",
+    "es": "No se encontró ninguna publicación",
+    "pt": "Nenhuma publicação encontrada",
+    "de": "Keine Veröffentlichung gefunden"
+  },
+  "No recent countries yet": {
+    "fr": "Pas encore de pays récents",
+    "es": "Aún no hay países recientes",
+    "pt": "Ainda não há países recentes",
+    "de": "Noch keine jüngsten Länder"
+  },
+  "No sound received. Choose another input and check the microphone mute button and Windows settings.": {
+    "fr": "Aucun son reçu. Choisissez une autre entrée et vérifiez le bouton de mise en sourdine du microphone et les paramètres de Windows.",
+    "es": "No se recibió ningún sonido. Elija otra entrada y verifique el botón de silencio del micrófono y la configuración de Windows.",
+    "pt": "Nenhum som recebido. Escolha outra entrada e verifique o botão do microfone e as configurações do Windows.",
+    "de": "Kein Ton empfangen. Wählen Sie einen anderen Eingang und überprüfen Sie die Mikrofon-Stummschalttaste und die Windows-Einstellungen."
+  },
+  "No tag": {
+    "fr": "Sans étiquette",
+    "es": "Sin etiqueta",
+    "pt": "Sem etiqueta",
+    "de": "Ohne Markierung"
+  },
+  "Node size": {
+    "fr": "Taille du nœud",
+    "es": "Tamaño del nodo",
+    "pt": "Tamanho do nó",
+    "de": "Knotengröße"
+  },
+  "Node spacing": {
+    "fr": "Espacement des nœuds",
+    "es": "Espaciado de nodos",
+    "pt": "Espaçamento de nós",
+    "de": "Knotenabstand"
+  },
+  "Not applicable": {
+    "fr": "N'est pas applicable",
+    "es": "No aplicable",
+    "pt": "Não aplicável",
+    "de": "Unzutreffend"
+  },
+  "Not interested": {
+    "fr": "Sans intérêt",
+    "es": "No me interesa",
+    "pt": "Sem interesse",
+    "de": "Kein Interesse"
+  },
+  "Not rated": {
+    "fr": "Non évalué",
+    "es": "NO clasificada",
+    "pt": "Não avaliado",
+    "de": "Nicht bewertet"
+  },
+  "Note drawing": {
+    "fr": "Note Dessin",
+    "es": "Dibujo de notas",
+    "pt": "Desenho de nota",
+    "de": "Notizzeichnung"
+  },
+  "Note formatting": {
+    "fr": "Mise en forme des notes",
+    "es": "Formato de nota",
+    "pt": "Nota de formatação",
+    "de": "Notizformatierung"
+  },
+  "Note text: {0}": {
+    "fr": "Texte de la note : {0}",
+    "es": "Texto de la nota: {0}",
+    "pt": "Texto da nota: {0}",
+    "de": "Notiztext: {0}"
+  },
+  "Notes": {
+    "fr": "Notes",
+    "es": "Notas",
+    "pt": "Notas",
+    "de": "Notizen"
+  },
+  "Notes sidebar width": {
+    "fr": "Largeur du volet des notes",
+    "es": "Ancho de la barra lateral de notas",
+    "pt": "Largura da barra lateral das notas",
+    "de": "Breite der Notiz-Seitenleiste"
+  },
+  "Nothing found": {
+    "fr": "Rien trouvé",
+    "es": "No se encontró nada",
+    "pt": "Nada encontrado",
+    "de": "Nichts gefunden"
+  },
+  "Number of columns": {
+    "fr": "Nombre de colonnes",
+    "es": "Número de columnas",
+    "pt": "Número de colunas",
+    "de": "Anzahl der Spalten"
+  },
+  "Number of rows": {
+    "fr": "Nombre de lignes",
+    "es": "Número de filas",
+    "pt": "Número de linhas",
+    "de": "Anzahl der Zeilen"
+  },
+  "Observation years differ by more than two years. This criterion is outside the shared basis.": {
+    "fr": "Les années d'observation diffèrent de plus de deux ans. Ce critère est en dehors de la base partagée.",
+    "es": "Los años de observación difieren en más de dos años. Este criterio está fuera de la base compartida.",
+    "pt": "Os anos de observação diferem em mais de dois anos. Este critério está fora da base compartilhada.",
+    "de": "Die Beobachtungsjahre unterscheiden sich um mehr als zwei Jahre. Dieses Kriterium liegt außerhalb der gemeinsamen Basis."
+  },
+  "Off": {
+    "fr": "De",
+    "es": "De",
+    "pt": "Fora",
+    "de": "Aus"
+  },
+  "Offline map": {
+    "fr": "Carte hors ligne",
+    "es": "Mapa sin conexión",
+    "pt": "Mapa offline",
+    "de": "Offline-Karte"
+  },
+  "Oldest first": {
+    "fr": "Le plus âgé en premier",
+    "es": "El primero más antiguo",
+    "pt": "Mais antigo primeiro",
+    "de": "Älteste zuerst"
+  },
+  "On": {
+    "fr": "Sur",
+    "es": "En",
+    "pt": "Sobre",
+    "de": "Auf"
+  },
+  "Only silence captured: the microphone is not sending sound. Choose another input or unmute the microphone.": {
+    "fr": "Seul le silence capturé : le microphone n'envoie pas de son. Choisissez une autre entrée ou réactivez le microphone.",
+    "es": "Solo se captura el silencio: el micrófono no está enviando sonido. Elija otra entrada o desactive el micrófono.",
+    "pt": "Apenas silêncio capturado: o microfone não está enviando som. Escolha outra entrada ou desativar o microfone.",
+    "de": "Nur eingefangene Stille: Das Mikrofon sendet keinen Ton. Wählen Sie einen anderen Eingang oder heben Sie das Mikrofon auf."
+  },
+  "Open": {
+    "fr": "Ouvrir",
+    "es": "Abierto",
+    "pt": "Abrir",
+    "de": "Öffnen"
+  },
+  "Open comparison": {
+    "fr": "Ouvrir la comparaison",
+    "es": "Abrir comparación",
+    "pt": "Abrir comparação",
+    "de": "Vergleich öffnen"
+  },
+  "Open favorites": {
+    "fr": "Ouvrir les favoris",
+    "es": "Abrir favoritos",
+    "pt": "Abrir favoritos",
+    "de": "Favoriten öffnen"
+  },
+  "Open search": {
+    "fr": "Ouvrir la recherche",
+    "es": "Abrir búsqueda",
+    "pt": "Pesquisa aberta",
+    "de": "Suche öffnen"
+  },
+  "Opening editor…": {
+    "fr": "Éditeur d'ouverture…",
+    "es": "Editor de apertura…",
+    "pt": "Editor de abertura…",
+    "de": "Eröffnungsredakteur…"
+  },
+  "Or choose an image": {
+    "fr": "Ou choisissez une image",
+    "es": "O elige una imagen",
+    "pt": "Ou escolha uma imagem",
+    "de": "Oder wählen Sie ein Bild"
+  },
+  "Out-of-pocket health spending": {
+    "fr": "Dépenses de santé simples",
+    "es": "Gasto en salud de bolsillo",
+    "pt": "Gastos de saúde direto",
+    "de": "Gesundheitsausgaben aus der Tasche"
+  },
+  "Outdated observation": {
+    "fr": "Observation dépassée",
+    "es": "Observación obsoleta",
+    "pt": "Observação desatualizada",
+    "de": "Veraltete Beobachtung"
+  },
+  "Outside the shared total basis": {
+    "fr": "En dehors de la base totale partagée",
+    "es": "Fuera de la base total compartida",
+    "pt": "Fora da base total compartilhada",
+    "de": "Außerhalb der gemeinsamen Gesamtbasis"
+  },
+  "Overview": {
+    "fr": "Vue d’ensemble",
+    "es": "Resumen",
+    "pt": "Visão geral",
+    "de": "Übersicht"
+  },
+  "PM2.5 air pollution": {
+    "fr": "PM2.5 Pollution de l'air",
+    "es": "PM2.5 Contaminación del aire",
+    "pt": "PM2.5 Poluição do ar",
+    "de": "PM2.5 Luftverschmutzung"
+  },
+  "PM2.5 exposure · IHME / World Bank": {
+    "fr": "Exposition PM2,5 · IHME / Banque mondiale",
+    "es": "Exposición PM2.5 · IHME / Banco Mundial",
+    "pt": "PM2.5 Exposição · IHME / Banco Mundial",
+    "de": "PM2.5-Exposition · IHME / Weltbank"
+  },
+  "PM2.5 exposure · World Bank": {
+    "fr": "PM2,5 Exposition · Banque mondiale",
+    "es": "PM2.5 Exposición · Banco Mundial",
+    "pt": "PM2.5 Exposição · Banco Mundial",
+    "de": "PM2.5-Exposition · Weltbank"
+  },
+  "Pasted: {0}": {
+    "fr": "Collé : {0}",
+    "es": "Pegado: {0}",
+    "pt": "Colado: {0}",
+    "de": "Eingefügt: {0}"
+  },
+  "People and leisure": {
+    "fr": "Personnes et loisirs",
+    "es": "Personas y ocio",
+    "pt": "Pessoas e lazer",
+    "de": "Menschen und Freizeit"
+  },
+  "Period": {
+    "fr": "Période",
+    "es": "Período",
+    "pt": "Período",
+    "de": "Periode"
+  },
+  "Personal comparison name": {
+    "fr": "Nom de la comparaison personnelle",
+    "es": "Nombre de comparación personal",
+    "pt": "Nome da comparação pessoal",
+    "de": "Name des persönlichen Vergleichs"
+  },
+  "Physical": {
+    "fr": "Relief",
+    "es": "Físico",
+    "pt": "Físico",
+    "de": "Gelände"
+  },
+  "Pin country": {
+    "fr": "Pays de broches",
+    "es": "Pin country",
+    "pt": "País PIN",
+    "de": "Pin Land"
+  },
+  "Pin panel": {
+    "fr": "Panneau de broche",
+    "es": "Panel",
+    "pt": "Painel de pinos",
+    "de": "Pin-Panel"
+  },
+  "Place": {
+    "fr": "Lieu",
+    "es": "Lugar",
+    "pt": "LUGAR",
+    "de": "Platz"
+  },
+  "Place names": {
+    "fr": "Noms de lieux",
+    "es": "Toponimia",
+    "pt": "Nomes de lugares",
+    "de": "Ortsnamen"
+  },
+  "Place selection": {
+    "fr": "Sélection des lieux",
+    "es": "Selección de lugar",
+    "pt": "Seleção de lugar",
+    "de": "Auswahl platzieren"
+  },
+  "Places among countries with sufficient coverage across {0} of {1} shared criteria.": {
+    "fr": "Places parmi les pays avec une couverture suffisante sur {0} de {1} critères partagés.",
+    "es": "Lugares entre países con suficiente cobertura en {0} de {1} Criterios compartidos.",
+    "pt": "Lugares entre países com cobertura suficiente em {0} de {1} critérios compartilhados.",
+    "de": "Orte unter den Ländern mit ausreichender Abdeckung über {0} von {1} gemeinsamen Kriterien."
+  },
+  "Places based on the mean of your entered ratings.": {
+    "fr": "Lieux basés sur la moyenne de vos notes saisies.",
+    "es": "Lugares basados en la media de sus calificaciones ingresadas.",
+    "pt": "Lugares com base na média de suas classificações inseridas.",
+    "de": "Orte basierend auf dem Mittelwert Ihrer eingegebenen Bewertungen."
+  },
+  "Places imported: {0}": {
+    "fr": "Lieux importés : {0}",
+    "es": "Lugares importados: {0}",
+    "pt": "Locais importados: {0}",
+    "de": "Importierte Orte: {0}"
+  },
+  "Places in chart": {
+    "fr": "Lieux dans le graphique",
+    "es": "Lugares en gráfico",
+    "pt": "Lugares no gráfico",
+    "de": "Stellen in der Tabelle"
+  },
+  "Places in the atlas at the end of the day": {
+    "fr": "Places dans l'Atlas en fin de journée",
+    "es": "Lugares en el Atlas al final del día",
+    "pt": "Lugares no Atlas no final do dia",
+    "de": "Plätze im Atlas am Ende des Tages"
+  },
+  "Places use scores before rounding. More digits appear when different scores would look the same. Exact ties share a place. The next distinct score takes the place after all the tied countries.": {
+    "fr": "Les places utilisent des scores avant d'arrondir. Plus de chiffres apparaissent lorsque des scores différents seraient les mêmes. Les liens exacts partagent une place. Le prochain score distinct prend la place après tous les pays liés.",
+    "es": "Los lugares usan puntuaciones antes de redondear. Aparecen más dígitos cuando diferentes puntajes se verían iguales. Los lazos exactos comparten un lugar. La siguiente puntuación distinta ocupa el lugar después de todos los países empatados.",
+    "pt": "Os lugares usam pontuações antes do arredondamento. Mais dígitos aparecem quando pontuações diferentes têm a mesma aparência. Laços exatos compartilham um lugar. A próxima pontuação distinta ocupa o lugar depois de todos os países empatados.",
+    "de": "Die Plätze verwenden Punkte vor dem Runden. Mehr Ziffern werden angezeigt, wenn unterschiedliche Ergebnisse gleich aussehen würden. Genaue Bindungen teilen sich einen Platz. Die nächste Note tritt nach allen gebundenen Ländern an."
+  },
+  "Play voice recording": {
+    "fr": "Play voice recording",
+    "es": "Reproducir grabación de voz",
+    "pt": "Reproduza a gravação de voz",
+    "de": "Sprachaufzeichnung abspielen"
+  },
+  "Political stability": {
+    "fr": "Stabilité politique",
+    "es": "Estabilidad política",
+    "pt": "Estabilidade política",
+    "de": "Politische Stabilität"
+  },
+  "Population": {
+    "fr": "Population",
+    "es": "Población",
+    "pt": "População",
+    "de": "Bevölkerung"
+  },
+  "Population primarily relying on clean cooking fuels and technologies / 10. WHO estimate; electricity access alone does not establish clean cooking.": {
+    "fr": "Population s'appuyant principalement sur des carburants et technologies propres à la cuisine / 10. OMS estiment; electricity access alone does not establish clean cooking.",
+    "es": "Población que depende principalmente de combustibles y tecnologías de cocina limpios / 10. estimado de la OMS; El acceso a la electricidad por sí solo no establece una cocción limpia.",
+    "pt": "População que depende principalmente de combustíveis e tecnologias de cozinha limpas / 10. Estimativa da OMS; O acesso à eletricidade por si só não estabelece uma cozinha limpa.",
+    "de": "Bevölkerung in erster Linie auf saubere Brennstoffe und Technologien angewiesen / 10. WHO schätzen; Stromzugang allein schafft kein sauberes Kochen."
+  },
+  "Population using at least basic drinking water / 10. Improved source with collection within 30 minutes; not equivalent to safely managed water.": {
+    "fr": "Population utilisant au moins l'eau potable de base / 10. Source améliorée avec collecte en 30 minutes; Pas l'équivalent de l'eau gérée en toute sécurité.",
+    "es": "Población utilizando al menos agua potable básica / 10. Fuente mejorada con recolección en 30 minutos; No es equivalente al agua gestionada de forma segura.",
+    "pt": "População que usa pelo menos água potável básica / 10. Fonte melhorada com coleta em 30 minutos; Não é equivalente a águas administradas com segurança.",
+    "de": "Population mit mindestens Basis-Trinkwasser / 10. Verbesserte Quelle mit Sammlung innerhalb von 30 Minuten; Nicht gleichbedeutend mit sicher verwaltetem Wasser."
+  },
+  "Population using at least basic sanitation / 10. Improved facilities not shared with other households; not necessarily safely treated wastewater.": {
+    "fr": "Population utilisant au moins un assainissement de base / 10. Installations améliorées non partagées avec d'autres ménages; Pas nécessairement des eaux usées traitées en toute sécurité.",
+    "es": "Población utilizando al menos saneamiento básico / 10. Mejoras de instalaciones no compartidas con otros hogares; No necesariamente aguas residuales tratadas de manera segura.",
+    "pt": "População que usa pelo menos o saneamento básico / 10. Instalações melhoradas não compartilhadas com outras famílias; Não necessariamente águas residuais tratadas com segurança.",
+    "de": "Bevölkerung, die mindestens grundlegende sanitäre Einrichtungen verwendet / 10. Verbesserte Einrichtungen, die nicht mit anderen Haushalten geteilt werden; Nicht unbedingt sicher behandeltes Abwasser."
+  },
+  "Population with access to electricity / 10. Does not measure reliability, outages or price.": {
+    "fr": "Population ayant accès à l'électricité / 10. Ne mesure pas la fiabilité, les pannes ou le prix.",
+    "es": "Población con acceso a la electricidad / 10. No mide fiabilidad, cortes ni precio.",
+    "pt": "População com acesso à eletricidade / 10. Não mede confiabilidade, interrupções ou preços.",
+    "de": "Bevölkerung mit Zugang zu Elektrizität / 10. misst nicht Zuverlässigkeit, Ausfälle oder Preis."
+  },
+  "Prevalence of undernourishment": {
+    "fr": "Prévalence de la sous-alimentation",
+    "es": "Prevalencia de desnutrición",
+    "pt": "Prevalência de desnutrição",
+    "de": "Prävalenz der Unterernährung"
+  },
+  "Preview": {
+    "fr": "Aperçu",
+    "es": "Avance",
+    "pt": "Visualização",
+    "de": "Vorschau"
+  },
+  "Preview note": {
+    "fr": "Note d'aperçu",
+    "es": "Nota de vista previa",
+    "pt": "Nota de visualização",
+    "de": "Vorschau-Hinweis"
+  },
+  "Previous countries": {
+    "fr": "Pays précédents",
+    "es": "Países anteriores",
+    "pt": "Países anteriores",
+    "de": "Vorherige Länder"
+  },
+  "Previous month": {
+    "fr": "Mois précédent",
+    "es": "Mes anterior",
+    "pt": "Mês anterior",
+    "de": "Vormonat"
+  },
+  "Primary completion": {
+    "fr": "Achèvement primaire",
+    "es": "Finalización principal",
+    "pt": "Conclusão primária",
+    "de": "Primärer Abschluss"
+  },
+  "Primary completion / 10, capped at 10. The gross ratio can exceed 100%; it is a completion proxy, not learning quality.": {
+    "fr": "Achèvement primaire / 10, plafonné à 10. Le ratio brut peut dépasser 100 % ; C'est un proxy d'achèvement, pas une qualité d'apprentissage.",
+    "es": "Finalización primaria / 10, con un tope de 10. La relación bruta puede exceder el 100%; Es un proxy de finalización, no de calidad de aprendizaje.",
+    "pt": "Conclusão Primária / 10, limitada a 10. A relação bruta pode exceder 100%; É um proxy de conclusão, não de qualidade de aprendizagem.",
+    "de": "Primärer Abschluss / 10, begrenzt auf 10. Die Bruttoquote kann 100% überschreiten; Es ist ein Abschluss-Proxy, nicht Lernqualität."
+  },
+  "Prospects": {
+    "fr": "Perspectives",
+    "es": "Perspectivas",
+    "pt": "Perspectivas",
+    "de": "Chancen"
+  },
+  "Published": {
+    "fr": "Publié",
+    "es": "Publicado",
+    "pt": "Publicado",
+    "de": "Veröffentlicht"
+  },
+  "Published observation": {
+    "fr": "Observation publiée",
+    "es": "Observación publicada",
+    "pt": "Observação publicada",
+    "de": "Veröffentlichte Beobachtung"
+  },
+  "Quality of life / happiness": {
+    "fr": "Qualité de vie / Bonheur",
+    "es": "Calidad de vida / Felicidad",
+    "pt": "Qualidade de vida/felicidade",
+    "de": "Lebensqualität / Glück"
+  },
+  "Radar": {
+    "fr": "Radar",
+    "es": "Radar",
+    "pt": "Radar",
+    "de": "Radar"
+  },
+  "An official place requires at least 60% of scoring criteria and 75% of sections covered at least halfway. The standard catalog requires 17 of 28 criteria and 6 of 7 sections. The shared basis must meet the same threshold, with observation years at most two years apart. Sections have equal weight. Preliminary scores use the available criteria for each country. Official places come first, followed by countries with limited shared data and then countries with limited individual data. Two positions are shown if they differ and at least 60% of criteria have current data. Sections covered below 60% display “Limited data”. Inflation and modelled unemployment are context indicators. Personal ratings blend with statistics at the selected weight.": {
+    "fr": "Une place officielle exige au moins 60 % des critères de notation et 75 % des sections couvertes au moins à la moitié. Le catalogue standard nécessite 17 critères sur 28 et 6 sections sur 7. La base partagée doit atteindre le même seuil, avec des années d'observation au plus deux ans. Les sections ont un poids égal. Les chiffres préliminaires utilisent les critères de pays disponibles. Le classement commence par les pays classés officiellement, puis viennent les pays dont les données communes sont limitées et ceux dont les données nationales sont limitées. Deux places s’affichent si elles diffèrent et si au moins 60 % des critères disposent de données récentes. Les sections couvertes en dessous de 60 % affichent « Données limitées ». L'inflation et le chômage modélisé sont des indicateurs de contexte. Les évaluations personnelles se fondent avec les statistiques au poids sélectionné.",
+    "es": "Un puesto oficial requiere al menos el 60% de los criterios de puntuación y el 75% de las secciones cubiertas al menos a la mitad. El catálogo estándar requiere 17 de 28 criterios y 6 de 7 secciones. La base compartida debe alcanzar el mismo umbral, con años de observación como máximo con dos años de diferencia. Las secciones tienen el mismo peso. Las cifras preliminares utilizan criterios de país disponibles. Primero figuran los países con un puesto oficial, seguidos de los países con pocos datos en común y de los países con pocos datos propios. Se muestran dos puestos si difieren y hay datos actuales para al menos el 60 % de los criterios. Las secciones cubiertas por debajo del 60% muestran \"Datos limitados\". La inflación y el desempleo modelado son indicadores de contexto. Las calificaciones personales se combinan con las estadísticas del peso seleccionado.",
+    "pt": "Uma posição oficial exige pelo menos 60% dos critérios de pontuação e 75% das seções cobertas pelo menos na metade. O catálogo padrão requer 17 dos 28 critérios e 6 das 7 seções. A base compartilhada deve atingir o mesmo limite, com anos de observação no máximo dois anos separados. As seções têm peso igual. Os números preliminares usam os critérios de país disponíveis. As posições oficiais vêm primeiro, seguidas pelos países com poucos dados em comum e pelos países com poucos dados próprios. São mostradas duas posições se forem diferentes e houver dados atuais para pelo menos 60 % dos critérios. As seções cobertas abaixo de 60% exibem “dados limitados”. A inflação e o desemprego modelado são indicadores de contexto. As classificações pessoais combinam-se com as estatísticas no peso selecionado.",
+    "de": "Ein offizieller Platz erfordert mindestens 60% der Bewertungskriterien und 75% der Abschnitte, die mindestens auf halber Strecke abgedeckt sind. Der Standardkatalog erfordert 17 von 28 Kriterien und 6 von 7 Abschnitten. Die gemeinsame Basis muss dieselbe Schwelle einhalten, wobei die Beobachtungsjahre höchstens zwei Jahre voneinander entfernt sind. Abschnitte haben das gleiche Gewicht. Vorläufige Zahlen verwenden verfügbare Länderkriterien. Zuerst kommen Länder mit einem offiziellen Platz, dann Länder mit wenigen gemeinsamen Daten und schließlich Länder mit wenigen eigenen Daten. Zwei Plätze werden angezeigt, wenn sie sich unterscheiden und für mindestens 60 % der Kriterien aktuelle Daten vorliegen. Unterhalb von 60 % abgedeckte Abschnitte werden „begrenzte Daten“ angezeigt. Inflation und modellierte Arbeitslosigkeit sind Kontextindikatoren. Persönliche Bewertungen verschmelzen mit Statistiken zum gewählten Gewicht."
+  },
+  "Rating": {
+    "fr": "Note",
+    "es": "Valoración",
+    "pt": "Avaliação",
+    "de": "Bewertung"
+  },
+  "Rating ring": {
+    "fr": "Anneau d'évaluation",
+    "es": "Cuadrilla",
+    "pt": "Anel de classificação",
+    "de": "Bewertungsring"
+  },
+  "Rating values": {
+    "fr": "Valeurs de notation",
+    "es": "Valores de calificación",
+    "pt": "Valores de classificação",
+    "de": "Bewertungswerte"
+  },
+  "Rating: highest": {
+    "fr": "Note : la plus élevée",
+    "es": "Calificación: más alta",
+    "pt": "Classificação: mais alto",
+    "de": "Bewertung: Höchst"
+  },
+  "Rating: lowest": {
+    "fr": "Note : la plus basse",
+    "es": "Calificación: más baja",
+    "pt": "Classificação: mais baixo",
+    "de": "Bewertung: niedrigste"
+  },
+  "Real GDP per capita growth": {
+    "fr": "Croissance du PIB réel par habitant",
+    "es": "PIB real crecimiento per cápita",
+    "pt": "Crescimento real do PIB per capita",
+    "de": "Pro-Kopf-Wachstum real"
+  },
+  "Recent countries": {
+    "fr": "Pays consultés récemment",
+    "es": "Países recientes",
+    "pt": "Países recentes",
+    "de": "Zuletzt ausgewählte Länder"
+  },
+  "Recently added": {
+    "fr": "Ajout récent",
+    "es": "Añadidos recientemente",
+    "pt": "Adicionados recentemente",
+    "de": "Kürzlich hinzugefügt"
+  },
+  "Recognition unavailable. Check that the local atlas server is running.": {
+    "fr": "Reconnaissance non disponible. Vérifiez que le serveur Atlas local est en cours d'exécution.",
+    "es": "Reconocimiento no disponible. Compruebe que se esté ejecutando el servidor Atlas local.",
+    "pt": "Reconhecimento indisponível. Verifique se o servidor local do Atlas está em execução.",
+    "de": "Anerkennung nicht verfügbar. Überprüfen Sie, ob der lokale ATLAS-Server ausgeführt wird."
+  },
+  "Recognizing the phrase — you can keep speaking…": {
+    "fr": "Reconnaître la phrase – vous pouvez continuer à parler…",
+    "es": "Reconociendo la frase: puedes seguir hablando...",
+    "pt": "Reconhecendo a frase – você pode continuar falando...",
+    "de": "Erkennen des Satzes – Sie können weiter sprechen…"
+  },
+  "Record a voice note": {
+    "fr": "Enregistrer une note vocale",
+    "es": "Grabar una nota de voz",
+    "pt": "Gravar uma nota de voz",
+    "de": "Nehmen Sie eine Sprachnotiz auf"
+  },
+  "Recording too large. Try a shorter clip.": {
+    "fr": "Enregistrement trop volumineux. Essayez un clip plus court.",
+    "es": "Grabación demasiado grande. Pruebe con un clip más corto.",
+    "pt": "Gravação muito grande. Tente um clipe mais curto.",
+    "de": "Aufnahme zu groß. Versuchen Sie es mit einem kürzeren Clip."
+  },
+  "Redo": {
+    "fr": "Rétablir",
+    "es": "Rehacer",
+    "pt": "Refazer",
+    "de": "Wiederholen"
+  },
+  "Reference only": {
+    "fr": "Référence uniquement",
+    "es": "Solo referencia",
+    "pt": "Apenas referência",
+    "de": "Nur Referenz"
+  },
+  "Refresh unavailable. Showing the last validated result.": {
+    "fr": "Actualiser indisponible. Affichage du dernier résultat validé.",
+    "es": "Actualizar no disponible. mostrando el último resultado validado.",
+    "pt": "Atualizar indisponível. mostrando o último resultado validado.",
+    "de": "Nicht verfügbar. Anzeige des zuletzt validierten Ergebnisses."
+  },
+  "Refreshing data…": {
+    "fr": "Actualisation des données…",
+    "es": "Actualización de datos…",
+    "pt": "Atualizando dados…",
+    "de": "Daten erneuern…"
+  },
+  "Regions": {
+    "fr": "Régions",
+    "es": "Regiones",
+    "pt": "Regiões",
+    "de": "Regionen"
+  },
+  "Release": {
+    "fr": "Sortie",
+    "es": "Liberación",
+    "pt": "Liberação",
+    "de": "Veröffentlichung"
+  },
+  "Remove": {
+    "fr": "Supprimer",
+    "es": "Retirar",
+    "pt": "Remover",
+    "de": "Entfernen"
+  },
+  "Remove audio from note": {
+    "fr": "Supprimer le son de la note",
+    "es": "Eliminar audio de la nota",
+    "pt": "Remover áudio da nota",
+    "de": "Audio aus der Notiz entfernen"
+  },
+  "Remove country from comparison": {
+    "fr": "Supprimer le pays de la comparaison",
+    "es": "Eliminar el país de la comparación",
+    "pt": "Remover país da comparação",
+    "de": "Land aus dem Vergleich entfernen"
+  },
+  "Remove from comparison": {
+    "fr": "Supprimer de la comparaison",
+    "es": "Quitar de la comparación",
+    "pt": "Remova da comparação",
+    "de": "Aus Vergleich entfernen"
+  },
+  "Remove from favorites": {
+    "fr": "Supprimer des favoris",
+    "es": "Eliminar de favoritos",
+    "pt": "Remova dos favoritos",
+    "de": "Aus den Favoriten entfernen"
+  },
+  "Remove from history: {0}": {
+    "fr": "Supprimer de l'historique : {0}",
+    "es": "Eliminar de la historia: {0}",
+    "pt": "Remover do histórico: {0}",
+    "de": "Aus dem Verlauf entfernen: {0}"
+  },
+  "Remove link": {
+    "fr": "Supprimer le lien",
+    "es": "Eliminar enlace",
+    "pt": "Remover link",
+    "de": "Link entfernen"
+  },
+  "Remove the tag “{0}” from {1} places and delete the category?": {
+    "fr": "Supprimer la balise « {0} » de {1} et supprimer la catégorie ?",
+    "es": "Quite la etiqueta “ {0} ” de {1} lugares y elimine la categoría?",
+    "pt": "Remova a tag “{0}” de {1} lugares e exclua a categoria?",
+    "de": "Entfernen Sie das Tag \"{0}\" aus {1} und löschen Sie die Kategorie?"
+  },
+  "Remove {0} from comparison": {
+    "fr": "Supprimer {0} de la comparaison",
+    "es": "Eliminar {0} de la comparación",
+    "pt": "Remova {0} da comparação",
+    "de": "Entfernen Sie {0} aus dem Vergleich"
+  },
+  "Removed": {
+    "fr": "Supprimé",
+    "es": "Remoto",
+    "pt": "Removido",
+    "de": "Entfernt"
+  },
+  "Rename": {
+    "fr": "Renommer",
+    "es": "Cambiar nombre",
+    "pt": "Renomear",
+    "de": "Umbenennen"
+  },
+  "Rename criterion": {
+    "fr": "Renommer le critère",
+    "es": "Cambiar nombre de criterio",
+    "pt": "Renomeie o critério",
+    "de": "Kriterium umbenennen"
+  },
+  "Rename section": {
+    "fr": "Renommer la section",
+    "es": "Renombrar sección",
+    "pt": "Renomeie a seção",
+    "de": "Abschnitt umbenennen"
+  },
+  "Rename {0}": {
+    "fr": "Renommer {0}",
+    "es": "Renombrar {0}",
+    "pt": "Renomeie {0}",
+    "de": "Umbenennen {0}"
+  },
+  "Repeat map past 180°": {
+    "fr": "Répéter la carte au-delà de 180°",
+    "es": "Repetir el mapa más allá de 180°",
+    "pt": "Repetir o mapa além de 180°",
+    "de": "Karte über 180° hinaus wiederholen"
+  },
+  "Replace the workspace list with the backup? You can export the current atlas first.": {
+    "fr": "Remplacer la liste des espaces de travail par la sauvegarde ? Vous pouvez d'abord exporter l'Atlas actuel.",
+    "es": "¿Reemplazar la lista de espacios de trabajo con la copia de seguridad? Puede exportar el Atlas actual primero.",
+    "pt": "Substitua a lista de espaço de trabalho pelo backup? Você pode exportar o atlas atual primeiro.",
+    "de": "Ersetzen Sie die Arbeitsbereichsliste durch die Sicherung? Sie können zuerst den aktuellen Atlas exportieren."
+  },
+  "Reset all comparison ratings": {
+    "fr": "Réinitialiser toutes les cotes de comparaison",
+    "es": "Restablecer todas las clasificaciones de comparación",
+    "pt": "Redefinir todas as classificações de comparação",
+    "de": "Alle Vergleichsbewertungen zurücksetzen"
+  },
+  "Reset category color": {
+    "fr": "Réinitialiser la couleur de catégorie",
+    "es": "Restablecer color de categoría",
+    "pt": "Redefinir a cor da categoria",
+    "de": "Kategoriefarbe zurücksetzen"
+  },
+  "Reset color": {
+    "fr": "Réinitialiser la couleur",
+    "es": "Restablecer color",
+    "pt": "Redefinir a cor",
+    "de": "Farbe zurücksetzen"
+  },
+  "Reset my rating": {
+    "fr": "Réinitialiser ma note",
+    "es": "Restablecer mi calificación",
+    "pt": "Redefinir minha classificação",
+    "de": "Setze meine Bewertung zurück"
+  },
+  "Reset position": {
+    "fr": "Réinitialiser la position",
+    "es": "Reset position",
+    "pt": "Posição de redefinição",
+    "de": "Position zurücksetzen"
+  },
+  "Reset section ratings": {
+    "fr": "Réinitialiser les cotes de section",
+    "es": "Restablecer clasificaciones de sección",
+    "pt": "Reinicie as classificações das seções",
+    "de": "Abschnittsbewertungen zurücksetzen"
+  },
+  "Reset settings": {
+    "fr": "Réinitialiser les paramètres",
+    "es": "Restablecer configuración",
+    "pt": "Redefinir configurações",
+    "de": "Einstellungen zurücksetzen"
+  },
+  "Resize country card": {
+    "fr": "Redimensionner la carte de pays",
+    "es": "Cambiar el tamaño de la tarjeta de país",
+    "pt": "Redimensione o cartão do país",
+    "de": "Länderkarte ändern"
+  },
+  "Resize panel": {
+    "fr": "Panneau de redimensionnement",
+    "es": "Panel de cambio de tamaño",
+    "pt": "Redimensione o painel",
+    "de": "Größe ändern"
+  },
+  "Restore previous panel size": {
+    "fr": "Rétablir la taille du panneau",
+    "es": "Restaurar el tamaño del panel",
+    "pt": "Restaurar o tamanho do painel",
+    "de": "Panelgröße wiederherstellen"
+  },
+  "Restore ratings after a full reset": {
+    "fr": "Restaurer les notes après une réinitialisation complète",
+    "es": "Restaurar calificaciones después de un reinicio completo",
+    "pt": "Restaurar classificações após uma reinicialização completa",
+    "de": "Bewertungen nach einem vollständigen Reset wiederherstellen"
+  },
+  "Restore section ratings": {
+    "fr": "Restore section ratings",
+    "es": "Restaurar clasificaciones de sección",
+    "pt": "Restaurar as classificações da seção",
+    "de": "Abschnittsbewertungen wiederherstellen"
+  },
+  "Restoring data…": {
+    "fr": "Restauration des données…",
+    "es": "Restauración de datos…",
+    "pt": "Restaurando dados…",
+    "de": "Daten wiederherstellen…"
+  },
+  "Retrieved": {
+    "fr": "Récupéré",
+    "es": "Recuperado",
+    "pt": "Recuperado",
+    "de": "Abgerufen"
+  },
+  "Retry": {
+    "fr": "Réessayer",
+    "es": "Reintentar",
+    "pt": "Tentar novamente",
+    "de": "Erneut versuchen"
+  },
+  "Retry loading": {
+    "fr": "Réessayer le chargement",
+    "es": "Reintentar Cargando",
+    "pt": "Repita o carregamento",
+    "de": "Wiederholen Sie das Laden"
+  },
+  "Ridge": {
+    "fr": "Crêtes",
+    "es": "Curvas superpuestas",
+    "pt": "Curvas sobrepostas",
+    "de": "Verteilungskurven"
+  },
+  "Ring": {
+    "fr": "Anneau",
+    "es": "Anillo",
+    "pt": "Anel",
+    "de": "Ring"
+  },
+  "Rotate": {
+    "fr": "Tourner",
+    "es": "Girar",
+    "pt": "Rodar",
+    "de": "Rotieren"
+  },
+  "Rotate 15°": {
+    "fr": "Tourner de 15°",
+    "es": "Girar 15°",
+    "pt": "Gire 15°",
+    "de": "15° Drehen"
+  },
+  "Rows": {
+    "fr": "Rangées",
+    "es": "Filas",
+    "pt": "Linhas",
+    "de": "Reihen"
+  },
+  "Rule of law": {
+    "fr": "Règle de loi",
+    "es": "Imperio de la ley",
+    "pt": "Estado de direito",
+    "de": "Rechtsstaatlichkeit"
+  },
+  "Rule of law · World Bank WGI": {
+    "fr": "État de droit · Banque mondiale WGI",
+    "es": "Estado de derecho · Banco Mundial WGI",
+    "pt": "Estado de Direito · Banco Mundial WGI",
+    "de": "Rechtsstaatlichkeit · Weltbank WGI"
+  },
+  "Safety": {
+    "fr": "Sécurité",
+    "es": "Seguridad",
+    "pt": "Segurança",
+    "de": "Sicherheit"
+  },
+  "Safety and institutions": {
+    "fr": "Sécurité et institutions",
+    "es": "Seguridad e instituciones",
+    "pt": "Segurança e instituições",
+    "de": "Sicherheit und Institutionen"
+  },
+  "Safety and law": {
+    "fr": "Sécurité et droit",
+    "es": "Seguridad y derecho",
+    "pt": "Segurança e direito",
+    "de": "Sicherheit und Gesetz"
+  },
+  "Save": {
+    "fr": "Enregistrer",
+    "es": "Guardar",
+    "pt": "Salvar",
+    "de": "Speichern"
+  },
+  "Save a country on the map to see it here": {
+    "fr": "Enregistrez un pays sur la carte pour le voir ici",
+    "es": "Guarda un país en el mapa para verlo aquí",
+    "pt": "Salve um país no mapa para vê-lo aqui",
+    "de": "Speichere ein Land auf der Karte, damit es hier erscheint"
+  },
+  "Save to note": {
+    "fr": "Enregistrer à noter",
+    "es": "Guardar para tomar nota",
+    "pt": "Salvar a observar",
+    "de": "Speichern, um zu beachten"
+  },
+  "Saved country and territory entries; cities and other places are excluded.": {
+    "fr": "Entrées de pays et de territoires enregistrées ; Les villes et autres lieux sont exclus.",
+    "es": "Entradas de países y territorios guardados; Se excluyen las ciudades y otros lugares.",
+    "pt": "Entradas de país e território salvas; Cidades e outros locais são excluídos.",
+    "de": "Gespeicherte Länder- und Gebietseinträge; Städte und andere Orte sind ausgeschlossen."
+  },
+  "Saved places constellation": {
+    "fr": "Constellation des lieux enregistrés",
+    "es": "Constelación de Lugares Guardados",
+    "pt": "Constelação de lugares salvos",
+    "de": "Gespeicherte Orte Konstellation"
+  },
+  "Saved states out of 195: UN members and observer states. Territories are excluded.": {
+    "fr": "États sauvés sur 195 : Membres de l'ONU et États observateurs. Les territoires sont exclus.",
+    "es": "Estados Salvados de 195: Miembros de la ONU y Estados Observadores. quedan excluidos territorios.",
+    "pt": "Estados salvos de 195: membros da ONU e estados observadores. territórios são excluídos.",
+    "de": "Gespeicherte Staaten von 195: UN-Mitglieder und Beobachterstaaten. Gebiete sind ausgeschlossen."
+  },
+  "Say a few words: the level meter should move.": {
+    "fr": "Dites quelques mots : le niveau doit se déplacer.",
+    "es": "Di unas pocas palabras: el medidor de nivel debe moverse.",
+    "pt": "Diga algumas palavras: o medidor de nível deve se mover.",
+    "de": "Sagen Sie ein paar Worte: Der Füllstandsmesser sollte sich bewegen."
+  },
+  "Scores 0–10 use fixed Atlos scales. Raw values, units, years and sources are available in each cell. Observation age limits are 3 years for institutions, economy and connectivity, 5 years for health and basic services, and 8 years for education, air and nutrition. Older publications remain in the details.": {
+    "fr": "Les scores 0 à 10 utilisent des échelles ATLOS fixes. Les valeurs brutes, les unités, les années et les sources sont disponibles dans chaque cellule. Les limites d'âge d'observation sont de 3 ans pour les institutions, l'économie et la connectivité, 5 ans pour la santé et les services de base et 8 ans pour l'éducation, l'air et la nutrition. Les anciennes publications restent dans les détails.",
+    "es": "Las puntuaciones 0–10 usan escalas atlos fijas. Los valores, unidades, años y fuentes sin procesar están disponibles en cada celda. Observación Los límites de edad son de 3 años para instituciones, economía y conectividad, 5 años para servicios de salud y básicos, y 8 años para educación, aire y nutrición. Las publicaciones más antiguas permanecen en los detalles.",
+    "pt": "As pontuações de 0 a 10 usam as escalas fixas do ATLOS. Valores brutos, unidades, anos e fontes estão disponíveis em cada célula. Os limites de idade de observação são de 3 anos para instituições, economia e conectividade, 5 anos para serviços básicos de saúde e 8 anos para educação, ar e nutrição. Publicações mais antigas permanecem nos detalhes.",
+    "de": "Punkte 0–10 Verwenden Sie feste Atlos-Skalen. Rohwerte, Einheiten, Jahre und Quellen sind in jeder Zelle verfügbar. Die Beobachtungsaltersgrenzen betragen 3 Jahre für Institutionen, Wirtschaft und Konnektivität, 5 Jahre für Gesundheits- und Grunddienstleistungen und 8 Jahre für Bildung, Luft und Ernährung. Ältere Publikationen bleiben im Detail."
+  },
+  "Search": {
+    "fr": "Rechercher",
+    "es": "Buscar",
+    "pt": "Buscar",
+    "de": "Suchen"
+  },
+  "Search by country or code": {
+    "fr": "Recherche par pays ou code",
+    "es": "Buscar por país o código",
+    "pt": "Pesquisar por país ou código",
+    "de": "Suche nach Land oder Code"
+  },
+  "Search countries": {
+    "fr": "Rechercher des pays",
+    "es": "Buscar países",
+    "pt": "Pesquisar países",
+    "de": "Suchländer"
+  },
+  "Search countries, cities or places": {
+    "fr": "Rechercher des pays, des villes ou des lieux",
+    "es": "Buscar países, ciudades o lugares",
+    "pt": "Pesquisar países, cidades ou lugares",
+    "de": "Länder, Städte oder Orte suchen"
+  },
+  "Search favorites": {
+    "fr": "Rechercher des favoris",
+    "es": "Buscar favoritos",
+    "pt": "Pesquisar favoritos",
+    "de": "Suchen Sie Favoriten"
+  },
+  "Search history": {
+    "fr": "Historique de recherches",
+    "es": "Historial de búsqueda",
+    "pt": "Histórico de pesquisa",
+    "de": "Suchverlauf"
+  },
+  "Search management": {
+    "fr": "Gestion des recherches",
+    "es": "Gestión de búsquedas",
+    "pt": "Gerenciamento de busca",
+    "de": "Suchverwaltung"
+  },
+  "Search places and countries": {
+    "fr": "Rechercher des lieux et des pays",
+    "es": "Buscar lugares y países",
+    "pt": "Pesquisar lugares e países",
+    "de": "Orte und Länder suchen"
+  },
+  "Search places in chart settings": {
+    "fr": "Rechercher des lieux dans les paramètres du graphique",
+    "es": "Buscar lugares en la configuración de gráficos",
+    "pt": "Pesquisar lugares nas configurações do gráfico",
+    "de": "Suchen Sie in den Diagrammeinstellungen"
+  },
+  "Search results": {
+    "fr": "Rechercher les résultats",
+    "es": "Resultados de la búsqueda",
+    "pt": "Resultados da pesquisa",
+    "de": "Suchergebnisse"
+  },
+  "Search service is temporarily unavailable": {
+    "fr": "Le service de recherche est temporairement indisponible",
+    "es": "El servicio de búsqueda no está disponible temporalmente",
+    "pt": "O serviço de pesquisa está temporariamente indisponível",
+    "de": "Der Suchdienst ist vorübergehend nicht verfügbar"
+  },
+  "Searching places…": {
+    "fr": "Recherche de lieux…",
+    "es": "Buscando lugares…",
+    "pt": "Procurando lugares…",
+    "de": "Orte suchen…"
+  },
+  "Section": {
+    "fr": "Section",
+    "es": "Sección",
+    "pt": "Seção",
+    "de": "Abschnitt"
+  },
+  "Sections": {
+    "fr": "Sections",
+    "es": "Secciones",
+    "pt": "Seções",
+    "de": "Abschnitte"
+  },
+  "Sections and criteria": {
+    "fr": "Sections et critères",
+    "es": "Secciones y Criterios",
+    "pt": "Seções e critérios",
+    "de": "Abschnitte und Kriterien"
+  },
+  "Sections, criteria and countries": {
+    "fr": "Sections, critères et pays",
+    "es": "Secciones, criterios y países",
+    "pt": "Seções, critérios e países",
+    "de": "Abschnitte, Kriterien und Länder"
+  },
+  "Sections, criteria and selected countries": {
+    "fr": "Sections, critères et pays sélectionnés",
+    "es": "Secciones, criterios y países seleccionados",
+    "pt": "Seções, critérios e países selecionados",
+    "de": "Abschnitte, Kriterien und ausgewählte Länder"
+  },
+  "Select all": {
+    "fr": "Tout sélectionner",
+    "es": "Seleccionar todo",
+    "pt": "Selecionar tudo",
+    "de": "Alles auswählen"
+  },
+  "Select countries by category": {
+    "fr": "Sélectionnez les pays par catégorie",
+    "es": "Seleccionar países por categoría",
+    "pt": "Selecionar países por categoria",
+    "de": "Länder nach Kategorie auswählen"
+  },
+  "Select places": {
+    "fr": "Sélectionnez des lieux",
+    "es": "Seleccionar lugares",
+    "pt": "Selecione os lugares",
+    "de": "Orte auswählen"
+  },
+  "Selected microphone unavailable. Choose another recording input.": {
+    "fr": "Microphone sélectionné non disponible. Choisissez une autre entrée d'enregistrement.",
+    "es": "Micrófono seleccionado no disponible. Elija otra entrada de grabación.",
+    "pt": "Microfone selecionado indisponível. Escolha outra entrada de gravação.",
+    "de": "Ausgewähltes Mikrofon nicht verfügbar. Wählen Sie einen anderen Aufnahmeeingang."
+  },
+  "Selected places on the map and in Overview": {
+    "fr": "Lieux sélectionnés sur la carte et dans la vue d'ensemble",
+    "es": "Lugares seleccionados en el mapa y en Resumen",
+    "pt": "Lugares selecionados no mapa e na visão geral",
+    "de": "Ausgewählte Orte auf der Karte und in der Übersicht"
+  },
+  "Send to back": {
+    "fr": "Envoyer à l'arrière",
+    "es": "Enviar a la espalda",
+    "pt": "Enviar para trás",
+    "de": "Zurück senden"
+  },
+  "Separate collections of countries and settings.": {
+    "fr": "Des collections distinctes de pays et de paramètres.",
+    "es": "Colecciones separadas de países y escenarios.",
+    "pt": "Coleções separadas de países e configurações.",
+    "de": "Separate Sammlungen von Ländern und Einstellungen."
+  },
+  "Settings": {
+    "fr": "Paramètres",
+    "es": "Configuración",
+    "pt": "Configurações",
+    "de": "Einstellungen"
+  },
+  "Settings backup": {
+    "fr": "Sauvegarde des paramètres",
+    "es": "Copia de seguridad de la configuración",
+    "pt": "Backup das configurações",
+    "de": "Sicherung der Einstellungen"
+  },
+  "Settings backup downloaded": {
+    "fr": "Sauvegarde des paramètres téléchargée",
+    "es": "Copia de seguridad de configuración descargada",
+    "pt": "Backup de configurações baixado",
+    "de": "Einstellungen Backup heruntergeladen"
+  },
+  "Share of people who used the Internet in the last three months / 10. ITU data; not connection speed or price affordability.": {
+    "fr": "Part de personnes qui ont utilisé Internet au cours des trois derniers mois / 10. Données de l'UIT ; Pas la vitesse de connexion ou le prix abordable.",
+    "es": "Parte de las personas que utilizaron Internet en los últimos tres meses / 10. Datos de la UIT; no la velocidad de conexión o la asequibilidad del precio.",
+    "pt": "Participação de pessoas que usaram a Internet nos últimos três meses / 10. Dados da ITU; Não velocidade de conexão ou preço acessível.",
+    "de": "Anteil der Personen, die in den letzten drei Monaten das Internet genutzt haben / 10. ITU-Daten; Nicht Verbindungsgeschwindigkeit oder Preisschwankung."
+  },
+  "Shared basis": {
+    "fr": "Fondement partagé",
+    "es": "Base compartida",
+    "pt": "Base compartilhada",
+    "de": "Geteilte Basis"
+  },
+  "Show": {
+    "fr": "Spectacle",
+    "es": "Show",
+    "pt": "Mostrar",
+    "de": "Anzeigen"
+  },
+  "Show country on map": {
+    "fr": "Afficher le pays sur la carte",
+    "es": "Mostrar país en el mapa",
+    "pt": "Mostrar país no mapa",
+    "de": "Land auf der Karte anzeigen"
+  },
+  "Show the whole world": {
+    "fr": "Montrez le monde entier",
+    "es": "Mostrar el mundo entero",
+    "pt": "Mostrar o mundo inteiro",
+    "de": "Zeige die ganze Welt"
+  },
+  "Showing saved observations.": {
+    "fr": "Affichage des observations enregistrées.",
+    "es": "Mostrando observaciones guardadas.",
+    "pt": "Mostrando observações salvas.",
+    "de": "Gespeicherte Beobachtungen zeigen."
+  },
+  "Shows saved country and territory entries. Cities and other places are not shown.": {
+    "fr": "Affiche les entrées de pays et de territoires enregistrées. Les villes et autres lieux ne sont pas affichés.",
+    "es": "Muestra las entradas de país y territorio guardados. No se muestran las ciudades y otros lugares.",
+    "pt": "Mostra as entradas de país e território salvas. Cidades e outros lugares não são exibidos.",
+    "de": "Zeigt gespeicherte Länder- und Gebietseinträge an. Städte und andere Orte werden nicht angezeigt."
+  },
+  "Size": {
+    "fr": "Taille",
+    "es": "Tamaño",
+    "pt": "Tamanho",
+    "de": "Größe"
+  },
+  "Small island and country dots": {
+    "fr": "Points des petites îles et pays",
+    "es": "Puntos de islas y países pequeños",
+    "pt": "Pontos de ilhas e países pequenos",
+    "de": "Punkte für kleine Inseln und Länder"
+  },
+  "Social circle": {
+    "fr": "Cercle social",
+    "es": "Tertulia",
+    "pt": "Círculo social",
+    "de": "Sozialer Kreis"
+  },
+  "Social protection": {
+    "fr": "Protection sociale",
+    "es": "Protección social",
+    "pt": "Proteção social",
+    "de": "Sozialschutz"
+  },
+  "Some sources are unavailable. Saved observations remain subject to their age limits.": {
+    "fr": "Certaines sources ne sont pas disponibles. Les observations sauvegardées restent soumises à leurs limites d'âge.",
+    "es": "Algunas fuentes no están disponibles. Las observaciones guardadas permanecen sujetas a sus límites de edad.",
+    "pt": "Algumas fontes não estão disponíveis. As observações salvas permanecem sujeitas aos seus limites de idade.",
+    "de": "Einige Quellen sind nicht verfügbar. Gespeicherte Beobachtungen bleiben ihren Altersgrenzen unterworfen."
+  },
+  "Some sources could not be loaded. Successful cached publications remain available.": {
+    "fr": "Certaines sources n'ont pas pu être chargées. Les publications réussies en cache restent disponibles.",
+    "es": "Algunas fuentes no se pudieron cargar. Las publicaciones en caché exitosas siguen disponibles.",
+    "pt": "Algumas fontes não puderam ser carregadas. Publicações em cache bem-sucedidas permanecem disponíveis.",
+    "de": "Einige Quellen konnten nicht geladen werden. Erfolgreiche zwischengespeicherte Publikationen bleiben verfügbar."
+  },
+  "Some sources could not be refreshed.": {
+    "fr": "Certaines sources n'ont pas pu être rafraîchies.",
+    "es": "Algunas fuentes no se pudieron actualizar.",
+    "pt": "Algumas fontes não puderam ser atualizadas.",
+    "de": "Einige Quellen konnten nicht aktualisiert werden."
+  },
+  "Sort": {
+    "fr": "Sorte",
+    "es": "Ordenar",
+    "pt": "Ordenar",
+    "de": "Sortieren"
+  },
+  "Sort and category": {
+    "fr": "Trier et catégorie",
+    "es": "Clasificación y categoría",
+    "pt": "Classificar e categoria",
+    "de": "Sortieren und Kategorien"
+  },
+  "Source": {
+    "fr": "Source",
+    "es": "Fuente",
+    "pt": "Fonte",
+    "de": "Quelle"
+  },
+  "Source temporarily unavailable": {
+    "fr": "Source temporairement indisponible",
+    "es": "Fuente no disponible temporalmente",
+    "pt": "Fonte temporariamente indisponível",
+    "de": "Quelle vorübergehend nicht verfügbar"
+  },
+  "Sources": {
+    "fr": "Sources",
+    "es": "Fuentes",
+    "pt": "Fontes",
+    "de": "Quellen"
+  },
+  "Sources refreshed ": {
+    "fr": "Sources actualisées ",
+    "es": "Fuentes actualizadas ",
+    "pt": "Fontes atualizadas ",
+    "de": "Quellen aktualisiert "
+  },
+  "Speech is recognized on your computer.": {
+    "fr": "La parole est reconnue sur votre ordinateur.",
+    "es": "El habla se reconoce en su computadora.",
+    "pt": "A fala é reconhecida em seu computador.",
+    "de": "Sprache wird auf Ihrem Computer erkannt."
+  },
+  "Sports": {
+    "fr": "Des sports",
+    "es": "Deportes",
+    "pt": "Esportes",
+    "de": "Sport"
+  },
+  "Standard comparison": {
+    "fr": "Comparaison standard",
+    "es": "Comparación estándar",
+    "pt": "Comparação de padrões",
+    "de": "Standardvergleich"
+  },
+  "Star rating": {
+    "fr": "Note en étoiles",
+    "es": "Valoración por estrellas",
+    "pt": "Avaliação por estrelas",
+    "de": "Sternebewertung"
+  },
+  "Start a note": {
+    "fr": "Démarrer une note",
+    "es": "Iniciar una nota",
+    "pt": "Inicie uma nota",
+    "de": "Starten Sie eine Notiz"
+  },
+  "Startup animation": {
+    "fr": "Animation de démarrage",
+    "es": "Animación de inicio",
+    "pt": "Animação de inicialização",
+    "de": "Startanimation"
+  },
+  "Step 0.5 · right-click or F2 to type · Enter or Delete to clear": {
+    "fr": "Étape 0.5 · Cliquez avec le bouton droit de la souris ou F2 pour taper · Entrée ou suppression pour effacer",
+    "es": "Paso 0.5 · Haga clic con el botón derecho o F2 para escribir · Ingrese o elimine para borrar",
+    "pt": "Etapa 0,5 · Clique com o botão direito do mouse ou F2 para digitar · Entrar ou excluir para limpar",
+    "de": "Schritt 0.5 · Klicken Sie mit der rechten Maustaste oder F2, um zu tippen · Eingabe oder Löschen zum Löschen"
+  },
+  "Stop": {
+    "fr": "Arrêt",
+    "es": "Parada",
+    "pt": "Páre",
+    "de": "Halt"
+  },
+  "Strikethrough": {
+    "fr": "Barré",
+    "es": "Tachado",
+    "pt": "Tachado",
+    "de": "Durchgestrichen"
+  },
+  "Stroke": {
+    "fr": "Coup",
+    "es": "Trazo",
+    "pt": "Golpe",
+    "de": "Schlaganfall"
+  },
+  "Stroke and text color": {
+    "fr": "Couleur du trait et du texte",
+    "es": "Color de trazo y texto",
+    "pt": "Cores e cor do texto",
+    "de": "Strich und Textfarbe"
+  },
+  "Stroke width": {
+    "fr": "Largeur du trait",
+    "es": "Ancho de trazo",
+    "pt": "Largura do curso",
+    "de": "Strichbreite"
+  },
+  "Switch to flat map": {
+    "fr": "Passer à la carte plate",
+    "es": "Cambiar a mapa plano",
+    "pt": "Mudar para mapa plano",
+    "de": "Wechseln Sie zur flachen Karte"
+  },
+  "Switch to globe": {
+    "fr": "Passer au globe",
+    "es": "Cambiar a globo",
+    "pt": "Mude para o globo",
+    "de": "Wechseln Sie zum Globus"
+  },
+  "Switch workspace": {
+    "fr": "Changer d'espace de travail",
+    "es": "Cambiar espacio de trabajo",
+    "pt": "Alternar espaço de trabalho",
+    "de": "Arbeitsbereich wechseln"
+  },
+  "System default microphone": {
+    "fr": "Microphone par défaut du système",
+    "es": "Micrófono predeterminado del sistema",
+    "pt": "Microfone padrão do sistema",
+    "de": "Systemstandard-Mikrofon"
+  },
+  "System setting": {
+    "fr": "Système",
+    "es": "Sistema",
+    "pt": "Sistema",
+    "de": "System"
+  },
+  "Table": {
+    "fr": "Tableau",
+    "es": "Tabla",
+    "pt": "Tabela",
+    "de": "Tabelle"
+  },
+  "Tagged countries": {
+    "fr": "Pays marqués",
+    "es": "Países marcados",
+    "pt": "Países marcados",
+    "de": "Markierte Länder"
+  },
+  "Tags": {
+    "fr": "Étiquettes",
+    "es": "Etiquetas",
+    "pt": "Etiquetas",
+    "de": "Markierungen"
+  },
+  "Test microphone": {
+    "fr": "Microphone de test",
+    "es": "Micrófono de prueba",
+    "pt": "Teste o microfone",
+    "de": "Testmikrofon"
+  },
+  "Text": {
+    "fr": "Texte",
+    "es": "Texto",
+    "pt": "Texto",
+    "de": "Text"
+  },
+  "Text alignment": {
+    "fr": "Alignement du texte",
+    "es": "Alineación de texto",
+    "pt": "Alinhamento de texto",
+    "de": "Textausrichtung"
+  },
+  "Text size": {
+    "fr": "Taille du texte",
+    "es": "Tamaño del texto",
+    "pt": "Tamanho do texto",
+    "de": "Textgröße"
+  },
+  "That category already exists": {
+    "fr": "Cette catégorie existe déjà",
+    "es": "Esa categoría ya existe",
+    "pt": "Essa categoria já existe",
+    "de": "Diese Kategorie existiert bereits"
+  },
+  "The Charts counter shows marked states out of 195: 193 UN members, the Holy See and Palestine. Multiple entries for the same country count once. Territories and special-status areas are excluded. Overview counts saved country and territory entries, so its number may be higher.": {
+    "fr": "Le compteur des cartes montre des états marqués sur 195 : 193 membres de l'ONU, le Saint-Siège et la Palestine. Plusieurs entrées pour le même pays comptent une fois. Les territoires et les zones de statut spécial sont exclus. Aperçu compte les entrées de pays et de territoire enregistrées, son nombre peut donc être plus élevé.",
+    "es": "El contador de gráficos muestra estados marcados de 195: 193 miembros de la ONU, la Santa Sede y Palestina. Múltiples entradas para el mismo país cuentan una vez. Se excluyen territorios y áreas de estatus especial. Descripción general Cuenta las entradas de países y territorios guardados, por lo que su número puede ser mayor.",
+    "pt": "O contador de gráficos mostra estados marcados de 195: 193 membros da ONU, da Santa Sé e da Palestina. Várias entradas para o mesmo país contam uma vez. Territórios e áreas de status especial são excluídos. Visão geral Conta as entradas de país e território salvas, portanto, seu número pode ser maior.",
+    "de": "Der Charts-Zähler zeigt markierte Zustände von 195: 193 UN-Mitgliedern, dem Heiligen Stuhl und Palästina. Mehrere Einträge für dasselbe Land zählen einmal. Ausgenommen sind Gebiete und Sonderstellungsbereiche. Die Übersicht zählt gespeicherte Länder- und Gebietseinträge, daher kann ihre Anzahl höher sein."
+  },
+  "The browser could not play this file. Download it and open it in an audio player.": {
+    "fr": "Le navigateur n'a pas pu lire ce fichier. Téléchargez-le et ouvrez-le dans un lecteur audio.",
+    "es": "El navegador no pudo reproducir este archivo. Descárgalo y ábrelo en un reproductor de audio.",
+    "pt": "O navegador não pôde reproduzir este arquivo. Baixe-o e abra-o em um player de áudio.",
+    "de": "Der Browser konnte diese Datei nicht abspielen. Laden Sie es herunter und öffnen Sie es in einem Audio-Player."
+  },
+  "The browser could not start audio recording.": {
+    "fr": "Le navigateur n'a pas pu démarrer l'enregistrement audio.",
+    "es": "El navegador no pudo iniciar la grabación de audio.",
+    "pt": "O navegador não pôde iniciar a gravação de áudio.",
+    "de": "Der Browser konnte die Audioaufnahme nicht starten."
+  },
+  "The detailed basemap is unavailable.": {
+    "fr": "La carte de base détaillée n'est pas disponible.",
+    "es": "El mapa base detallado no está disponible.",
+    "pt": "O mapa base detalhado não está disponível.",
+    "de": "Die detaillierte Grundkarte ist nicht verfügbar."
+  },
+  "The preliminary score uses this country’s available current criteria. An official place requires at least 60% of scoring criteria and 75% of sections covered at least halfway. Participants’ shared basis must meet the same threshold.": {
+    "fr": "Le score préliminaire utilise les critères actuels disponibles dans ce pays. Une place officielle exige au moins 60 % des critères de notation et 75 % des sections couvertes au moins à la moitié. La base partagée des participants doit atteindre le même seuil.",
+    "es": "El puntaje preliminar utiliza los criterios actuales disponibles de este país. Un puesto oficial requiere al menos el 60% de los criterios de puntuación y el 75% de las secciones cubiertas al menos a la mitad. La base compartida de los participantes debe alcanzar el mismo umbral.",
+    "pt": "A pontuação preliminar usa os critérios atuais disponíveis deste país. Uma posição oficial exige pelo menos 60% dos critérios de pontuação e 75% das seções cobertas pelo menos na metade. A base compartilhada dos participantes deve atingir o mesmo limite.",
+    "de": "Die vorläufige Punktzahl verwendet die verfügbaren aktuellen Kriterien dieses Landes. Ein offizieller Platz erfordert mindestens 60% der Bewertungskriterien und 75% der Abschnitte, die mindestens auf halber Strecke abgedeckt sind. Die gemeinsame Basis der Teilnehmer muss den gleichen Schwellenwert erfüllen."
+  },
+  "The published definition or population coverage differs from this criterion.": {
+    "fr": "La définition ou la couverture démographique publiée diffère de ce critère.",
+    "es": "La definición publicada o la cobertura de la población difiere de este criterio.",
+    "pt": "A definição publicada ou a cobertura populacional difere deste critério.",
+    "de": "Die veröffentlichte Definition oder Bevölkerungsabdeckung unterscheidet sich von diesem Kriterium."
+  },
+  "The publisher marks this indicator not applicable, or the territory has no permanent resident population.": {
+    "fr": "L'éditeur marque cet indicateur sans objet, ou le territoire n'a pas de population résidente permanente.",
+    "es": "El editor marca este indicador no es aplicable, o el territorio no tiene población de residente permanente.",
+    "pt": "O editor marca esse indicador não aplicável ou o território não tem população residente permanente.",
+    "de": "Der Herausgeber markiert diesen Indikator nicht oder das Gebiet hat keine ständige Wohnbevölkerung."
+  },
+  "The result shows your personal ratings.": {
+    "fr": "Le résultat montre vos notes personnelles.",
+    "es": "El resultado muestra sus calificaciones personales.",
+    "pt": "O resultado mostra suas classificações pessoais.",
+    "de": "Das Ergebnis zeigt Ihre persönlichen Bewertungen."
+  },
+  "Theme": {
+    "fr": "Thème",
+    "es": "Tema",
+    "pt": "Tema",
+    "de": "Design"
+  },
+  "There are currently no usable current indicators for a numerical total.": {
+    "fr": "Il n'y a actuellement aucun indicateur utilisable pour un total numérique.",
+    "es": "Actualmente no hay indicadores de corriente utilizables para un total numérico.",
+    "pt": "Atualmente, não há indicadores de corrente utilizáveis para um total numérico.",
+    "de": "Für eine numerische Summe liegen derzeit keine nutzbaren aktuellen Indikatoren vor."
+  },
+  "Third-dose DPT immunization coverage among children aged 12–23 months / 10. Joint WHO/UNICEF estimate, not all vaccines or all ages.": {
+    "fr": "Couverture vaccinale contre le DPT à la troisième dose chez les enfants âgés de 12 à 23 mois / 10. Estimation conjointe de l'OMS/UNICEF, pas tous les vaccins ou tous les âges.",
+    "es": "Cobertura de inmunización con DPT de tercera dosis entre niños de 12 a 23 meses / 10. Estimación conjunta de la OMS/UNICEF, no todas las vacunas o todas las edades.",
+    "pt": "Cobertura de imunização por DPT de terceira dose entre crianças de 12 a 23 meses / 10 anos. Estimativa conjunta da OMS/UNICEF, nem de todas as vacinas ou de todas as idades.",
+    "de": "Drittdosis-DPT-Immunisierung bei Kindern im Alter von 12 bis 23 Monaten / 10. Gelenk-WHO / UNICEF schätzen, nicht alle Impfstoffe oder alle Altersgruppen."
+  },
+  "This category has fewer than two countries; add another": {
+    "fr": "Cette catégorie compte moins de deux pays ; Ajouter un autre",
+    "es": "Esta categoría tiene menos de dos países; Agregar otro",
+    "pt": "Esta categoria tem menos de dois países; Adicione outro",
+    "de": "Diese Kategorie hat weniger als zwei Länder; Fügen Sie eine weitere hinzu"
+  },
+  "This section accepts observations up to {0} years old. The published value remains available for reference.": {
+    "fr": "Cette section accepte les observations jusqu'à {0} ans. La valeur publiée reste disponible à titre de référence.",
+    "es": "Esta sección acepta observaciones de hasta {0} años. El valor publicado permanece disponible para referencia.",
+    "pt": "Esta seção aceita observações até {0} anos. O valor publicado permanece disponível para referência.",
+    "de": "Dieser Abschnitt akzeptiert Beobachtungen bis {0} Jahre alt. Der veröffentlichte Wert bleibt als Referenz verfügbar."
+  },
+  "Toggle country list": {
+    "fr": "Toggle Liste des pays",
+    "es": "Toggle Lista de países",
+    "pt": "Alterne a lista de países",
+    "de": "Länderliste umschalten"
+  },
+  "Toggle interface theme": {
+    "fr": "Changer le thème de l’interface",
+    "es": "Cambiar el tema de la interfaz",
+    "pt": "Mudar o tema da interface",
+    "de": "Oberflächendesign wechseln"
+  },
+  "Tolerance": {
+    "fr": "Tolérance",
+    "es": "Tolerancia",
+    "pt": "Tolerância",
+    "de": "Toleranz"
+  },
+  "Total": {
+    "fr": "Total",
+    "es": "Total",
+    "pt": "Total",
+    "de": "Gesamt"
+  },
+  "Provisional position by data coverage is {0}.": {
+    "fr": "La position provisoire selon la couverture des données est {0}.",
+    "es": "La posición provisional según la cobertura de datos es {0}.",
+    "pt": "A posição provisória segundo a cobertura dos dados é {0}.",
+    "de": "Der vorläufige Platz nach Datenabdeckung ist {0}."
+  },
+  "Position among all scores is {0}. Position by data coverage is {1}.": {
+    "fr": "La position parmi tous les scores est {0}. Selon la couverture des données, elle est {1}.",
+    "es": "La posición entre todas las puntuaciones es {0}. Según la cobertura de datos, es {1}.",
+    "pt": "A posição entre todas as pontuações é {0}. Segundo a cobertura dos dados, é {1}.",
+    "de": "Der Platz unter allen Bewertungen ist {0}. Nach Datenabdeckung ist es Platz {1}."
+  },
+  "Two places show the position among all scores and the position by data coverage.": {
+    "fr": "Les deux places indiquent la position parmi tous les scores et la position selon la couverture des données.",
+    "es": "Los dos puestos indican la posición entre todas las puntuaciones y la posición según la cobertura de datos.",
+    "pt": "As duas posições mostram o lugar entre todas as pontuações e o lugar segundo a cobertura dos dados.",
+    "de": "Die beiden Plätze geben die Position unter allen Bewertungen und die Position nach Datenabdeckung an."
+  },
+  "Type text": {
+    "fr": "Taper le texte",
+    "es": "Tipo de texto",
+    "pt": "Digite texto",
+    "de": "Text eingeben"
+  },
+  "UHC service coverage · WHO": {
+    "fr": "COUVERTURE DE SERVICES DE CUH",
+    "es": "Cobertura de servicio de UHC · OMS",
+    "pt": "Cobertura de serviço UHC · OMS",
+    "de": "UHC-Service-Abdeckung · Wer"
+  },
+  "UN / World Bank · years at birth": {
+    "fr": "ONU / Banque mondiale · Années de naissance",
+    "es": "ONU / Banco Mundial · Años al nacer",
+    "pt": "ONU / Banco Mundial · Anos de Nascimento",
+    "de": "UN / Weltbank · Geburtsjahre"
+  },
+  "UN IGME · per 1,000 live births": {
+    "fr": "ONU IGME · Pour 1 000 naissances vivantes",
+    "es": "ONU Igme · por 1.000 nacidos vivos",
+    "pt": "UN IGME · por 1.000 nascidos vivos",
+    "de": "UN Igme · pro 1.000 Lebendgeburten"
+  },
+  "UNDP · adults aged 25+ · years": {
+    "fr": "PNUD · Adultes de 25 ans et plus · ans",
+    "es": "PNUD · Adultos mayores de 25 años · Años",
+    "pt": "PNUD · Adultos com mais de 25 anos · anos",
+    "de": "UNDP · Erwachsene ab 25 Jahren"
+  },
+  "UNDP · at school entrance age · years": {
+    "fr": "PNUD · à l'âge d'entrée à l'école · Années",
+    "es": "PNUD · En la edad de ingreso a la escuela · Años",
+    "pt": "PNUD · na idade de entrada escolar · anos",
+    "de": "UNDP · bei Schuleingangsalter · Jahre"
+  },
+  "UNESCO UIS · % of primary-school-age children": {
+    "fr": "UIS UNESCO · % d'enfants d'âge scolaire",
+    "es": "UNESCO UIS · % de niños en edad escolar primaria",
+    "pt": "UIS da UNESCO · % de crianças em idade escolar primária",
+    "de": "UNESCO-UIs · % der Kinder im Grundschulalter"
+  },
+  "UNESCO UIS · gross completion ratio, %": {
+    "fr": "UIS UNESCO · Taux d'achèvement brut, %",
+    "es": "UIS de la UNESCO · Ratio de finalización bruta, %",
+    "pt": "UIs da UNESCO · Taxa de conclusão bruta, %",
+    "de": "UNESCO-UIs · Brutto-Abschlussquote, %"
+  },
+  "UNICEF / WHO / WB · modelled estimate, % under five": {
+    "fr": "UNICEF / OMS / BM · Estimation modélisée, % de moins de cinq",
+    "es": "UNICEF / OMS / BM · Estimación modelada, % menos de cinco",
+    "pt": "UNICEF / OMS / WB · Estimativa modelada, % abaixo de cinco",
+    "de": "UNICEF / WHO / WB · Modellierte Schätzung, % unter fünf"
+  },
+  "UNODC · per 100,000 people": {
+    "fr": "ONUDC · pour 100 000 personnes",
+    "es": "UNODC · Por cada 100.000 personas",
+    "pt": "UNODC · por 100.000 pessoas",
+    "de": "UNODC · Pro 100.000 Menschen"
+  },
+  "Under-five mortality": {
+    "fr": "Mortalité des moins de cinq ans",
+    "es": "Mortalidad de menores de cinco años",
+    "pt": "Mortalidade menor de cinco",
+    "de": "Sterblichkeit unter fünf Jahren"
+  },
+  "Underline": {
+    "fr": "Souligner",
+    "es": "Subrayar",
+    "pt": "Sublinhar",
+    "de": "Unterstreichen"
+  },
+  "Undernourishment: 2.5–50% → 10–0 points. FAO model-based estimate; low values have a <2.5% publication floor, not an exact 2.5% prevalence. National data are usually three-year averages.": {
+    "fr": "Sous-alimentation : 2,5 à 50 % → 10 à 0 points. Estimation basée sur le modèle de la FAO ; Les valeurs faibles ont une antenne de publication <2,5 %, et non une prévalence exacte de 2,5 %. Les données nationales sont généralement des moyennes sur trois ans.",
+    "es": "Subnutrición: 2.5–50% → 10–0 puntos. Estimación basada en modelos de la FAO; Los valores bajos tienen un piso de publicación <2,5%, no una prevalencia exacta del 2,5%. Los datos nacionales suelen ser promedios de tres años.",
+    "pt": "Subnutrição: 2,5–50% → 10–0 pontos. Estimativa baseada no modelo da FAO; Os baixos valores têm um piso de publicação <2,5%, não uma prevalência exata de 2,5%. Os dados nacionais geralmente são médias de três anos.",
+    "de": "Unterernährung: 2,5–50% → 10–0 Punkte. FAO-Modellbasierte Schätzung; Niedrige Werte haben eine Publikationsfläche von <2,5% und keine genaue Prävalenz von 2,5%. Nationale Daten sind in der Regel Dreijahresdurchschnitte."
+  },
+  "Undo": {
+    "fr": "Annuler",
+    "es": "Deshacer",
+    "pt": "Desfazer",
+    "de": "Rückgängig"
+  },
+  "Unemployment": {
+    "fr": "Chômage",
+    "es": "Desempleo",
+    "pt": "Desemprego",
+    "de": "Die Arbeitslosigkeit"
+  },
+  "Unemployment · ILO modelled estimate": {
+    "fr": "Chômage · OIT Estimation modélisée",
+    "es": "Desempleo · Estimación modelada de la OIT",
+    "pt": "Desemprego · estimativa modelada da OIT",
+    "de": "Arbeitslosigkeit · ILO-modellierte Schätzung"
+  },
+  "Unemployment · ILO national estimate": {
+    "fr": "Chômage · OIT Estimation nationale",
+    "es": "Desempleo · Estimación Nacional de la OIT",
+    "pt": "Desemprego · Estimativa Nacional da OIT",
+    "de": "Arbeitslosigkeit · nationale Schätzung der ILO"
+  },
+  "Unemployment: modelled estimate": {
+    "fr": "Chômage : estimation modélisée",
+    "es": "Desempleo: estimación modelada",
+    "pt": "Desemprego: estimativa modelada",
+    "de": "Arbeitslosigkeit: Modellierte Schätzung"
+  },
+  "Unemployment: national data": {
+    "fr": "Chômage : données nationales",
+    "es": "Desempleo: datos nacionales",
+    "pt": "Desemprego: dados nacionais",
+    "de": "Arbeitslosigkeit: Nationale Daten"
+  },
+  "Unpin country": {
+    "fr": "Détacher le pays",
+    "es": "Unpin país",
+    "pt": "Desfixar o país",
+    "de": "Land entpinnen"
+  },
+  "Unpin panel": {
+    "fr": "Détacher le panneau",
+    "es": "Desabrochar panel",
+    "pt": "Painel de desengate",
+    "de": "Schalttafel aufheben"
+  },
+  "Use an http(s) image URL or choose a file.": {
+    "fr": "Utilisez une URL d'image HTTP(S) ou choisissez un fichier.",
+    "es": "Use una URL de imagen HTTP(S) o elija un archivo.",
+    "pt": "Use um URL de imagem HTTP(S) ou escolha um arquivo.",
+    "de": "Verwenden Sie eine HTTP(S)-Bild-URL oder wählen Sie eine Datei."
+  },
+  "Used observation": {
+    "fr": "Observation utilisée",
+    "es": "Observación usada",
+    "pt": "Observação usada",
+    "de": "Verwendete Beobachtung"
+  },
+  "Visible": {
+    "fr": "Visible",
+    "es": "Visible",
+    "pt": "Visível",
+    "de": "Sichtbar"
+  },
+  "Visited": {
+    "fr": "Visité",
+    "es": "Visitado",
+    "pt": "Visitado",
+    "de": "Besucht"
+  },
+  "Visualize ratings of saved countries.": {
+    "fr": "Visualisez les évaluations des pays enregistrés.",
+    "es": "Visualice las calificaciones de los países guardados.",
+    "pt": "Visualize as classificações dos países salvos.",
+    "de": "Visualisieren Sie Bewertungen der gespeicherten Länder."
+  },
+  "Voice recording": {
+    "fr": "Enregistrement vocal",
+    "es": "Grabación de voz",
+    "pt": "Gravação de voz",
+    "de": "Sprachaufzeichnung"
+  },
+  "Voice recording added.": {
+    "fr": "Enregistrement vocal ajouté.",
+    "es": "Se agregó la grabación de voz.",
+    "pt": "Gravação de voz adicionada.",
+    "de": "Sprachaufzeichnung hinzugefügt."
+  },
+  "WGI · absence of violence · 0–100": {
+    "fr": "WGI · Absence de violence · 0–100",
+    "es": "GTI · Ausencia de violencia · 0–100",
+    "pt": "WGI · Ausência de violência · 0–100",
+    "de": "WGI · Gewaltfreiheit · 0–100"
+  },
+  "WGI · estimated score 0–100": {
+    "fr": "WGI · Score estimé 0 à 100",
+    "es": "GMA · Puntuación estimada 0-100",
+    "pt": "WGI · Pontuação estimada de 0 a 100",
+    "de": "WGI · Geschätzte Punktzahl 0–100"
+  },
+  "WHO / UNICEF JMP · % of population": {
+    "fr": "OMS / UNICEF JMP · % de la population",
+    "es": "OMS / UNICEF JMP · % de la población",
+    "pt": "OMS / UNICEF JMP · % da população",
+    "de": "WHO / UNICEF JMP · % der Bevölkerung"
+  },
+  "WHO / UNICEF · % of children aged 12–23 months": {
+    "fr": "OMS / UNICEF · % d'enfants âgés de 12 à 23 mois",
+    "es": "OMS / UNICEF · % de niños de 12 a 23 meses",
+    "pt": "OMS / UNICEF · % das crianças de 12 a 23 meses",
+    "de": "WHO / UNICEF · % der Kinder im Alter von 12–23 Monaten"
+  },
+  "WHO and partners · estimate per 100,000 live births": {
+    "fr": "OMS et partenaires · Estimation pour 100 000 naissances vivantes",
+    "es": "OMS y socios · Estimación por 100.000 nacidos vivos",
+    "pt": "OMS e parceiros · Estimativa por 100.000 nascidos vivos",
+    "de": "Wer und Partner · Schätzung pro 100.000 Lebendgeburten"
+  },
+  "WHO essential health service coverage index / 10. Does not measure treatment costs or financial protection.": {
+    "fr": "Indice de couverture des services de santé essentiels de l'OMS / 10. Ne mesure pas les coûts de traitement ou la protection financière.",
+    "es": "Índice de cobertura de servicios de salud esencial de la OMS / 10. No mide los costos de tratamiento ni la protección financiera.",
+    "pt": "Índice de Cobertura de Serviços Essenciais da OMS / 10. Não mede os custos de tratamento ou proteção financeira.",
+    "de": "WHO Essential Health Service Coverage Index / 10. misst keine Behandlungskosten oder finanziellen Schutz."
+  },
+  "WHO · % of current health expenditure": {
+    "fr": "OMS · % des dépenses de santé actuelles",
+    "es": "OMS · % del gasto actual en salud",
+    "pt": "OMS · % dos gastos atuais com saúde",
+    "de": "Wer · % der laufenden Gesundheitsausgaben"
+  },
+  "WHO · % of population": {
+    "fr": "Qui · % de la population",
+    "es": "OMS · % de la población",
+    "pt": "Quem · % da população",
+    "de": "Wer · % der Bevölkerung"
+  },
+  "WHO · UHC service coverage index · 0–100": {
+    "fr": "OMS · Indice de couverture des services de la CSU · 0–100",
+    "es": "OMS · Índice de cobertura de servicios de UHC · 0–100",
+    "pt": "OMS · Índice de Cobertura de Serviço UHC · 0–100",
+    "de": "WHO · UHC Service Coverage Index · 0–100"
+  },
+  "Waiting for audio source…": {
+    "fr": "En attendant la source audio…",
+    "es": "Esperando la fuente de audio…",
+    "pt": "Aguardando fonte de áudio…",
+    "de": "Warten auf Audioquelle…"
+  },
+  "Water, energy and basic services": {
+    "fr": "Eau, énergie et services de base",
+    "es": "Agua, Energía y Servicios Básicos",
+    "pt": "Água, energia e serviços básicos",
+    "de": "Wasser-, Energie- und Basisdienstleistungen"
+  },
+  "What matters to you about this country?": {
+    "fr": "Qu’est-ce qui compte pour vous dans ce pays ?",
+    "es": "¿Qué te importa de este país?",
+    "pt": "O que é importante para você neste país?",
+    "de": "Was ist dir an diesem Land wichtig?"
+  },
+  "What would you like to remember about {0}?": {
+    "fr": "Que souhaitez-vous retenir au sujet de {0} ?",
+    "es": "¿Qué quieres recordar sobre {0}?",
+    "pt": "O que você gostaria de lembrar sobre {0}?",
+    "de": "Was möchtest du dir zu {0} merken?"
+  },
+  "Whole month": {
+    "fr": "Mois entier",
+    "es": "Mes entero",
+    "pt": "Mês inteiro",
+    "de": "Den ganzen Monat"
+  },
+  "Wikipedia ·": {
+    "fr": "Wikipédia ·",
+    "es": "Wikipedia ·",
+    "pt": "Wikipedia ·",
+    "de": "Wikipedia ·"
+  },
+  "Within-group repulsion": {
+    "fr": "Répulsion intra-groupe",
+    "es": "Repulsión dentro del grupo",
+    "pt": "Repulsão dentro do grupo",
+    "de": "Abstoßung innerhalb der Gruppe"
+  },
+  "Word": {
+    "fr": "Mot",
+    "es": "Palabra",
+    "pt": "Palavra",
+    "de": "Wort"
+  },
+  "Work / business": {
+    "fr": "Travail / Entreprise",
+    "es": "Trabajo / Negocio",
+    "pt": "Trabalho/Negócios",
+    "de": "Arbeit / Geschäft"
+  },
+  "Workspace name": {
+    "fr": "Nom de l'espace de travail",
+    "es": "Nombre del espacio de trabajo",
+    "pt": "Nome do espaço de trabalho",
+    "de": "Arbeitsbereichsname"
+  },
+  "Workspace {0}": {
+    "fr": "Espace de travail {0}",
+    "es": "Espacio de trabajo {0}",
+    "pt": "Espaço de trabalho {0}",
+    "de": "Arbeitsbereich {0}"
+  },
+  "Workspaces": {
+    "fr": "Espaces de travail",
+    "es": "Espacios de trabajo",
+    "pt": "Espaços de trabalho",
+    "de": "Arbeitsbereiche"
+  },
+  "World Bank ·": {
+    "fr": "Banque mondiale ·",
+    "es": "Banco Mundial ·",
+    "pt": "Banco Mundial ·",
+    "de": "Weltbank ·"
+  },
+  "World Bank · % of population": {
+    "fr": "Banque mondiale · % de la population",
+    "es": "Banco Mundial · % de la población",
+    "pt": "Banco Mundial · % da população",
+    "de": "Weltbank · % der Bevölkerung"
+  },
+  "World Bank · annual % · not a forecast": {
+    "fr": "Banque mondiale · % annuel · Pas de prévision",
+    "es": "Banco Mundial · % anual · No es un pronóstico",
+    "pt": "Banco Mundial · % anual · Não é uma previsão",
+    "de": "Weltbank · Jährlich % · Keine Prognose"
+  },
+  "You": {
+    "fr": "Vous",
+    "es": "Tú",
+    "pt": "Você",
+    "de": "Du"
+  },
+  "You are here": {
+    "fr": "Vous êtes ici",
+    "es": "Estás aquí",
+    "pt": "Você está aqui",
+    "de": "Du bist hier"
+  },
+  "You can compare up to {0} countries": {
+    "fr": "Vous pouvez comparer jusqu'à {0} pays",
+    "es": "Puedes comparar hasta {0} países",
+    "pt": "Você pode comparar até {0} Países",
+    "de": "Sie können bis zu {0} Länder vergleichen"
+  },
+  "Your atlas": {
+    "fr": "Votre atlas",
+    "es": "Tu atlas",
+    "pt": "Seu atlas",
+    "de": "Dein Atlas"
+  },
+  "Your atlas helps you save countries, rate them, and compare data with your experience.": {
+    "fr": "Votre atlas vous permet d’enregistrer des pays, de les évaluer et de comparer les données à votre expérience.",
+    "es": "Tu atlas te permite guardar países, valorarlos y comparar los datos con tu experiencia.",
+    "pt": "Seu atlas permite salvar países, avaliá-los e comparar os dados com a sua experiência.",
+    "de": "In deinem Atlas kannst du Länder speichern, bewerten und Daten mit deinen Erfahrungen vergleichen."
+  },
+  "Your biggest differences": {
+    "fr": "Vos plus grandes différences",
+    "es": "Tus mayores diferencias",
+    "pt": "Suas maiores diferenças",
+    "de": "Ihre größten Unterschiede"
+  },
+  "Your country notes.": {
+    "fr": "Vos notes sur les pays.",
+    "es": "Tus notas sobre países.",
+    "pt": "Suas anotações sobre países.",
+    "de": "Deine Notizen zu Ländern."
+  },
+  "Your notes will appear here": {
+    "fr": "Vos notes apparaîtront ici",
+    "es": "Tus notas aparecerán aquí",
+    "pt": "Suas anotações aparecerão aqui",
+    "de": "Deine Notizen erscheinen hier"
+  },
+  "Your personal rating": {
+    "fr": "Votre note personnelle",
+    "es": "Tu valoración personal",
+    "pt": "Sua avaliação pessoal",
+    "de": "Deine persönliche Bewertung"
+  },
+  "Your places and ideas": {
+    "fr": "Vos lieux et vos idées",
+    "es": "Tus lugares e ideas",
+    "pt": "Seus lugares e ideias",
+    "de": "Deine Orte und Ideen"
+  },
+  "Your rating": {
+    "fr": "Votre note",
+    "es": "Tu valoración",
+    "pt": "Sua avaliação",
+    "de": "Deine Bewertung"
+  },
+  "Your ratings": {
+    "fr": "Vos notes",
+    "es": "Tus valoraciones",
+    "pt": "Suas avaliações",
+    "de": "Deine Bewertungen"
+  },
+  "Your ratings only · 0–10. The total is the mean of rated criteria.": {
+    "fr": "Vos évaluations uniquement · 0 à 10. Le total est la moyenne des critères cotés.",
+    "es": "Solo sus calificaciones · 0–10. El total es la media de los criterios calificados.",
+    "pt": "Suas classificações apenas · 0–10. O total é a média dos critérios avaliados.",
+    "de": "Ihre Bewertungen nur · 0–10. Die Summe ist der Mittelwert der Nennkriterien."
+  },
+  "Your ratings will appear here": {
+    "fr": "Vos évaluations apparaîtront ici",
+    "es": "Tus calificaciones aparecerán aquí",
+    "pt": "Suas classificações aparecerão aqui",
+    "de": "Ihre Bewertungen werden hier angezeigt"
+  },
+  "Your selected countries will appear here": {
+    "fr": "Les pays sélectionnés apparaîtront ici",
+    "es": "Los países seleccionados aparecerán aquí",
+    "pt": "Os países selecionados aparecerão aqui",
+    "de": "Hier erscheinen deine ausgewählten Länder"
+  },
+  "Your travel notebook": {
+    "fr": "Votre carnet de voyage",
+    "es": "Tu cuaderno de viaje",
+    "pt": "Seu caderno de viagem",
+    "de": "Ihr Reiseheft"
+  },
+  "Zoom in": {
+    "fr": "Agrandir",
+    "es": "Acercarse",
+    "pt": "Mais zoom",
+    "de": "Hineinzoomen"
+  },
+  "Zoom out": {
+    "fr": "Dézoomer",
+    "es": "Disminuir el zoom",
+    "pt": "Diminua o zoom",
+    "de": "Rauszoomen"
+  },
+  "[Drawing]": {
+    "fr": "[Dessin]",
+    "es": "[dibujo]",
+    "pt": "[desenhando]",
+    "de": "[Zeichnung]"
+  },
+  "[Image]": {
+    "fr": "[Image]",
+    "es": "[Imagen]",
+    "pt": "[imagem]",
+    "de": "[Bild]"
+  },
+  "[Table or media]": {
+    "fr": "[Table ou média]",
+    "es": "[Mesa o Medios]",
+    "pt": "[Tabela ou Mídia]",
+    "de": "[Tabelle oder Medien]"
+  },
+  "[Voice recording]": {
+    "fr": "[Enregistrement vocal]",
+    "es": "[Grabación de voz]",
+    "pt": "[gravação de voz]",
+    "de": "[Sprachaufnahme]"
+  },
+  "abridged text": {
+    "fr": "Texte abrégé",
+    "es": "texto abreviado",
+    "pt": "texto resumido",
+    "de": "Kurztext"
+  },
+  "character": {
+    "fr": "caractère",
+    "es": "carácter",
+    "pt": "caractere",
+    "de": "Zeichen"
+  },
+  "characters": {
+    "fr": "caractères",
+    "es": "caracteres",
+    "pt": "caracteres",
+    "de": "Zeichen"
+  },
+  "criteria": {
+    "fr": "les critères",
+    "es": "criterio",
+    "pt": "critério",
+    "de": "Kriterien"
+  },
+  "data": {
+    "fr": "données",
+    "es": "datos",
+    "pt": "dados",
+    "de": "Daten"
+  },
+  "excluded from the shared basis because of coverage or observation years": {
+    "fr": "exclus de la base partagée en raison de la couverture ou des années d'observation",
+    "es": "excluido de la base compartida debido a años de cobertura u observación",
+    "pt": "excluídos da base compartilhada por causa da cobertura ou anos de observação",
+    "de": "Aufgrund der Deckungs- oder Beobachtungsjahre von der gemeinsamen Basis ausgeschlossen"
+  },
+  "land": {
+    "fr": "terre",
+    "es": "tierra",
+    "pt": "terra",
+    "de": "Land"
+  },
+  "no score": {
+    "fr": "Pas de score",
+    "es": "Sin puntuación",
+    "pt": "nenhuma pontuação",
+    "de": "Keine Punktzahl"
+  },
+  "of {0} countries": {
+    "fr": "de {0} pays",
+    "es": "de {0} Países",
+    "pt": "de {0} países",
+    "de": "von {0} Ländern"
+  },
+  "official modelled estimate": {
+    "fr": "Estimation officielle modélisée",
+    "es": "Estimación oficial modelada",
+    "pt": "Estimativa modelada oficial",
+    "de": "Offizielle modellierte Schätzung"
+  },
+  "people/km²": {
+    "fr": "Personnes/km²",
+    "es": "Personas/km²",
+    "pt": "Pessoas/km²",
+    "de": "Menschen/km²"
+  },
+  "per 1,000 live births": {
+    "fr": "Pour 1 000 naissances vivantes",
+    "es": "por 1.000 nacidos vivos",
+    "pt": "por 1.000 nascidos vivos",
+    "de": "pro 1.000 Lebendgeburten"
+  },
+  "per 100 people": {
+    "fr": "pour 100 personnes",
+    "es": "por 100 personas",
+    "pt": "por 100 pessoas",
+    "de": "pro 100 Personen"
+  },
+  "per 100,000": {
+    "fr": "pour 100 000",
+    "es": "por 100.000",
+    "pt": "por 100.000",
+    "de": "pro 100.000"
+  },
+  "per 100,000 live births": {
+    "fr": "Pour 100 000 naissances vivantes",
+    "es": "por 100.000 nacidos vivos",
+    "pt": "por 100.000 nascidos vivos",
+    "de": "pro 100.000 Lebendgeburten"
+  },
+  "places": {
+    "fr": "lieux",
+    "es": "lugares",
+    "pt": "lugares",
+    "de": "setzt"
+  },
+  "places selected": {
+    "fr": "Lieux sélectionnés",
+    "es": "Lugares seleccionados",
+    "pt": "Lugares selecionados",
+    "de": "Orte ausgewählt"
+  },
+  "points · distance along Earth’s surface": {
+    "fr": "Points · Distance le long de la surface de la Terre",
+    "es": "Puntos · Distancia a lo largo de la superficie de la Tierra",
+    "pt": "Pontos · Distância ao longo da superfície da Terra",
+    "de": "Punkte · Abstand entlang der Erdoberfläche"
+  },
+  "rated": {
+    "fr": "évalué",
+    "es": "clasificado",
+    "pt": "Classificado",
+    "de": "bemessen"
+  },
+  "unavailable": {
+    "fr": "indisponible",
+    "es": "indisponible",
+    "pt": "indisponível",
+    "de": "nicht verfügbar"
+  },
+  "word": {
+    "fr": "mot",
+    "es": "palabra",
+    "pt": "palavra",
+    "de": "Wort"
+  },
+  "words": {
+    "fr": "mots",
+    "es": "palabras",
+    "pt": "palavras",
+    "de": "Wörter"
+  },
+  "years": {
+    "fr": "ans",
+    "es": "años",
+    "pt": "anos",
+    "de": "Jahre"
+  },
+  "you": {
+    "fr": "vous",
+    "es": "usted",
+    "pt": "você",
+    "de": "Sie"
+  },
+  "{0} is {1} times larger": {
+    "fr": "{0} est {1} fois plus grande",
+    "es": "{0} es {1} veces más grande",
+    "pt": "{0} é {1} vezes maior",
+    "de": "{0} ist {1} mal größer"
+  },
+  "{0} out of 10": {
+    "fr": "{0} sur 10",
+    "es": "{0} de 10",
+    "pt": "{0} de 10",
+    "de": "{0} von 10"
+  },
+  "{0} place": {
+    "fr": "{0} rang",
+    "es": "{0} puesto",
+    "pt": "{0} lugar",
+    "de": "{0} Platz"
+  },
+  "{0} shared criteria contribute to the total.": {
+    "fr": "{0} Les critères partagés contribuent au total.",
+    "es": "{0} Los criterios compartidos contribuyen al total.",
+    "pt": "{0} Os critérios compartilhados contribuem para o total.",
+    "de": "{0} Gemeinsame Kriterien tragen zur Gesamtsumme bei."
+  },
+  "{0} tagged countries": {
+    "fr": "{0} pays marqués",
+    "es": "{0} países marcados",
+    "pt": "{0} países marcados",
+    "de": "{0} markierte Länder"
+  },
+  "{0} tagged country": {
+    "fr": "{0} pays marqué",
+    "es": "{0} país marcado",
+    "pt": "{0} país marcado",
+    "de": "{0} markiertes Land"
+  },
+  "µg/m³": {
+    "fr": "µg/m³",
+    "es": "µg/m³",
+    "pt": "µg/m³",
+    "de": "µg/m³"
+  }
+}

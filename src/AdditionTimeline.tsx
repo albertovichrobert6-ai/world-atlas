@@ -1,3 +1,5 @@
+import { translate } from './translate'
+import { type Language } from './language'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { FlagImage } from './FlagImage'
@@ -11,7 +13,7 @@ type Props = {
   period: TimelinePeriod|null
   balanceAt: ReturnType<typeof activityBalances>
   settings: ChartSettings
-  language: 'en' | 'ru'
+  language: Language
   lightMode: boolean
   width: number
   height: number
@@ -26,7 +28,6 @@ type Props = {
 type ActivityEntry = PlaceActivity & TimelineEntry
 
 export default function AdditionTimeline({places,timeline,period,balanceAt,settings,language,lightMode,width,height,number,color,getLabel,getFlagCode,getCategoryLabel,onSelect}:Props) {
-  const ru = language==='ru'
   const days=period?timeline.days.filter(({date})=>date.getTime()>=period.start&&date.getTime()<=period.end):timeline.days
   const undated=period?[]:timeline.undated
   const currentPlaces = useMemo(()=>new Map(places.map(place=>[place.id,place])),[places])
@@ -50,11 +51,11 @@ export default function AdditionTimeline({places,timeline,period,balanceAt,setti
     date: new Intl.DateTimeFormat(language,{day:'numeric',month:'short',year:'numeric'}),
     time: new Intl.DateTimeFormat(language,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),
   }),[language])
-  const unknown = ru ? 'Дата неизвестна' : 'Date unavailable'
-  const addedLabel = ru ? 'Добавлено' : 'Added'
-  const removedLabel = ru ? 'Удалено' : 'Removed'
-  const totalLabel = ru ? 'Всего' : 'Total'
-  const balanceLabel = ru ? 'Мест во всём атласе на конец дня' : 'Places in the atlas at the end of the day'
+  const unknown = translate(language, "Дата неизвестна", "Date unavailable")
+  const addedLabel = translate(language, "Добавлено", "Added")
+  const removedLabel = translate(language, "Удалено", "Removed")
+  const totalLabel = translate(language, "Всего", "Total")
+  const balanceLabel = translate(language, "Мест во всём атласе на конец дня", "Places in the atlas at the end of the day")
   const showBalance=(balance:ReturnType<typeof balanceAt>)=>`${balance.approximate?'≈ ':''}${number(balance.total)}`
   const actionLabel = (kind:PlaceActivity['kind']) => kind==='added' ? addedLabel : removedLabel
   const timestamp = (place:ChartPlace,time?:Date) => time ? `${place.addedAtEstimated?'≈ ':''}${format.date.format(time)} · ${format.time.format(time)}` : unknown
@@ -73,7 +74,7 @@ export default function AdditionTimeline({places,timeline,period,balanceAt,setti
     const estimatedTime=first?.place.addedAtEstimated||last?.place.addedAtEstimated
     const balance=date?balanceAt(date.getTime()):null
     const balanceTitle=balance?.approximate
-      ? (ru?'Примерный итог: у части старых записей нет точной даты.':'Estimated total: some older entries have no exact date.')
+      ? (translate(language, "Примерный итог: у части старых записей нет точной даты.", "Estimated total: some older entries have no exact date."))
       : balanceLabel
     return <section className="ac-timeline-day" key={key}>
       <div className="ac-timeline-date">
@@ -85,9 +86,9 @@ export default function AdditionTimeline({places,timeline,period,balanceAt,setti
           {balance&&<span title={balanceTitle}>{totalLabel} <b>{showBalance(balance)}</b></span>}
         </div>
         {startTime&&<span className="ac-timeline-time-range" title={estimatedTime
-          ? (ru?'Примерное время добавлений':'Approximate addition times')
-          : (ru?'Время добавлений':'Addition times')}>
-          {estimatedTime&&(ru?'Примерно ':'Approx. ')}{startTime}{endTime!==startTime&&`–${endTime}`}
+          ? (translate(language, "Примерное время добавлений", "Approximate addition times"))
+          : (translate(language, "Время добавлений", "Addition times"))}>
+          {estimatedTime&&(translate(language, "Примерно ", "Approx. "))}{startTime}{endTime!==startTime&&`–${endTime}`}
         </span>}
       </div>
       <div className="ac-timeline-tiles" style={{'--ac-columns':layout.columns,'--ac-rows':rows} as CSSProperties}>
@@ -107,12 +108,12 @@ export default function AdditionTimeline({places,timeline,period,balanceAt,setti
   }
 
   const flag = detail && getFlagCode(detail.entry.place)
-  return <div className="ac-timeline" ref={scroll} role="group" data-chart-scroll="vertical" style={timelineStyle} onScroll={()=>setDetail(null)} aria-label={ru?'История добавлений':'Addition timeline'}>
+  return <div className="ac-timeline" ref={scroll} role="group" data-chart-scroll="vertical" style={timelineStyle} onScroll={()=>setDetail(null)} aria-label={translate(language, "История добавлений", "Addition timeline")}>
     {days.map(day=>dayRow(day.key,day.entries,day.date))}
     {undated.length>0&&dayRow('undated',undated)}
     {period&&!days.length&&<div className="ac-empty">
-      <b>{ru?'Нет операций за этот период':'No activity in this period'}</b>
-      <span>{ru?'На конец периода':'At period end'} · {showBalance(balanceAt(period.end))}</span>
+      <b>{translate(language, "Нет операций за этот период", "No activity in this period")}</b>
+      <span>{translate(language, "На конец периода", "At period end")} · {showBalance(balanceAt(period.end))}</span>
     </div>}
     {detail&&createPortal(<div className={`ac-timeline-tooltip${lightMode?' is-light':''}`} role="tooltip" data-below={detail.below}
       style={{left:`clamp(122px, ${detail.left}px, calc(100vw - 122px))`,top:detail.top}}>

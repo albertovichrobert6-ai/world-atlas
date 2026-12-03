@@ -12,10 +12,12 @@ where.exe node.exe >nul 2>&1 || goto need_node
 where.exe npm.cmd >nul 2>&1 || goto need_node
 node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 24 ? 0 : 1)" || goto need_node
 
-if not exist "node_modules\vite\bin\vite.js" (
+if not exist "node_modules\vite\bin\vite.js" goto install_dependencies
+if exist "node_modules\unpdf\package.json" goto start_app
+:install_dependencies
     call npm.cmd ci
     if errorlevel 1 goto failed
-)
+:start_app
 call npm.cmd start
 if errorlevel 1 goto failed
 goto done

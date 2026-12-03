@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {constellationEntrance, constellationEntrancePlan, constellationEntrancePoint} from '../src/constellationEntrance'
+import {constellationEntrance, constellationEntrancePlan, constellationEntrancePoint, constellationOpeningStep} from '../src/constellationEntrance'
 import {placeConstellationCaptions} from '../src/constellationLabels'
 
 test('opening propagates through existing links, with parents visible before their children',()=>{
@@ -18,6 +18,15 @@ test('opening propagates through existing links, with parents visible before the
   assert.deepEqual(constellationEntrancePoint(target,parent,0),parent)
   assert.deepEqual(constellationEntrancePoint(target,parent,1),target)
   assert.deepEqual(constellationEntrancePoint(target,parent,.5),{x:140,y:65})
+})
+
+test('opening keeps its regular frame timing and resumes from a nearby step after a stalled frame',()=>{
+  assert.equal(constellationOpeningStep(1000/60),1000/60)
+  assert.equal(constellationOpeningStep(1000/30),1000/30)
+  const resumed=constellationEntrance(100+constellationOpeningStep(560),0)
+  assert.deepEqual(resumed,constellationEntrance(150,0))
+  assert.equal(resumed.labelOpacity,0)
+  assert.equal(constellationEntrance(1350,0).progress,1)
 })
 
 test('all country names remain present and inside short, half and full panels at every zoom',()=>{

@@ -1,5 +1,5 @@
-.map-topbar .map-search .map-workspaces{position:relative;flex:0 0 30px;width:30px;height:34px;isolation:isolate}
-.map-workspaces .map-workspace-dot{position:absolute;display:grid;place-items:center;width:9px;height:9px;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:var(--subtle);color:var(--bg);font-size:6px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1;box-shadow:none;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s,transform .18s}
+.map-topbar .map-search .map-workspaces{position:relative;flex:0 0 27px;width:27px;height:28px;isolation:isolate}
+.map-workspaces .map-workspace-dot{position:absolute;display:grid;place-items:center;width:8px;height:8px;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:var(--subtle);color:var(--bg);font-size:6px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1;box-shadow:none;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s,transform .18s}
 .map-workspaces .map-workspace-dot.is-center{left:50%;top:50%}
 .map-workspaces .map-workspace-dot:hover:not(:disabled){background:var(--text);transform:translate(-50%,-50%) scale(1.13)}
 .map-workspaces .map-workspace-dot.is-active{z-index:1;background:var(--green);color:#102e22;box-shadow:0 0 4px color-mix(in srgb,var(--green) 60%,transparent)}

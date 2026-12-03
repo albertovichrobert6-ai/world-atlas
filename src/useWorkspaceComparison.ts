@@ -1,3 +1,4 @@
+import { type Language } from './language'
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { lookupCountry, normalizeCountryCode } from './countryCatalog'
 import type { RatingReset } from './comparisonEditing'
@@ -48,7 +49,7 @@ function readSavedComparison(storage:WorkspaceStorage): SavedComparison {
 }
 
 
-export function useWorkspaceComparison(storage: WorkspaceStorage, language: 'ru' | 'en') {
+export function useWorkspaceComparison(storage: WorkspaceStorage, language: Language) {
   const [standard, setStandard] = useState(() => readSavedComparison(storage))
   const [profiles, setProfiles] = useState<ComparisonProfile[]>(() => {
     try {

@@ -30,9 +30,13 @@
   "dependencies": {
     "@electron-internal/extract-zip": "1.0.8",
     "express": "^5.1.0",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "unpdf": "2.2.3"
   },
   "devDependencies": {
+    "@mapbox/vector-tile": "3.0.0",
+    "@maplibre/geojson-vt": "6.3.0",
+    "@maplibre/vt-pbf": "4.3.2",
     "@tiptap/extension-highlight": "^3.32.3",
     "@tiptap/extension-image": "^3.32.3",
     "@tiptap/extension-list": "^3.32.3",
@@ -62,6 +66,8 @@
     "maplibre-gl": "^6.15.0",
     "markdown-it": "^15.0.3",
     "music-metadata": "^12.7.0",
+    "pbf": "5.1.2",
+    "pmtiles": "4.5.0",
     "react": "latest",
     "react-dom": "latest",
     "recharts": "latest",

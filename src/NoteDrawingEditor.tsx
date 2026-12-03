@@ -1,3 +1,5 @@
+import { translate, translator } from './translate'
+import { type Language } from './language'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, BringToFront, Check, Circle, Copy, Eraser, Hand, ImagePlus, Minus, MousePointer2, Pencil, Plus, Redo2, Scan, SendToBack, Square, Trash2, Type, Undo2, X } from 'lucide-react'
@@ -10,7 +12,7 @@ type Tool='select'|'pen'|'erase'|'rect'|'ellipse'|'arrow'|'text'|'hand'
 type Point={x:number;y:number}
 type View={x:number;y:number;zoom:number}
 type Drag={kind:'pan'|'draw'|'move'|'resize'|'erase';start:Point;client:Point;base:DrawingScene;view:View;id?:string;corner?:string;points?:Point[]}
-type Props={initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;language:'ru'|'en';lightMode:boolean;onSave:(scene:DrawingScene)=>void;onClose:()=>void}
+type Props={initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;language:Language;lightMode:boolean;onSave:(scene:DrawingScene)=>void;onClose:()=>void}
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
 const tools:Array<[Tool,string,string,typeof Pencil,string]>=[['select','Выделение','Select',MousePointer2,'V'],['pen','Карандаш','Pencil',Pencil,'P'],['erase','Ластик','Eraser',Eraser,'E'],['rect','Прямоугольник','Rectangle',Square,'R'],['ellipse','Эллипс','Ellipse',Circle,'O'],['arrow','Стрелка','Arrow',ArrowUpRight,'A'],['text','Текст в точке','Text at point',Type,'T'],['hand','Перемещение холста','Pan canvas',Hand,'H']]
 function textSize(value:string,size:number,bold=false){
@@ -20,7 +22,7 @@ function textSize(value:string,size:number,bold=false){
   return {width:Math.max(24,...lines.map(line=>context.measureText(line||' ').width+12)),height:Math.max(size*1.3,lines.length*size*1.3)}
 }
 export default function NoteDrawingEditor({initial,initialTool='pen',initialTextPoint,language,lightMode,onSave,onClose}:Props){
-  const text=(ru:string,en:string)=>language==='ru'?ru:en
+  const text=translator(language)
   const [scene,setScene]=useState<DrawingScene>(()=>parseDrawingScene(initial)||blankDrawing()),sceneRef=useRef(scene)
   const [past,setPast]=useState<DrawingScene[]>([]),[future,setFuture]=useState<DrawingScene[]>([]),[tool,setTool]=useState<Tool>(initialTool),[selected,setSelected]=useState<string|null>(null)
   const [color,setColor]=useState('#2463d5'),[fill,setFill]=useState('none'),[strokeWidth,setStrokeWidth]=useState(3),[fontSize,setFontSize]=useState(28),[bold,setBold]=useState(false),[editing,setEditing]=useState<string|null>(null)
@@ -169,7 +171,7 @@ export default function NoteDrawingEditor({initial,initialTool='pen',initialText
       <label>{text('Линия','Stroke')}<select aria-label={text('Толщина линии','Stroke width')} value={selectedShape?.strokeWidth||strokeWidth} onChange={event=>{const value=Number(event.target.value);setStrokeWidth(value);if(selected)updateShape(selected,{strokeWidth:value})}}>{[1,2,3,5,8,12,20].map(value=><option key={value}>{value}</option>)}</select></label>
       <label className="drawing-fill-label"><input type="checkbox" checked={(selectedShape?.fill||fill)!=='none'} onChange={event=>{const value=event.target.checked?color:'none';setFill(value);if(selectedShape&&['rect','ellipse'].includes(selectedShape.type))updateShape(selectedShape.id,{fill:value})}}/>{text('Заливка','Fill')}</label>
       <label>{text('Текст','Text')}<select aria-label={text('Размер надписи','Label font size')} value={Math.round(selectedShape?.fontSize||fontSize)} onChange={event=>{const value=Number(event.target.value);setFontSize(value);if(selectedShape?.type==='text')updateShape(selectedShape.id,{fontSize:value,...textSize(selectedShape.text||'',value,selectedShape.bold)})}}>{fontSizes.map(value=><option key={value}>{value}</option>)}</select></label>
-      <button type="button" data-drawing-tool="bold" title={text('Жирная надпись','Bold label')} aria-pressed={selectedShape?.type==='text'?selectedShape.bold:bold} onClick={()=>{const next=!(selectedShape?.type==='text'?selectedShape.bold:bold);setBold(next);if(selectedShape?.type==='text')updateShape(selectedShape.id,{bold:next,...textSize(selectedShape.text||'',selectedShape.fontSize||28,next)})}}><b>B</b></button>
+      <button type="button" data-drawing-tool="bold" title={text('Жирная надпись','Bold label')} aria-pressed={selectedShape?.type==='text'?selectedShape.bold:bold} onClick={()=>{const next=!(selectedShape?.type==='text'?selectedShape.bold:bold);setBold(next);if(selectedShape?.type==='text')updateShape(selectedShape.id,{bold:next,...textSize(selectedShape.text||'',selectedShape.fontSize||28,next)})}}><b>{translate(language, "B", "B")}</b></button>
       <div className="drawing-object-tools">{button('front',text('На передний план','Bring to front'),<BringToFront size={16}/>,()=>reorder(true),!selectedShape)}{button('back',text('На задний план','Send to back'),<SendToBack size={16}/>,()=>reorder(false),!selectedShape)}{button('duplicate',text('Дублировать','Duplicate'),<Copy size={16}/>,duplicate,!selectedShape)}{button('delete',text('Удалить объект','Delete object'),<Trash2 size={16}/>,remove,!selectedShape)}</div>
       <input ref={file} hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={event=>{void imageFile(event.target.files?.[0]);event.target.value=''}}/>
     </div>

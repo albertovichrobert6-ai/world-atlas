@@ -1,3 +1,5 @@
+import { translate, translator } from './translate'
+import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -22,14 +24,16 @@ import { NoteDrawing } from './NoteDrawing'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-type Props={id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:'ru'|'en';lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
+type Props={id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
 
 export default function RecordEditor(props:Props) {
   const {id,countryName,focusRequest,onFocusHandled,note,noteHtml,language,lightMode,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
-  const text=(ru:string,en:string)=>language==='ru'?ru:en
+  const text=translator(language)
+  const localeRef=useRef({language,countryName})
+  localeRef.current={language,countryName}
   const [preview,setPreview]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
   const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number}}|null>(null)
   const [url,setUrl]=useState(''),[label,setLabel]=useState(''),[rows,setRows]=useState(3),[columns,setColumns]=useState(3)
@@ -53,11 +57,11 @@ export default function RecordEditor(props:Props) {
       TaskList,TaskItem.configure({nested:true,onReadOnlyChecked:()=>false}),TableKit.configure({table:{resizable:true}}),
       TextStyle,Color,FontSize,TextAlign.configure({types:['heading','paragraph']}),Highlight.configure({multicolor:true}),
       Image.configure({allowBase64:true}),Subscript,Superscript,NoteAudio,NoteDrawing.configure({onEdit:(scene,position)=>drawingEdit.current(scene,position,'select')}),
-      Placeholder.configure({placeholder:text(`Что вы хотите запомнить о стране «${countryName}»?`,`What would you like to remember about ${countryName}?`)}),
+      Placeholder.configure({placeholder:()=>translate(localeRef.current.language, 'Что вы хотите запомнить о стране «{0}»?', 'What would you like to remember about {0}?', localeRef.current.countryName)}),
     ],
     content:initialNoteHtml(note,noteHtml),shouldRerenderOnTransaction:true,
     editorProps:{
-      attributes:{class:'records-editor record-edit-surface',role:'textbox','aria-multiline':'true','aria-label':text(`Текст записи: ${countryName}`, `Note text: ${countryName}`),lang:language,spellcheck:'true'},
+      attributes:{class:'records-editor record-edit-surface',role:'textbox','aria-multiline':'true','aria-label':text("Текст записи: {0}", "Note text: {0}", countryName),lang:language,spellcheck:'true'},
       transformPastedHTML:cleanNoteHtml,
       handleDOMEvents:{click:(_view,event)=>{const image=(event.target as HTMLElement).closest('img');return imageMode.current&&image?imageAction.current(image,event):false},dblclick:(_view,event)=>{const image=(event.target as HTMLElement).closest('img');return image?imageAction.current(image):false}},
     },
@@ -68,6 +72,13 @@ export default function RecordEditor(props:Props) {
     },
   },[id])
   editorRef.current=editor
+  useEffect(()=>{
+    if(!editor||editor.isDestroyed)return
+    const editorProps=editor.options.editorProps
+    editor.setOptions({editorProps:{...editorProps,attributes:{...editorProps.attributes,lang:language,
+      'aria-label':translate(language,'Текст записи: {0}','Note text: {0}',countryName)}}})
+    editor.view.dispatch(editor.state.tr)
+  },[editor,language,countryName])
   useEffect(()=>{
     const tabs=countryTabsRef.current
     if(!tabs||!focusMode)return
@@ -258,7 +269,7 @@ export default function RecordEditor(props:Props) {
     <div className="record-editor-content">
       <EditorContent editor={editor} className="record-editor-prose" onClick={event=>{if(!preview&&!event.ctrlKey)return;const link=(event.target as HTMLElement).closest('a');if(link&&safeNoteLink(link.getAttribute('href')||'')){event.preventDefault();window.open(link.href,'_blank','noopener,noreferrer')}}}/>
     </div>
-    <footer className="record-editor-status"><span>{words} {text(countLabel(words,'слово','слова','слов'),words===1?'word':'words')} · {editor.getText().length} {text(countLabel(editor.getText().length,'знак','знака','знаков'),editor.getText().length===1?'character':'characters')}</span></footer>
+    <footer className="record-editor-status"><span>{words} {words===1?text('слово','word'):text(countLabel(words,'слово','слова','слов'),'words')} · {editor.getText().length} {editor.getText().length===1?text('знак','character'):text(countLabel(editor.getText().length,'знак','знака','знаков'),'characters')}</span></footer>
     {board&&<Suspense fallback={null}><NoteDrawingEditor initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} language={language} lightMode={lightMode} onSave={saveDrawing} onClose={()=>{boardBookmark.current=null;setBoard(null)}}/></Suspense>}
     {menu&&createPortal(<section ref={popup} className={`record-editor-popover${lightMode?' is-light':''}`} style={popupStyle} role="dialog" aria-label={text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}>
       <header><b>{text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}</b><button type="button" onClick={()=>{setMenu(null);editor.commands.focus()}} aria-label={text('Закрыть инструмент','Close tool')}><X size={15}/></button></header>

@@ -1,9 +1,11 @@
+import { translate } from './translate'
+import { type Language } from './language'
 import type { Point } from 'maplibre-gl'
 import { countryArea, countryAreaLabel, formatCountryArea } from './countryArea'
 import { lookupCountry } from './countryCatalog'
 import './map-country-tooltip.css'
 
-export function createMapCountryTooltip(container: HTMLElement, getLanguage: () => 'ru' | 'en') {
+export function createMapCountryTooltip(container: HTMLElement, getLanguage: () => Language) {
   const node = document.createElement('div')
   node.className = 'map-country-tooltip'
   node.role = 'tooltip'

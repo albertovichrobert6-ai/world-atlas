@@ -131,7 +131,7 @@ test('UNDP provenance, FAO publication limits, and information-only series are r
   assert.equal(school.sources[0].license,'CC BY 3.0 IGO')
   assert.equal(school.value,8.333333)
   const food=rows.find(row=>row.criterionId==='undernourishment')!.data!
-  assert.equal(food.sources[0].qualifier,'<')
+  assert.equal(food.sources[0].qualifier,'≤')
   assert.equal(food.value,10)
   for (const criterionId of ['unemployment_modelled','inflation']) {
     const context=rows.find(row=>row.criterionId===criterionId)!.data!

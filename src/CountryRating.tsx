@@ -1,3 +1,5 @@
+import { translate } from './translate'
+import { type Language } from './language'
 import { useId, useRef, useState, type PointerEvent } from 'react'
 
 const star = 'M12 2 15.1 8.5 22 9.5 17 14.5 18.2 21.5 12 18 5.8 21.5 7 14.5 2 9.5 8.9 8.5Z'
@@ -19,7 +21,7 @@ function pointerScore(event: PointerEvent<HTMLDivElement>) {
 export function CountryRating({ value, unrated, language, onCommit }: {
   value: number
   unrated: boolean
-  language: 'ru' | 'en'
+  language: Language
   onCommit: (score: number) => void
 }) {
   const id = useId()
@@ -28,7 +30,6 @@ export function CountryRating({ value, unrated, language, onCommit }: {
   const [input, setInput] = useState<string | null>(null)
   const numeric = input !== null && input.trim() !== '' ? Number(input) : NaN
   const score = preview ?? (Number.isFinite(numeric) ? clamp(Math.round(numeric)) : value)
-  const ru = language === 'ru'
   const commit = (next: number) => {
     if (unrated || next !== value) onCommit(next)
   }
@@ -44,11 +45,11 @@ export function CountryRating({ value, unrated, language, onCommit }: {
       className="country-rating-stars"
       role="slider"
       tabIndex={0}
-      aria-label={ru ? 'Оценка звёздами' : 'Star rating'}
+      aria-label={translate(language, "Оценка звёздами", "Star rating")}
       aria-valuemin={0}
       aria-valuemax={10}
       aria-valuenow={score}
-      aria-valuetext={ru ? score + ' из 10' : score + ' out of 10'}
+      aria-valuetext={translate(language, '{0} из 10', '{0} out of 10', score)}
       onPointerDown={event => {
         if (event.button !== 0 || pointer.current !== null) return
         event.preventDefault()
@@ -98,7 +99,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
       min="0"
       max="10"
       step="1"
-      aria-label={ru ? 'Оценка страны от 0 до 10' : 'Country rating from 0 to 10'}
+      aria-label={translate(language, "Оценка страны от 0 до 10", "Country rating from 0 to 10")}
       value={input ?? String(score)}
       onChange={event => setInput(event.target.value)}
       onBlur={() => {

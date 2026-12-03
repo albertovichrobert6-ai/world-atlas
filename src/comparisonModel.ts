@@ -5,7 +5,7 @@ export type Experience = 'lived' | 'visited' | 'never'
 export type CompareCountry = { code: string; name: string; category: string; experience: Experience; favorite?: boolean }
 export type Criterion = { id: string; groupId: string; label: string; labelEn: string; source: string; sourceEn: string; personalOnly?: boolean; indexEligible?: boolean }
 export type CriterionGroup = { id: string; title: string; titleEn: string; criteria: Criterion[] }
-export type DataSource = { name: string; value: number; url?: string; year?: number; unit?: string; indicatorId?: string; loadedAt?:string; sourceUpdatedAt?:string; license?:string; provider?:string; qualifier?:'<'; datasetId?:string; observationType?:'reported'|'modelled'|'forecast'; definitionNote?:string; publicationStatus?:'not_applicable' }
+export type DataSource = { name: string; value: number; url?: string; year?: number; unit?: string; indicatorId?: string; loadedAt?:string; sourceUpdatedAt?:string; license?:string; provider?:string; qualifier?:'<'|'≤'; datasetId?:string; observationType?:'reported'|'modelled'|'forecast'; definitionNote?:string; publicationStatus?:'not_applicable' }
 export type ScoreObservation = { value: number; year: number; sources: DataSource[] }
 export type InternetScore = { value: number | null; year: number; sources: DataSource[]; yearCandidates?:ScoreObservation[]; methodology?: { ru: string; en: string }; comparable?:boolean; comparisonBasis?:'same-year'|'nearby-years'|'different-years'; availability?:DataAvailability; exclusionReason?:string; latestObservation?:DataSource; contextObservations?:DataSource[]; checkedSources?:{name:string;url:string;status:string}[]; maxAgeYears?:number } | null
 export type UserScore = { value: number|null; note?: string; updatedAt: string } | null
@@ -118,7 +118,7 @@ export function comparisonBasis(countries:CompareCountry[],scores:CompareScore[]
 }
 
 export type ScoreWarning = 'low-data' | 'low-shared-data' | 'no-current-data' | null
-export type CountryTotals = { code: string; dataTotal: number | null; dataCount: number; scoredCount:number; indexCount:number; eligibleCount:number; coveredGroups:number; groupCount:number; dataBasis:'shared'|'available'|'none'; warning:ScoreWarning; rankEligible:boolean; rankProvisional:boolean; userTotal: number | null; userCount: number; final: number | null; rank: number | null; inclusiveRank: number | null; limitedDataRank: number | null }
+export type CountryTotals = { code: string; dataTotal: number | null; dataCount: number; scoredCount:number; indexCount:number; eligibleCount:number; coveredGroups:number; groupCount:number; dataBasis:'shared'|'available'|'none'; warning:ScoreWarning; rankEligible:boolean; rankProvisional:boolean; userTotal: number | null; userCount: number; final: number | null; rank: number | null; inclusiveRank: number | null; provisionalRank: number | null }
 
 export function blendComparisonScore(data: number | null, user: number | null, trust: number) {
   if (trust === 1) return data
@@ -127,7 +127,7 @@ export function blendComparisonScore(data: number | null, user: number | null, t
 }
 
 type ComparisonRatings = Record<string, Record<string, UserScore | number | null>>
-type CountryScoreInputs = Omit<CountryTotals, 'final' | 'rank' | 'inclusiveRank' | 'limitedDataRank' | 'rankEligible' | 'rankProvisional'>
+type CountryScoreInputs = Omit<CountryTotals, 'final' | 'rank' | 'inclusiveRank' | 'provisionalRank' | 'rankEligible' | 'rankProvisional'>
 
 function calculateScoreInputs(countries: CompareCountry[], dataScores: CompareScore[], users: ComparisonRatings, groups: CriterionGroup[]): CountryScoreInputs[] {
   const criteria = groups.flatMap(group => group.criteria)
@@ -156,22 +156,35 @@ function calculateScoreInputs(countries: CompareCountry[], dataScores: CompareSc
 function rankTotals(inputs: CountryScoreInputs[], trust: number): CountryTotals[] {
   const totals = inputs.map((input): CountryTotals => {
     const final = blendComparisonScore(input.dataTotal, input.userTotal, trust)
-    const rankEligible = (trust === 0 || input.dataBasis === 'shared') && final != null && Number.isFinite(final)
-    return { ...input, warning: trust === 0 ? null : input.warning, final, rankEligible, rankProvisional: !rankEligible && final != null, rank: null, inclusiveRank: null, limitedDataRank: null }
+    const hasScore = final != null && Number.isFinite(final)
+    const rankEligible = hasScore && (trust === 0 || input.dataBasis === 'shared')
+    return { ...input, warning: trust === 0 ? null : input.warning, final, rankEligible, rankProvisional: hasScore && !rankEligible, rank: null, inclusiveRank: null, provisionalRank: null }
   })
   const ordered = totals.filter(total => total.final != null && Number.isFinite(total.final)).sort((a,b) => b.final! - a.final!)
   assignPlaces(ordered, 'inclusiveRank')
   const official = ordered.filter(total => total.rankEligible)
   assignPlaces(official, 'rank')
-  assignPlaces(ordered.filter(total => total.warning === 'low-data'), 'limitedDataRank', official.length)
+  // Countries with enough observations of their own still precede sparse
+  // countries when the selection has no sufficient shared basis.
+  const limitedShared = ordered.filter(total => total.warning === 'low-shared-data')
+  const limited = ordered.filter(total => total.warning === 'low-data')
+  assignPlaces(limitedShared, 'provisionalRank', official.length)
+  assignPlaces(limited, 'provisionalRank', official.length + limitedShared.length)
   return totals
 }
 
-function assignPlaces(ordered: CountryTotals[], field: 'rank' | 'inclusiveRank' | 'limitedDataRank', offset = 0) {
+function assignPlaces(ordered: CountryTotals[], field: 'rank' | 'inclusiveRank' | 'provisionalRank', offset = 0) {
   ordered.forEach((total, index) => {
     const previous = ordered[index - 1]
     total[field] = previous?.final === total.final ? previous[field] : offset + index + 1
   })
+}
+
+export function displayedComparisonPlaces(total: CountryTotals | undefined) {
+  const primary = total?.rank ?? total?.provisionalRank ?? null
+  const overall = total?.provisionalRank != null && total.inclusiveRank !== primary
+    && hasEnoughCriteria(total.scoredCount, total.eligibleCount) ? total.inclusiveRank : null
+  return { primary, overall }
 }
 
 export function calculateTotals(countries: CompareCountry[], dataScores: CompareScore[], users: ComparisonRatings, trust: number, groups: CriterionGroup[] = CRITERION_GROUPS): CountryTotals[] {

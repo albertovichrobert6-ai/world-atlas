@@ -1,3 +1,4 @@
+import { isLanguage, languages, type Language } from '../src/language'
 import express, { type Express } from 'express'
 import { execFile } from 'node:child_process'
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -20,7 +21,7 @@ export function dictationSignal(input:Buffer){
 let queue=Promise.resolve(),pending=0
 const lifetime = new AbortController()
 export const stopNoteSpeech = () => lifetime.abort()
-export async function transcribeNoteAudio(input:Buffer,language:'ru'|'en'){
+export async function transcribeNoteAudio(input:Buffer,language:Language){
   const signal=dictationSignal(input)
   if(signal.rms<0.00015||signal.peak<0.0005)return {text:'',silent:true}
   if(!await speechReady())throw new Error('speech_unavailable')
@@ -41,10 +42,10 @@ export async function transcribeNoteAudio(input:Buffer,language:'ru'|'en'){
   }finally{try{if(directory&&path.dirname(path.resolve(directory))===path.resolve(tmpdir())&&path.basename(directory).startsWith('world-atlas-speech-'))await rm(directory,{recursive:true,force:true})}finally{pending--;release()}}
 }
 export function registerNoteSpeech(app:Express){
-  app.get('/api/speech/status',async(_req,res)=>res.json({ready:await speechReady(),engine:'local',languages:['ru','en']}))
+  app.get('/api/speech/status',async(_req,res)=>res.json({ready:await speechReady(),engine:'local',languages:languages.map(({code})=>code)}))
   app.post('/api/speech/transcribe',express.raw({type:'audio/wav',limit:'1mb'}),async(req,res)=>{
     if(!Buffer.isBuffer(req.body))return res.status(400).json({error:'invalid_wav'})
-    try{res.json(await transcribeNoteAudio(req.body,req.query.lang==='en'?'en':'ru'))}
+    try{res.json(await transcribeNoteAudio(req.body,isLanguage(req.query.lang)?req.query.lang:'ru'))}
     catch(error){const code=error instanceof Error?error.message:'';res.status(code==='invalid_wav'?400:code==='speech_busy'?429:503).json({error:['invalid_wav','speech_busy','speech_unavailable'].includes(code)?code:'speech_failed'})}
   })
 }

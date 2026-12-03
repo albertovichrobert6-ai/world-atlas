@@ -1,4 +1,6 @@
 import { normalizeSearchText } from './countryCatalog'
+import type { Language } from './language'
+import { translate } from './translate'
 
 export const defaultCategory = 'Рассматриваю'
 export const categories = ['Хочу переехать', defaultCategory, 'Отпало', 'Был', 'Свои']
@@ -61,5 +63,17 @@ export function readCategorySettings(saved: Partial<Record<keyof CategorySetting
     lockedCategories,
     deletedCategories,
     categoryColors: Object.fromEntries(colors),
+  }
+}
+
+export function localizedCategory(category: string, language: Language) {
+  switch (category) {
+    case 'Хочу переехать': return translate(language, 'Хочу переехать', 'Move here')
+    case 'Рассматриваю': return translate(language, 'Рассматриваю', 'Considering')
+    case 'Отпало': return translate(language, 'Отпало', 'Not interested')
+    case 'Был': return translate(language, 'Был', 'Visited')
+    case 'Свои': return translate(language, 'Свои места', 'Custom')
+    case '': return translate(language, 'Нет отметки', 'No tag')
+    default: return category
   }
 }

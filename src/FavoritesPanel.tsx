@@ -1,3 +1,5 @@
+import { translator } from './translate'
+import { type Language } from './language'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Flag, Search, Star, X } from 'lucide-react'
 import type { Place } from './App'
@@ -9,7 +11,7 @@ import './favorites.css'
 type Props = {
   places: Place[]
   categories: string[]
-  language: 'ru' | 'en'
+  language: Language
   getLabel: (place: Place) => string
   getCountryCode: (place: Place) => string
   getCategoryLabel: (category: string) => string
@@ -42,7 +44,7 @@ export function FavoritesPanel({
   const selectionButton = useRef<HTMLButtonElement>(null)
   const detail = useRef<HTMLElement>(null)
   const detailId = useId()
-  const text = (ru: string, en: string) => language === 'ru' ? ru : en
+  const text = translator(language)
   const ratingFormat = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 2 })
   const categoryColor = (value: string) => value ? getCategoryColor(value) : 'var(--muted)'
 

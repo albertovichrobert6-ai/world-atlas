@@ -1,3 +1,4 @@
+import { type Language } from '../src/language'
 import { getCountryNames, normalizeCountryCode } from '../src/countryCatalog.ts'
 import { withCountryArea } from '../src/countryArea.ts'
 import type { CountryProfile } from '../src/countryProfile.ts'
@@ -80,19 +81,19 @@ async function countryEntityIndex(fetcher: Fetcher) {
 }
 const englishTitles: Record<string, string> = { US: 'United States', GB: 'United Kingdom', RU: 'Russia', CG: 'Republic of the Congo', CD: 'Democratic Republic of the Congo', CI: 'Ivory Coast', PS: 'State of Palestine', VA: 'Vatican City', KP: 'North Korea', KR: 'South Korea', TL: 'East Timor', TR: 'Turkey', SZ: 'Eswatini', CZ: 'Czech Republic' }
 
-export function countryIntroduction(extract: string, language: 'ru' | 'en') {
+export function countryIntroduction(extract: string, language: Language) {
   let cleaned = extract
   // Remove nested pronunciation/translation brackets before sentence segmentation.
   while (/\([^()]*\)/u.test(cleaned)) cleaned = cleaned.replace(/\([^()]*\)/gu, '')
   cleaned = cleaned.replace(/\s+/gu, ' ').replace(/\s+([,.])/gu, '$1').trim()
   const sentences = [...new Intl.Segmenter(language, { granularity: 'sentence' }).segment(cleaned)]
     .map(part => part.segment.trim())
-    .filter(sentence => !(/\d/u.test(sentence) && /населени|площад|км[²2]|population|square (?:kilo|mi)|total area|land area/iu.test(sentence)))
+    .filter(sentence => !(/\d/u.test(sentence) && /населени|площад|(?:км|km)[²2]|population|square (?:kilo|mi)|total area|land area|superf[ií]cie|población|população|[aá]rea (?:total|terrestre)|bevölkerung|einwohner|fläche|quadratkilometer/iu.test(sentence)))
   const introduction = sentences.slice(0, 3).join(' ')
   return introduction.length > 700 ? `${introduction.slice(0, 697).replace(/\s+\S*$/, '')}…` : introduction
 }
 
-async function entityLabel(id: string, language: 'ru' | 'en', fetcher: Fetcher) {
+async function entityLabel(id: string, language: Language, fetcher: Fetcher) {
   const key = `${id}:${language}`
   const cached = labelCache.get(key)
   if (fetcher === fetch && cached && Date.now() - cached.at < 24 * 60 * 60_000) return cached.value
@@ -108,7 +109,7 @@ async function entityLabel(id: string, language: 'ru' | 'en', fetcher: Fetcher) 
   return request
 }
 
-async function articleIntroduction(title: string, language: 'ru' | 'en', fetcher: Fetcher) {
+async function articleIntroduction(title: string, language: Language, fetcher: Fetcher) {
   const params = new URLSearchParams({ action: 'query', prop: 'extracts|pageprops', exintro: '1', explaintext: '1', redirects: '1', format: 'json', titles: title })
   const body = await json(`https://${language}.wikipedia.org/w/api.php?${params}`, fetcher)
   const page = Object.values(body.query?.pages || {})[0] as any
@@ -119,7 +120,7 @@ async function articleIntroduction(title: string, language: 'ru' | 'en', fetcher
   }
 }
 
-async function countryArticle(title: string, language: 'ru' | 'en', fetcher: Fetcher) {
+async function countryArticle(title: string, language: Language, fetcher: Fetcher) {
   try {
     return await json(`https://${language}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, fetcher)
   } catch {
@@ -127,7 +128,7 @@ async function countryArticle(title: string, language: 'ru' | 'en', fetcher: Fet
   }
 }
 
-export async function fetchCountryProfile(code: string, language: 'ru' | 'en', fetcher: Fetcher = fetch, onFacts?: (facts: CountryProfile) => void): Promise<CountryProfile> {
+export async function fetchCountryProfile(code: string, language: Language, fetcher: Fetcher = fetch, onFacts?: (facts: CountryProfile) => void): Promise<CountryProfile> {
   const profile = withCountryArea({ code, capitals: [], languages: [], currencies: [], partial: true })
   const name = getCountryNames().find(country => country.code === code)
   if (!name) return profile
@@ -154,7 +155,7 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
       }
       return request
     }
-    function loadArticle(lang: 'ru' | 'en', title: string) {
+    function loadArticle(lang: Language, title: string) {
       const key = `${lang}:${title}`
       let request = articles.get(key)
       if (!request) {
@@ -163,7 +164,7 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
       }
       return request
     }
-    const guessedTitle = (lang: 'ru' | 'en') => lang === 'en' ? englishTitles[code] || name.en : name.ru
+    const guessedTitle = (lang: Language) => lang === 'en' ? englishTitles[code] || name.en : name[lang]
     // Use the first result verified against the requested country code.
     try {
       const byIndex = async () => {
@@ -175,7 +176,7 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
         throw new Error('No entity for country code')
       }
       const byArticle = async () => {
-        for (const lang of new Set<'ru' | 'en'>([language, 'en'])) {
+        for (const lang of new Set<Language>([language, 'en'])) {
           const article = await loadArticle(lang, guessedTitle(lang))
           const id = article?.wikibase_item
           if (!/^Q\d+$/.test(id || '')) continue
@@ -192,7 +193,7 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
     if (entity) {
       const verifiedEntity = entity
       const articleTask = (async () => {
-        for (const lang of new Set<'ru' | 'en'>([language, 'en'])) {
+        for (const lang of new Set<Language>([language, 'en'])) {
           const title = verifiedEntity.sitelinks?.[`${lang}wiki`]?.title || guessedTitle(lang)
           const article = await loadArticle(lang, title)
           if (article?.wikibase_item !== entityId) continue
@@ -238,7 +239,7 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
           } catch { /* Keep the verified short introduction. */ }
         }
         const url = article.content_urls?.desktop?.page
-        if (typeof url === 'string' && /^https:\/\/(ru|en)\.wikipedia\.org\//.test(url)) profile.article = { title: article.title, url, language: articleLanguage }
+        if (typeof url === 'string' && url.startsWith(`https://${articleLanguage}.wikipedia.org/`)) profile.article = { title: article.title, url, language: articleLanguage }
       }
       if (!profile.summary) {
         const description = entity.descriptions?.[language]?.value || entity.descriptions?.en?.value
@@ -252,7 +253,7 @@ export async function fetchCountryProfile(code: string, language: 'ru' | 'en', f
   return profile
 }
 
-export async function countryProfile(rawCode: string, language: 'ru' | 'en', refresh = false, factsOnly = false) {
+export async function countryProfile(rawCode: string, language: Language, refresh = false, factsOnly = false) {
   const code = normalizeCountryCode(rawCode)
   if (!code) throw new Error('Unsupported country code')
   await cacheReady

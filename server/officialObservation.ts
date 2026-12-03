@@ -20,6 +20,8 @@ export type OfficialProvider = {
   criteria: readonly string[]
   license: string
   fetch: (fetcher: typeof fetch, currentYear: number) => Promise<OfficialObservation[]>
+  /** Latest bulletin from the same publisher when its historical data portal is unavailable. */
+  fetchLatest?: OfficialProvider['fetch']
 }
 
 export async function sourceJson(url: string, fetcher: typeof fetch, init?: RequestInit) {

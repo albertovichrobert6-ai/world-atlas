@@ -1,0 +1,104 @@
+[
+  {
+    "language": "en",
+    "dark": true,
+    "width": 1540,
+    "codes": [
+      "ET",
+      "CN",
+      "IN",
+      "AU",
+      "NZ",
+      "UA"
+    ],
+    "headData": [
+      "4.4",
+      "8.0",
+      "6.2",
+      "8.8",
+      "8.78",
+      "7.1"
+    ],
+    "places": [
+      "5th",
+      "3rd/6th",
+      "4th",
+      "1st",
+      "2nd",
+      "3rd"
+    ],
+    "themeClasses": "app dark"
+  },
+  {
+    "language": "ru",
+    "dark": false,
+    "width": 1240,
+    "codes": [
+      "ET",
+      "CN",
+      "IN",
+      "AU",
+      "NZ",
+      "UA"
+    ],
+    "headData": [
+      "4,4",
+      "8,0",
+      "6,2",
+      "8,8",
+      "8,78",
+      "7,1"
+    ],
+    "places": [
+      "5-е",
+      "3-е/6-е",
+      "4-е",
+      "1-е",
+      "2-е",
+      "3-е"
+    ],
+    "themeClasses": "app light"
+  },
+  {
+    "language": "en",
+    "dark": false,
+    "width": 1240,
+    "codes": [
+      "FO",
+      "JE",
+      "AQ"
+    ],
+    "headData": [
+      "9.1",
+      "7.0",
+      "—"
+    ],
+    "places": [
+      "1st/1st",
+      "2nd/2nd",
+      ""
+    ],
+    "themeClasses": "app light"
+  },
+  {
+    "language": "ru",
+    "dark": true,
+    "width": 1540,
+    "codes": [
+      "FO",
+      "JE",
+      "AQ"
+    ],
+    "headData": [
+      "9,1",
+      "7,0",
+      "—"
+    ],
+    "places": [
+      "1-е/1-е",
+      "2-е/2-е",
+      ""
+    ],
+    "themeClasses": "app dark"
+  }
+]

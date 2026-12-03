@@ -1,3 +1,5 @@
+import { translate } from './translate'
+import { type Language } from './language'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -8,13 +10,12 @@ type Props = {
   onChange:(period:TimelinePeriod|null)=>void
   days:Map<number,ReturnType<typeof activityCounts>>
   balanceAt:ReturnType<typeof activityBalances>
-  language:'en'|'ru'
+  language:Language
   lightMode:boolean
   number:(value:number)=>string
 }
 
 export default function TimelineCalendar({period,onChange,days,balanceAt,language,lightMode,number}:Props) {
-  const ru=language==='ru'
   const [open,setOpen]=useState(false)
   const [month,setMonth]=useState(()=>new Date())
   const [anchor,setAnchor]=useState<number|null>(null)
@@ -32,8 +33,8 @@ export default function TimelineCalendar({period,onChange,days,balanceAt,languag
   const lastDay=new Date(end).getDate()
   const periodLabel=period
     ? period.start===period.end ? shortDate.format(period.start) : `${shortDate.format(period.start)} – ${shortDate.format(period.end)}`
-    : ru?'Период':'Period'
-  const description=ru?'Календарь активности':'Activity calendar'
+    : translate(language, "Период", "Period")
+  const description=translate(language, "Календарь активности", "Activity calendar")
   const close=()=>{setOpen(false);trigger.current?.focus()}
   useEffect(()=>{
     if(!open)return
@@ -87,9 +88,9 @@ export default function TimelineCalendar({period,onChange,days,balanceAt,languag
       }}><CalendarDays size={15}/><span>{periodLabel}</span></button>
     {open&&createPortal(<div ref={popup} id={id} className={`ac-calendar ac-settings-pop${lightMode?' is-light':''}`} style={position} role="dialog" aria-label={description}>
       <header>
-        <button type="button" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label={ru?'Предыдущий месяц':'Previous month'}><ChevronLeft size={15}/></button>
+        <button type="button" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label={translate(language, "Предыдущий месяц", "Previous month")}><ChevronLeft size={15}/></button>
         <strong aria-live="polite">{monthLabel.format(month)}</strong>
-        <button type="button" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label={ru?'Следующий месяц':'Next month'}><ChevronRight size={15}/></button>
+        <button type="button" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label={translate(language, "Следующий месяц", "Next month")}><ChevronRight size={15}/></button>
       </header>
       <div className="ac-calendar-grid">
         {Array.from({length:7},(_,i)=><span key={i} className="ac-calendar-weekday">{weekday.format(new Date(2024,0,i+1))}</span>)}
@@ -99,18 +100,18 @@ export default function TimelineCalendar({period,onChange,days,balanceAt,languag
           const counts=days.get(day)
           const selected=Boolean(period&&day>=period.start&&day<=period.end)
           const changes=[counts?.added?`+${number(counts.added)}`:'',counts?.removed?`−${number(counts.removed)}`:''].filter(Boolean).join(' ')
-          const label=`${fullDate.format(day)} · ${changes||(ru?'Нет операций':'No activity')}`
+          const label=`${fullDate.format(day)} · ${changes||(translate(language, "Нет операций", "No activity"))}`
           return <button key={day} type="button" data-day={day} aria-pressed={selected} data-selected={selected}
             title={label} aria-label={label} onClick={()=>selectDay(day)}>
             {i+1}<span aria-hidden="true">{!!counts?.added&&<i data-kind="added"/>}{!!counts?.removed&&<i data-kind="removed"/>}</span>
           </button>
         })}
       </div>
-      <small className="ac-calendar-hint">{anchor===null?(ru?'Выберите день или начало периода':'Choose a day or the start of a range'):(ru?'Выберите второй день для периода':'Choose a second day to set the range')}</small>
-      <div className="ac-calendar-balance">{ru?'На конец периода':'At period end'} <b>{balance.approximate?'≈ ':''}{number(balance.total)}</b></div>
+      <small className="ac-calendar-hint">{anchor===null?(translate(language, "Выберите день или начало периода", "Choose a day or the start of a range")):(translate(language, "Выберите второй день для периода", "Choose a second day to set the range"))}</small>
+      <div className="ac-calendar-balance">{translate(language, "На конец периода", "At period end")} <b>{balance.approximate?'≈ ':''}{number(balance.total)}</b></div>
       <footer>
-        <button type="button" onClick={()=>{onChange(null);close()}}>{ru?'Всё время':'All time'}</button>
-        <button type="button" onClick={()=>{onChange({start,end});close()}}>{ru?'Весь месяц':'Whole month'}</button>
+        <button type="button" onClick={()=>{onChange(null);close()}}>{translate(language, "Всё время", "All time")}</button>
+        <button type="button" onClick={()=>{onChange({start,end});close()}}>{translate(language, "Весь месяц", "Whole month")}</button>
       </footer>
     </div>,document.body)}
   </>

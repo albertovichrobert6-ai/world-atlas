@@ -1,3 +1,5 @@
+import { translate, translator } from './translate'
+import { type Language, localeFor } from './language'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ChevronDown, ExternalLink, X } from 'lucide-react'
 import { CompareIcon } from './CompareIcon'
@@ -33,7 +35,7 @@ function hasCountryDetails(profile: CountryProfile | null) {
 type Props = {
   code: string
   name: string
-  language: 'ru' | 'en'
+  language: Language
   saved?: CountryMark
   motionPreference: CardMotionPreference
   categories: string[]
@@ -55,8 +57,8 @@ export default function CountrySheet({
   const modeMenuId = useId()
   const modeTrigger = useRef<HTMLButtonElement>(null)
   const modeMenu = useRef<HTMLDivElement>(null)
-  const text = (ru: string, en: string) => language === 'ru' ? ru : en
-  const locale = language === 'ru' ? 'ru-RU' : 'en-US'
+  const text = translator(language)
+  const locale = localeFor(language)
   const mark = saved ?? emptyCountryMark
   const rating = savedPlaceRating(saved)
   const area = countryArea(code)
@@ -284,11 +286,11 @@ export default function CountrySheet({
         {mode === 'full' && sourceOpen && <div className="country-sources">
             {area && <a href={area.source} target="_blank" rel="noreferrer">{countryAreaLabel(area, language)}<ExternalLink size={10}/></a>}
             {profile?.article && <>
-              <a href={profile.article.url} target="_blank" rel="noreferrer">Wikipedia · {profile.article.title}<ExternalLink size={10}/></a>
+              <a href={profile.article.url} target="_blank" rel="noreferrer">{translate(language, "Wikipedia ·", "Wikipedia ·")}{profile.article.title}<ExternalLink size={10}/></a>
               <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0 · {text('сокращённый текст', 'abridged text')}</a>
             </>}
             {profile?.entityUrl && <a href={profile.entityUrl} target="_blank" rel="noreferrer">Wikidata · CC0<ExternalLink size={10}/></a>}
-            {profile?.population && <a href={profile.population.url} target="_blank" rel="noreferrer">World Bank · {profile.population.year}<ExternalLink size={10}/></a>}
+            {profile?.population && <a href={profile.population.url} target="_blank" rel="noreferrer">{translate(language, "World Bank ·", "World Bank ·")}{profile.population.year}<ExternalLink size={10}/></a>}
         </div>}
       </section>}
       </>}

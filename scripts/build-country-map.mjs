@@ -1,7 +1,10 @@
 import { createRequire } from 'node:module'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { geoArea, geoContains } from 'd3'
+import { buildCoastalCover, refineCountryCoasts } from './country-coasts.mjs'
+import { writeCountryTiles } from './country-tiles.mjs'
 
 const [mapshaperPath, inputDirectory] = process.argv.slice(2)
 if (!mapshaperPath || !isAbsolute(mapshaperPath)) {
@@ -24,10 +27,11 @@ async function loadSource(filename, localFilename) {
   return response.json()
 }
 
-const [units, rawLines, islands] = await Promise.all([
+const [units, rawLines, islands, ocean] = await Promise.all([
   loadSource('ne_10m_admin_0_map_units.geojson', 'units.json'),
   loadSource('ne_10m_admin_0_boundary_lines_land.geojson', 'lines.json'),
   loadSource('ne_10m_admin_0_scale_rank_minor_islands.geojson', 'minor-islands.json'),
+  loadSource('ne_10m_ocean.geojson', 'ocean.json'),
 ])
 
 // Natural Earth records the nine US Outlying Islands as separate map units.
@@ -79,30 +83,40 @@ const output = await mapshaper.applyCommands([
   'lines.json': JSON.stringify(collection(borderInputs)),
 })
 
-const detail = JSON.parse(output['detail.geojson'])
+const naturalEarthDetail = JSON.parse(output['detail.geojson'])
+const detail = await refineCountryCoasts(mapshaper, naturalEarthDetail, ocean, codes,
+  inputDirectory && join(inputDirectory, 'terrae-2026.10'))
 const anchors = JSON.parse(output['anchors.geojson'])
 const isArea = feature => feature.geometry?.type === 'Polygon' || feature.geometry?.type === 'MultiPolygon'
-const overviewParts = detail.features.filter(isArea).flatMap(feature => {
-  // Simplify substantial islands independently. Protecting only a country's
-  // largest polygon can erase entire islands, including parts of Fiji.
+const splitCountries = world => world.features.filter(isArea).flatMap(feature => {
   const parts = polygons(feature.geometry).map(coordinates => {
     const area = geoArea({ type: 'Polygon', coordinates: coordinates.map(ring => ring.slice().reverse()) }) * 6371 ** 2
     return { coordinates, area }
   }).sort((a, b) => b.area - a.area)
-  return parts.filter((part, index) => index === 0 || part.area >= 150).map(({ coordinates }) => ({
+  return parts.map(({ coordinates, area }, part) => ({ area, part, feature: {
     type: 'Feature', geometry: { type: 'Polygon', coordinates }, properties: feature.properties,
-  }))
+  } }))
 })
-const overviewOutput = await mapshaper.applyCommands([
-  '-i', 'parts.json', 'lines.json', 'combine-files',
-  '-simplify', 'weighted', '0.6%', 'keep-shapes',
-  '-dissolve', 'id', 'copy-fields=iso_a2', 'no-repair', 'target=parts',
-  '-o', 'overview.geojson', 'format=geojson', 'combine-layers', 'precision=0.0001', 'fix-geometry',
-], {
-  'parts.json': JSON.stringify(collection(overviewParts)),
-  'lines.json': JSON.stringify(collection(detail.features.filter(feature => feature.geometry && feature.properties.disputed))),
-})
-const overview = JSON.parse(overviewOutput['overview.geojson'])
+
+async function simplifyWorld(world, countryParts, minimumArea, tolerance, precision) {
+  // Give each island its own feature during simplification so keep-shapes
+  // does not protect only the mainland of a multipolygon.
+  const retained = countryParts.filter(({ area, part }) => part === 0 || area >= minimumArea)
+  const result = await mapshaper.applyCommands([
+    '-i', 'parts.json', 'lines.json', 'combine-files',
+    '-simplify', ...tolerance, 'keep-shapes',
+    '-dissolve', 'id', 'copy-fields=iso_a2', 'no-repair', 'target=parts',
+    '-o', 'tier.geojson', 'format=geojson', 'combine-layers', `precision=${precision}`, 'fix-geometry',
+  ], {
+    'parts.json': JSON.stringify(collection(retained.map(({ feature }) => feature))),
+    'lines.json': JSON.stringify(collection(world.features.filter(feature => feature.geometry && feature.properties.disputed))),
+  })
+  return JSON.parse(result['tier.geojson'])
+}
+const countryParts = splitCountries(detail)
+const bootstrap = await simplifyWorld(naturalEarthDetail, splitCountries(naturalEarthDetail), 150, ['weighted', '0.6%'], 0.0001)
+const overview = await simplifyWorld(detail, countryParts, 64, ['dp', 'interval=6km'], 0.0001)
+const regional = await simplifyWorld(detail, countryParts, 0.8, ['dp', 'interval=650m'], 0.00001)
 const lineParts = geometry => geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates
 const edgeKey = (a, b) => {
   const start = vertexKey(a), end = vertexKey(b)
@@ -153,9 +167,11 @@ async function decorateMap(world) {
   })
 }
 await decorateMap(detail)
+await decorateMap(bootstrap)
 await decorateMap(overview)
+await decorateMap(regional)
 
-const detailByCode = new Map(detail.features.filter(isArea).map(feature => [feature.properties.iso_a2, feature]))
+const detailByCode = new Map(naturalEarthDetail.features.filter(isArea).map(feature => [feature.properties.iso_a2, feature]))
 const anchorByCode = new Map(anchors.features.map(feature => [feature.properties.iso_a2, feature.geometry?.coordinates]))
 const mercatorDegrees = lat => 180 / Math.PI * Math.asinh(Math.tan(Math.PI / 180 * Math.max(-85, Math.min(85, lat))))
 function dotUntil(polygon) {
@@ -188,7 +204,9 @@ const primary = [...codes].map(code => {
   return makeAnchor(code, point, maxZoom, 0)
 })
 
-const smallParts = detail.features.filter(feature => isArea(feature) && feature.properties.iso_a2)
+// Preserve the existing optional dot targets. New coastal rocks participate
+// through their area and do not create extra markers across the map.
+const smallParts = naturalEarthDetail.features.filter(feature => isArea(feature) && feature.properties.iso_a2)
   .flatMap(feature => polygons(feature.geometry).map((polygon, index) => {
     const code = feature.properties.iso_a2
     return {
@@ -205,22 +223,25 @@ const partAnchors = JSON.parse(partOutput['parts.json']).features.flatMap(({ geo
   if (!geometry || Math.hypot(x - geometry.coordinates[0], y - geometry.coordinates[1]) < 0.002) return []
   return [makeAnchor(code, geometry.coordinates, maxZoom, code === 'UM' ? 0 : Math.max(6, maxZoom - 2), `:${part}`)]
 })
-const overviewAreas = new Map(overview.features.filter(isArea).map(feature => [feature.properties.iso_a2, feature.geometry]))
-const overviewAnchors = primary.map(anchor => {
-  const code = anchor.properties.iso_a2
-  const geometry = overviewAreas.get(code)
-  if (!geometry) throw new Error(`Simplification removed ${code}`)
-  const clockwise = polygons(geometry).map(polygon => polygon.map(ring => ring.slice().reverse()))
-  if (geoContains({ type: 'MultiPolygon', coordinates: clockwise }, anchor.geometry.coordinates)) return anchor
-  // Keep a target available if simplification shifted the coast off the
-  // confirmed point and the detailed asset is still loading or unavailable.
-  return { ...anchor, properties: { ...anchor.properties, maxZoom: 24 } }
-})
-overview.features.push(...overviewAnchors, ...partAnchors.filter(feature => feature.properties.minZoom === 0))
+for (const world of [bootstrap, overview, regional]) {
+  const areas = new Map(world.features.filter(isArea).map(feature => [feature.properties.iso_a2, feature.geometry]))
+  const tierAnchors = primary.map(anchor => {
+    const code = anchor.properties.iso_a2
+    const geometry = areas.get(code)
+    if (!geometry) throw new Error(`Simplification removed ${code}`)
+    const clockwise = polygons(geometry).map(polygon => polygon.map(ring => ring.slice().reverse()))
+    if (geoContains({ type: 'MultiPolygon', coordinates: clockwise }, anchor.geometry.coordinates)) return anchor
+    return { ...anchor, properties: { ...anchor.properties, maxZoom: 24 } }
+  })
+  world.features.push(...tierAnchors, ...partAnchors.filter(feature => feature.properties.minZoom === 0))
+}
 detail.features.push(...primary, ...partAnchors)
 await mkdir(countryDirectory, { recursive: true })
-for (const [name, world] of [['country-boundaries.json', overview], ['country-boundaries-detail.geojson', detail]]) {
-  const data = JSON.stringify(world) + '\n'
-  await writeFile(new URL(name, countryDirectory), data)
-  console.log(`${name}  ${world.features.length} features  ${Buffer.byteLength(data)} bytes`)
-}
+await writeFile(new URL('country-boundaries.json', countryDirectory), JSON.stringify(bootstrap) + '\n')
+
+const tiledWorlds = [[overview, '10km'], [regional, '5km'], [detail, '2km']].map(([world, distance]) => async () => {
+  console.log(`Building ${distance} coastal coverage`)
+  world.features.push(...await buildCoastalCover(mapshaper, world, distance))
+  return world
+})
+await writeCountryTiles(tiledWorlds, fileURLToPath(new URL('country-boundaries.pmtiles', countryDirectory)))

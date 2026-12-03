@@ -1,3 +1,5 @@
+import { translator } from './translate'
+import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -8,7 +10,7 @@ import { MAX_COMPARISON_COUNTRIES } from './comparisonLimits'
 
 type Props = {
   profileControls?:ReactNode;
-  groups: CriterionGroup[]; countries: CompareCountry[]; openGroups: Record<string,boolean>; language: 'ru'|'en'; lightMode: boolean; suspended: boolean;
+  groups: CriterionGroup[]; countries: CompareCountry[]; openGroups: Record<string,boolean>; language: Language; lightMode: boolean; suspended: boolean;
   onClose:()=>void; onAddGroup:()=>void; onAddCriterion:(groupId:string)=>void;
   onEditGroup:(group:CriterionGroup)=>void; onEditCriterion:(group:CriterionGroup,criterion:Criterion)=>void;
   onRenameGroup:(groupId:string,name:string)=>void; onRenameCriterion:(groupId:string,criterionId:string,name:string)=>void;
@@ -25,9 +27,9 @@ export default function ComparisonManager(props: Props) {
   const search=useRef<HTMLInputElement>(null)
   const dialog=useRef<HTMLElement>(null)
   const previousFocus=useRef<HTMLElement|null>(null)
-  const text=(ru:string,en:string)=>language==='ru'?ru:en
-  const groupName=(group:CriterionGroup)=>language==='ru'?group.title:group.titleEn
-  const criterionName=(criterion:Criterion)=>language==='ru'?criterion.label:criterion.labelEn
+  const text=translator(language)
+  const groupName=(group:CriterionGroup)=>group.title===group.titleEn?group.title:text(group.title,group.titleEn)
+  const criterionName=(criterion:Criterion)=>criterion.label===criterion.labelEn?criterion.label:text(criterion.label,criterion.labelEn)
   useEffect(()=>{
     previousFocus.current=document.activeElement as HTMLElement
     return()=>previousFocus.current?.focus({preventScroll:true})
@@ -70,7 +72,7 @@ export default function ComparisonManager(props: Props) {
             {criteria.map(criterion=>{
               const index=group.criteria.findIndex(item=>item.id===criterion.id),label=criterionName(criterion)
               return <div className="compare-manager-criterion" key={criterion.id} data-criterion-id={criterion.id}>
-                <div className="compare-manager-name"><InlineName value={label} label={text('Переименовать критерий','Rename criterion')} onSave={value=>props.onRenameCriterion(group.id,criterion.id,value)}/><small>{language==='ru'?criterion.source:criterion.sourceEn}</small></div>
+                <div className="compare-manager-name"><InlineName value={label} label={text('Переименовать критерий','Rename criterion')} onSave={value=>props.onRenameCriterion(group.id,criterion.id,value)}/><small>{text(criterion.source,criterion.sourceEn)}</small></div>
                 <div className="compare-manager-actions">
                   {action(text('Изменить название критерия','Edit criterion name'),()=>props.onEditCriterion(group,criterion),<Pencil size={13}/>)}
                   {action(text('Поднять критерий','Move criterion up'),()=>props.onMoveCriterion(group.id,criterion.id,-1),<ArrowUp size={13}/>,index===0)}

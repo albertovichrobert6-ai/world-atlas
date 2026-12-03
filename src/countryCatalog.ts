@@ -1,7 +1,8 @@
+import { languages, type Language } from './language'
 import countryCodes from '../country-data/country-codes.json'
 import countryFlagAliases from '../country-data/country-flag-aliases.json'
 
-export type CountryName = { code: string; ru: string; en: string }
+export type CountryName = { code: string } & Record<Language, string>
 export type CountryCandidate = { code: string; name: string; category: string; favorite?: boolean }
 
 // ISO 3166-1 countries and territories, plus XK used by the atlas for Kosovo.
@@ -24,9 +25,10 @@ export function normalizeCountryCode(value: string): string {
 let countryNames: CountryName[] | undefined
 export function getCountryNames(): CountryName[] {
   if (!countryNames) {
-    const ru = new Intl.DisplayNames(['ru'], { type: 'region' })
-    const en = new Intl.DisplayNames(['en'], { type: 'region' })
-    countryNames = countryCodes.map(code => ({ code, ru: ru.of(code) || code, en: en.of(code) || code }))
+    const displayNames = languages.map(({ code }) => [code, new Intl.DisplayNames(code, { type: 'region' })] as const)
+    countryNames = countryCodes.map(code => ({
+      code, ...Object.fromEntries(displayNames.map(([lang, names]) => [lang, names.of(code) || code])),
+    }) as CountryName)
   }
   return countryNames
 }
@@ -36,6 +38,10 @@ export function lookupCountry(value: string) {
   if (!countryLookup) {
     countryLookup = new Map()
     for (const country of getCountryNames()) for (const name of [country.code, country.ru, country.en]) countryLookup.set(normalizeSearchText(name), country)
+    for (const country of getCountryNames()) for (const { code } of languages.slice(2)) {
+      const name = normalizeSearchText(country[code])
+      if (!countryLookup.has(name)) countryLookup.set(name, country)
+    }
   }
   return countryLookup.get(normalizeSearchText(value))
 }
@@ -63,7 +69,7 @@ export function isCountryPlace(place: unknown): place is { name: string; country
     Boolean(normalizeCountryCode(countryCodeFromName(country))) && !placeNameLabel({ name, country })
 }
 
-export function buildCountryCandidates(candidates: CountryCandidate[], language: 'ru' | 'en'): CountryCandidate[] {
+export function buildCountryCandidates(candidates: CountryCandidate[], language: Language): CountryCandidate[] {
   const metadata = new Map<string, CountryCandidate>()
   for (const candidate of candidates) {
     const code = normalizeCountryCode(candidate.code)

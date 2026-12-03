@@ -1,3 +1,6 @@
+import { translate } from './translate'
+import { localizedCategory } from './categorySettings'
+import { type Language } from './language'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Map as AtlasMap } from 'maplibre-gl'
@@ -11,8 +14,8 @@ import { CountTooltip } from './CountTooltip'
 import { useWorkspace } from './WorkspaceContext'
 import { readWorkspaceJson, type WorkspaceStorage } from './workspaceModel'
 import { hasPlaceNote, noteExcerpt, NOTE_COLOR } from './countryNotes'
-import { flagCircleCrop, flagCircleFit, flagThumbnailLayout, loadFlagImage } from './flagAssets'
-import { constellationArrival, constellationEntrance, constellationEntrancePlan, constellationEntrancePoint, CONSTELLATION_ARRIVAL_DURATION, CONSTELLATION_ENTRANCE_DURATION } from './constellationEntrance'
+import { constellationCaptionTexture, constellationFlagSprite, hasConstellationFlag, measureConstellationCaption, prepareConstellationFlag } from './constellationArtwork'
+import { constellationArrival, constellationEntrance, constellationEntrancePlan, constellationEntrancePoint, constellationOpeningStep, CONSTELLATION_ARRIVAL_DURATION, CONSTELLATION_ENTRANCE_DURATION } from './constellationEntrance'
 import { reconcileConstellation } from './constellationReconcile'
 import { placeConstellationCaptions } from './constellationLabels'
 import { boundConstellationPointer, constrainConstellationCamera, easeConstellationCamera } from './constellationCamera'
@@ -40,7 +43,7 @@ function loadAtlasGraphSettings(storage:WorkspaceStorage):AtlasGraphSettings{
   }catch{return defaultAtlasGraphSettings}
 }
 
-export default function CountryConstellation({ places, categories, categoryCounts, categoryColors, layoutPositions, language, visitedCount, favoriteCount, avgScore, selectionMode, selectedIds, onSelectionChange, onSelect, onToggleFavorite, onOpenNote, map, colorForCategory, placeDisplayName, countryFlagCode }: { places: Place[]; categories:string[]; categoryCounts:Record<string,number>; categoryColors?:Record<string,string>; layoutPositions:Map<string,{x:number;y:number}>; language: 'ru' | 'en'; visitedCount:number; favoriteCount:number; avgScore:string; selectionMode:boolean; selectedIds:string[]; onSelectionChange:(ids:string[])=>void; onSelect: (place: Place) => void; onToggleFavorite:(id:string)=>void; onOpenNote:(place:Place)=>void; map:AtlasMap|null; colorForCategory:(category:string,colors?:Record<string,string>)=>string; placeDisplayName:(place:Place,language:'ru'|'en')=>string; countryFlagCode:(name:string)=>string }) {
+export default function CountryConstellation({ places, categories, categoryCounts, categoryColors, layoutPositions, language, visitedCount, favoriteCount, avgScore, selectionMode, selectedIds, onSelectionChange, onSelect, onToggleFavorite, onOpenNote, map, colorForCategory, placeDisplayName, countryFlagCode }: { places: Place[]; categories:string[]; categoryCounts:Record<string,number>; categoryColors?:Record<string,string>; layoutPositions:Map<string,{x:number;y:number}>; language: Language; visitedCount:number; favoriteCount:number; avgScore:string; selectionMode:boolean; selectedIds:string[]; onSelectionChange:(ids:string[])=>void; onSelect: (place: Place) => void; onToggleFavorite:(id:string)=>void; onOpenNote:(place:Place)=>void; map:AtlasMap|null; colorForCategory:(category:string,colors?:Record<string,string>)=>string; placeDisplayName:(place:Place,language:Language)=>string; countryFlagCode:(name:string)=>string }) {
   const {storage}=useWorkspace()
   const canvasRef=useRef<HTMLCanvasElement>(null)
   const stageRef=useRef<HTMLDivElement>(null)
@@ -66,8 +69,8 @@ export default function CountryConstellation({ places, categories, categoryCount
   const drawRef=useRef<()=>void>(()=>{})
   const mapMoveRef=useRef<()=>void>(()=>{})
   const lastMapMotionRef=useRef(-Infinity)
+  const openingClockRef=useRef<{time:number;paintedAt:number}|null>(null)
   const callbacksRef=useRef({onSelect,onToggleFavorite,onSelectionChange,onOpenNote})
-  const flagImagesRef=useRef<Record<string,HTMLImageElement>>({})
   const clickTimerRef=useRef<number|null>(null)
   const draggedNodeRef=useRef<AtlasGraphNode|null>(null)
   const favoritePendingRef=useRef(new Set<string>())
@@ -82,10 +85,10 @@ export default function CountryConstellation({ places, categories, categoryCount
   const graphStructureKey=useMemo(() => JSON.stringify(places.map(place=>[place.id,place.name,place.country,place.category])), [places])
   const [settingsOpen,setSettingsOpen]=useState(false)
   const [graphSettings,setGraphSettings]=useState<AtlasGraphSettings>(()=>loadAtlasGraphSettings(storage))
-  const categoryDisplayName=(category:string)=>language==='ru'?(category==='Свои'?'Свои места':category):({'Хочу переехать':'Move here','Рассматриваю':'Considering','Отпало':'Not interested','Был':'Visited','Свои':'Custom'} as Record<string,string>)[category]||category
+  const categoryDisplayName=(category:string)=>localizedCategory(category, language)
   useEffect(()=>{try{storage.setItem('world-atlas-graph-settings',JSON.stringify(graphSettings))}catch{}},[graphSettings])
-  const updateGraphSettings=(patch:Partial<AtlasGraphSettings>)=>setGraphSettings(current=>{const next={...current,...patch};try{storage.setItem('world-atlas-graph-settings',JSON.stringify(next))}catch{}return next})
-  const stageTop=stageRef.current?.getBoundingClientRect().top??window.innerHeight
+  const updateGraphSettings=(patch:Partial<AtlasGraphSettings>)=>setGraphSettings(current=>({...current,...patch}))
+  const stageTop=(settingsOpen ? stageRef.current?.getBoundingClientRect().top : undefined)??window.innerHeight
   const settingsTop=Math.max(12,Math.min(stageTop,window.innerHeight-220))
   const settingsMaxHeight=Math.max(120,Math.min(520,window.innerHeight-settingsTop-12))
   useEffect(()=>{callbacksRef.current={onSelect,onToggleFavorite,onSelectionChange,onOpenNote}},[onSelect,onToggleFavorite,onSelectionChange,onOpenNote])
@@ -113,8 +116,9 @@ export default function CountryConstellation({ places, categories, categoryCount
     const context=canvas.getContext('2d')
     if(!context)return
     const lastSize=stageSizeRef.current
-    let width=stage.clientWidth>=100?stage.clientWidth:lastSize?.width??100
-    let height=stage.clientHeight>=MIN_STAGE_HEIGHT?stage.clientHeight:lastSize?.height??80
+    const initialWidth=stage.clientWidth,initialHeight=stage.clientHeight
+    let width=initialWidth>=100?initialWidth:lastSize?.width??100
+    let height=initialHeight>=MIN_STAGE_HEIGHT?initialHeight:lastSize?.height??80
     let dpr=window.devicePixelRatio||1
     const previous=new Map(graphNodesRef.current.map(node=>[node.id,node]))
     simulationRef.current?.stop()
@@ -186,56 +190,22 @@ export default function CountryConstellation({ places, categories, categoryCount
     const ambientMotion=graphSettings.motion
 
     const density=()=>Math.max(.65,Math.min(1,Math.sqrt(Math.max(1,width*height)/Math.max(1,nodes.length*4300))))
+    let captionDensity=density()
     const flagCodes = new Map(nodes.map(node => [node.id, countryFlagCode(node.place.country || node.place.name)]))
-    const pendingFlags = [...new Set(flagCodes.values())].filter(code => code && !flagImagesRef.current[code])
+    const pendingFlags = [...new Set(flagCodes.values())].filter(code => code && !hasConstellationFlag(code))
     let nextFlag = 0
     let pendingImages = 0
-    type Caption = {key:string;lines:string[];width:number;font:number;lineHeight:number;texture?:HTMLCanvasElement;ratio?:number}
-    const labels=new Map<string,Caption>()
-    const labelInfo=(node:AtlasGraphNode):Caption=>{
-      const font=11*density(),cachedLabel=labels.get(node.id)
-      if(cachedLabel?.key===`${languageRef.current}:${font}`)return cachedLabel
+    const openingFlags: string[] = []
+    let nextOpeningFlag = 0
+    let nextOpeningCaption = 0
+    const labels=new Map<string,{language:Language;density:number;caption:ReturnType<typeof measureConstellationCaption>}>()
+    const labelInfo=(node:AtlasGraphNode)=>{
+      const cached=labels.get(node.id)
+      if(cached?.language===languageRef.current&&cached.density===captionDensity)return cached.caption
       const label=placeDisplayName(node.place,languageRef.current)
-      const key=`${languageRef.current}:${font}`,cached=labels.get(node.id)
-      if(cached?.key===key)return cached
-      context.font=`${font}px system-ui, sans-serif`
-      const max=118*density(),lines:string[]=[]
-      let line=''
-      for(const word of label.split(/\s+/)){
-        if(line&&context.measureText(`${line} ${word}`).width>max){lines.push(line);line=word}else line=line?`${line} ${word}`:word
-      }
-      if(line)lines.push(line)
-      if(lines.length>2)lines.splice(1,lines.length-1,lines.slice(1).join(' '))
-      for(let i=0;i<lines.length;i++){
-        let value=lines[i]
-        if(context.measureText(value).width>max){while(value.length&&context.measureText(value+'\u2026').width>max)value=value.slice(0,-1);lines[i]=value+'\u2026'}
-      }
-      const result={key,lines,width:Math.max(0,...lines.map(value=>context.measureText(value).width)),font,lineHeight:font*1.25}
-      labels.set(node.id,result);return result
-    }
-    function captionTexture(label: Caption) {
-      const ratio = Math.min(2, dpr)
-      if (label.texture && label.ratio === ratio) return label.texture
-      const texture = document.createElement('canvas')
-      texture.width = Math.ceil((label.width+4)*ratio)
-      texture.height = Math.ceil((label.lines.length*label.lineHeight+4)*ratio)
-      const paint = texture.getContext('2d')!
-      paint.scale(ratio,ratio)
-      paint.font = `${label.font}px system-ui, sans-serif`
-      paint.textAlign = 'center'
-      paint.textBaseline = 'top'
-      paint.lineWidth = 3
-      paint.strokeStyle = '#10151be6'
-      paint.fillStyle = '#edf1f3'
-      const x = (label.width + 4) / 2
-      label.lines.forEach((line,index)=>{
-        const y = 2 + index*label.lineHeight
-        paint.strokeText(line,x,y)
-        paint.fillText(line,x,y)
-      })
-      label.texture = texture
-      label.ratio = ratio
-      return texture
+      const caption=measureConstellationCaption(context,label,11*captionDensity,118*captionDensity)
+      labels.set(node.id,{language:languageRef.current,density:captionDensity,caption})
+      return caption
     }
     const footprint=(node:AtlasGraphNode)=>{
       const r=node.radius*DEFAULT_ATLAS_GRAPH_SCALE,label=labelInfo(node)
@@ -263,18 +233,26 @@ export default function CountryConstellation({ places, categories, categoryCount
     let warmupTicks = opening && nodes.length ? 15 : 0
     if (!warmupTicks) physics.settled()
     let animateUntil = performance.now() + (arrivals.size ? 620 : 380)
+    if (!graphSettings.opening) openingClockRef.current = null
+    const openingEnd = () => {
+      if (!graphSettings.opening || (!openingClockRef.current && !nodes.some(node=>node.bornAt===Infinity))) return -Infinity
+      return nodes.reduce((end,node)=>Math.max(end,(node.bornAt??-Infinity)+CONSTELLATION_ENTRANCE_DURATION),-Infinity)
+    }
+    let openingUntil = openingEnd()
     const previousPositions = new Map<string, {x: number; y: number}>()
     const scheduleFrame = () => {
       if (!stageVisible || document.hidden || graphFrame !== null) return
       const waiting = 125 - (performance.now() - lastMapMotionRef.current)
-      if (waiting > 0 && !departures.size && !overGraph && !draggedNodeRef.current && !panning && !graphSelectionRef.current) {
+      if (openingUntil === -Infinity && waiting > 0 && !departures.size && !overGraph && !draggedNodeRef.current && !panning && !graphSelectionRef.current) {
         if (!mapTimer) mapTimer = window.setTimeout(() => { mapTimer = 0; scheduleFrame() }, waiting)
         return
       }
       graphFrame = requestAnimationFrame(frame)
     }
     mapMoveRef.current = () => {
-      if (overGraph || draggedNodeRef.current || panning || graphSelectionRef.current) return
+      // Map movement can defer idle drift. The entrance clock keeps running,
+      // so cancelling its frames here would skip visible steps on startup.
+      if (openingUntil !== -Infinity || overGraph || draggedNodeRef.current || panning || graphSelectionRef.current) return
       if (graphFrame !== null) cancelAnimationFrame(graphFrame)
       graphFrame = null
       previousFrameAt = 0
@@ -288,19 +266,27 @@ export default function CountryConstellation({ places, categories, categoryCount
       const active = Boolean(draggedNodeRef.current)
       const interacting = active || panning || Math.abs(targetCamera.k - current.k) > .0001 ||
         Math.hypot(targetCamera.x - current.x, targetCamera.y - current.y) > .06
-      const responsive = overGraph || interacting || departures.size > 0 || now < animateUntil
+      const openingFrame = openingUntil !== -Infinity
+      const responsive = openingFrame || overGraph || interacting || departures.size > 0 || now < animateUntil
       if (!responsive && !warmupTicks && previousFrameAt && now - previousFrameAt < 29) {
         if (ambientMotion) scheduleFrame()
         return
       }
       const elapsed = previousFrameAt ? Math.min(66, now - previousFrameAt) : 1000 / 30
       previousFrameAt = now
+      const frameStarted = performance.now()
+      if (openingFrame) loadPendingFlags()
       advanceCamera()
       const step = active ? 1000 / 40 : 1000 / 30
       if (warmupTicks) {
-        const deadline = performance.now() + 4
+        const deadline = frameStarted + 4
         do { simulation.tick(); warmupTicks-- } while (warmupTicks && performance.now() < deadline)
         if (!warmupTicks) { physics.rebase(); physics.settled(); startPendingEntrance() }
+        else if (openingFrame) {
+          prepareOpeningArtwork(deadline)
+          scheduleFrame()
+          return
+        }
       } else {
         accumulated += elapsed
         if (accumulated >= step) {
@@ -315,16 +301,35 @@ export default function CountryConstellation({ places, categories, categoryCount
       if (interacting) simpleUntil = now + 300
       const started = performance.now()
       draw()
+      const openingClock = openingClockRef.current
+      if (openingClock && openingClock.time >= openingUntil) {
+        openingClockRef.current = null
+        openingUntil = -Infinity
+      }
+      if (performance.now() - started > 12) simpleUntil = now + 300
+      if (!openingFrame) loadPendingFlags()
+      else prepareOpeningArtwork(frameStarted + 4)
+      if (departures.size || (nodes.length && (openingUntil !== -Infinity || warmupTicks || interacting || now < animateUntil || ambientMotion))) scheduleFrame()
+    }
+    const loadPendingFlags = () => {
       while (nextFlag < pendingFlags.length && pendingImages < 10) {
         const code = pendingFlags[nextFlag++]
         pendingImages++
-        flagImagesRef.current[code] = loadFlagImage(code, () => {
+        void prepareConstellationFlag(code).then(() => {
           pendingImages--
-          drawRef.current()
+          if (openingUntil !== -Infinity && hasConstellationFlag(code)) openingFlags.push(code)
+          requestDraw()
         })
       }
-      if (performance.now() - started > 12) simpleUntil = now + 300
-      if (departures.size || (nodes.length && (warmupTicks || interacting || now < animateUntil || ambientMotion))) scheduleFrame()
+    }
+    const prepareOpeningArtwork = (deadline: number) => {
+      // Prepare cached artwork while bubbles and labels are still fading in.
+      while (nextOpeningFlag < openingFlags.length && performance.now() < deadline) {
+        constellationFlagSprite(openingFlags[nextOpeningFlag++], true)
+      }
+      while (nextOpeningCaption < nodes.length && performance.now() < deadline) {
+        constellationCaptionTexture(labelInfo(nodes[nextOpeningCaption++]), Math.min(2,dpr))
+      }
     }
     const requestDraw = () => scheduleFrame()
     const animateFavoriteChange = requestDraw
@@ -368,7 +373,9 @@ export default function CountryConstellation({ places, categories, categoryCount
     simulationRef.current=simulation
     const startPendingEntrance=()=>{
       if(!nodes.some(node=>node.bornAt===Infinity))return
-      const openingAt=performance.now()
+      const now=performance.now()
+      if(graphSettings.opening) openingClockRef.current ??= {time:now,paintedAt:now}
+      const openingAt=openingClockRef.current?.time??now
       const plan=constellationEntrancePlan(nodes.map(node=>node.id),links.map(link=>({source:(link.source as AtlasGraphNode).id,target:(link.target as AtlasGraphNode).id})))
       nodes.forEach(node=>{
         if(node.bornAt!==Infinity)return
@@ -377,6 +384,7 @@ export default function CountryConstellation({ places, categories, categoryCount
         node.entranceParentId=step.parentId
         if (graphSettings.opening) animateUntil=Math.max(animateUntil,node.bornAt+CONSTELLATION_ENTRANCE_DURATION)
       })
+      openingUntil = openingEnd()
     }
 
     const nodesById=new Map(nodes.map(node=>[node.id,node]))
@@ -385,7 +393,7 @@ export default function CountryConstellation({ places, categories, categoryCount
       const cached = cache.get(node)
       if (cached) return cached
       // The opening animation and the idle drift have independent controls.
-      const entrance=constellationEntrance(now,node.bornAt??-Infinity,!graphSettings.opening)
+      const entrance=constellationEntrance(openingClockRef.current?.time??now,node.bornAt??-Infinity,!graphSettings.opening)
       const previous = previousPositions.get(node.id)
       const mix = node.fx != null || !previous ? 1 : renderMix
       const target = {
@@ -426,35 +434,6 @@ export default function CountryConstellation({ places, categories, categoryCount
       return nearest
     }
     const nodeAt=(screenX:number,screenY:number)=>hitAt(screenX,screenY)?.node??null
-    const sprites = new Map<string, HTMLCanvasElement>()
-    const flagSprite = (code: string, decorated: boolean) => {
-      const image = flagImagesRef.current[code]
-      const loaded = !!image?.complete && image.naturalWidth > 0
-      const key = `${code}:${decorated}:${loaded ? image.src : ''}`
-      const cached = sprites.get(key)
-      if (cached) return cached
-      const sprite = document.createElement('canvas')
-      sprite.width = sprite.height = 128
-      const paint = sprite.getContext('2d')!
-      paint.beginPath(); paint.arc(64,64,64,0,Math.PI*2); paint.clip()
-      paint.fillStyle = '#25323a'; paint.fillRect(0,0,128,128)
-      if (loaded && flagThumbnailLayout(code) === 'whole') {
-        const fit = flagCircleFit(image.naturalWidth,image.naturalHeight,128)
-        paint.drawImage(image,fit.x,fit.y,fit.width,fit.height)
-      } else if (loaded) {
-        const crop = flagCircleCrop(code,image.naturalWidth,image.naturalHeight)
-        paint.drawImage(image,crop.x,crop.y,crop.width,crop.height,0,0,128,128)
-      } else {
-        paint.fillStyle='#edf1f3';paint.font='48px system-ui';paint.textAlign='center';paint.textBaseline='middle';paint.fillText(code,64,64)
-      }
-      if (decorated) {
-        const shine=paint.createRadialGradient(42,38,0,64,64,93)
-        shine.addColorStop(0,'rgba(255,255,255,.28)');shine.addColorStop(.65,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(0,0,0,.38)')
-        paint.fillStyle=shine;paint.fillRect(0,0,128,128)
-      }
-      sprites.set(key,sprite)
-      return sprite
-    }
     const draw=()=>{
       if(!context)return
       context.setTransform(dpr,0,0,dpr,0,0)
@@ -462,6 +441,11 @@ export default function CountryConstellation({ places, categories, categoryCount
       context.clearRect(0,0,width,height)
       const transform=transformRef.current,hovered=hoveredRef.current,activeNode=draggedNodeRef.current??hovered,activeCategory=activeNode?.place.category
       const now=performance.now()
+      const openingClock=openingClockRef.current
+      if(openingClock){
+        openingClock.time+=constellationOpeningStep(now-openingClock.paintedAt)
+        openingClock.paintedAt=now
+      }
       const rendered=new Map<AtlasGraphNode, RenderedNode>()
       for (const node of nodes) renderedNode(node, now, rendered)
       lastRendered = departures.size ? new Map(rendered) : rendered
@@ -536,8 +520,9 @@ export default function CountryConstellation({ places, categories, categoryCount
         const {x,y,r,opacity}=rendered.get(node)!
         if(!departures.has(node.id)&&(node.pulse??0)>0){context.globalAlpha=node.pulse??0;context.strokeStyle=colorForCategory(node.place.category,categoryColors);context.lineWidth=2/transform.k;context.beginPath();context.arc(x,y,r+(1-(node.pulse??0))*14,0,Math.PI*2);context.stroke();node.pulse=Math.max(0,(node.pulse??0)-.03);context.globalAlpha=1}
         if(!departures.has(node.id)&&(node.out??0)>0){context.globalAlpha=node.out??0;context.strokeStyle='#ff6b6b';context.lineWidth=2/transform.k;context.beginPath();context.arc(x,y,r+(node.out??0)*14,0,Math.PI*2);context.stroke();context.font=`${11/transform.k}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillStyle=colorForCategory(node.place.category,categoryColors);context.fillText('★',x+r*.85+(1-(node.out??0))*12,y-r*.85-(1-(node.out??0))*16);node.out=Math.max(0,(node.out??0)-.03);context.globalAlpha=1}
+        if (opacity <= 0) continue
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .56 : 1)*opacity
-        context.drawImage(flagSprite(flagCodes.get(node.id) ?? countryFlagCode(node.place.country || node.place.name),now>=simpleUntil),x-r,y-r,r*2,r*2)
+        context.drawImage(constellationFlagSprite(flagCodes.get(node.id) ?? countryFlagCode(node.place.country || node.place.name),now>=simpleUntil),x-r,y-r,r*2,r*2)
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .56 : 1)*opacity
         const isSelected=selectedIdsRef.current.includes(node.id)
         context.strokeStyle=isSelected?'#ffffff':node===activeNode||node.place.favorite?colorForCategory(node.place.category,categoryColors):'rgba(229,238,242,.72)'
@@ -560,12 +545,12 @@ export default function CountryConstellation({ places, categories, categoryCount
         }
       }
       // Paint captions last: neither another bubble nor its badge can cover a name.
+      const pixelRatio=Math.min(2,dpr),ratio=pixelRatio*transform.k
       for(const node of paintedNodes){
         const p=rendered.get(node)!,rect=captionPositions.get(node.id)
         if(!rect)continue
         const label=labelInfo(node)
-        const texture=captionTexture(label)
-        const ratio=label.ratio!*transform.k
+        const texture=constellationCaptionTexture(label,pixelRatio)
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .86 : 1)*p.labelOpacity
         const labelX=(rect.x+(rect.width-label.width)/2-2-transform.x)/transform.k
         const labelY=(rect.y-2-transform.y)/transform.k
@@ -591,6 +576,7 @@ export default function CountryConstellation({ places, categories, categoryCount
         return
       }
       const becameVisible=!stageVisible,resized=nextWidth!==width||nextHeight!==height
+      if(!becameVisible&&!resized&&nextDpr===dpr)return
       stageVisible=true
       overGraph=stage.matches(':hover')
       if (!warmupTicks) startPendingEntrance()
@@ -601,6 +587,7 @@ export default function CountryConstellation({ places, categories, categoryCount
         physics.rebase()
       }
       width=nextWidth;height=nextHeight;dpr=nextDpr
+      captionDensity=density()
       const stageBounds=stage.getBoundingClientRect(), rail=railRef.current?.getBoundingClientRect()
       if(rail && rail.bottom>stageBounds.top)overlay={
         left:rail.left-stageBounds.left,
@@ -623,7 +610,7 @@ export default function CountryConstellation({ places, categories, categoryCount
         // D3 also reads this property when the next wheel/pan gesture starts.
         select(canvas).property('__zoom',transformRef.current)
       }
-      linkForce.distance(linkForce.distance())
+      if(resized)linkForce.distance(linkForce.distance())
       if(resized||becameVisible){
         const wakeAlpha=resized||!previous.size ? .3 : .14
         simulation.alpha(Math.max(simulation.alpha(),wakeAlpha)).alphaTarget(.14).restart()
@@ -651,8 +638,7 @@ export default function CountryConstellation({ places, categories, categoryCount
         const {k,x,y}=targetCamera
         try{storage.setItem('world-atlas-graph-camera',JSON.stringify({k,x,y}))}catch{}
       })
-    selection.call(zoomBehavior).on('dblclick.zoom',null)
-    selection.call(zoomBehavior.transform,transformRef.current)
+    selection.call(zoomBehavior).on('dblclick.zoom',null).property('__zoom',transformRef.current)
     if(pointerDragRef.current&&(!liveIds.has(pointerDragRef.current.nodeId)||arrivals.has(pointerDragRef.current.nodeId))){
       const pointerId=pointerDragRef.current.pointerId
       pointerDragRef.current=null
@@ -798,27 +784,31 @@ export default function CountryConstellation({ places, categories, categoryCount
     }
   },[graphStructureKey,graphSettings,categoryColors,layoutPositions])
 
-  return <section className="atlas-constellation" aria-label={language==='ru'?'Сохранённые места на карте связей':'Saved places constellation'}>
-    <div className="constellation-heading"><div className="constellation-legend" aria-label={language==='ru'?'Цвета категорий':'Category colors'}>{categories.map(category=><span className="constellation-legend-item" key={category} title={categoryDisplayName(category)}><i style={{background:colorForCategory(category,categoryColors)}}/><span className="constellation-legend-copy"><b>{categoryDisplayName(category)}</b><small>{categoryCounts[category]??0} {language==='ru'?'мест':'places'}</small></span></span>)}</div><small className="constellation-note">{language==='ru'?'Показаны отметки стран и территорий. Города и другие места не отображаются.':'Shows saved country and territory entries. Cities and other places are not shown.'}</small></div>
+  return <section className="atlas-constellation" aria-label={translate(language, "Сохранённые места на карте связей", "Saved places constellation")}>
+    <div className="constellation-heading"><div className="constellation-legend" aria-label={translate(language, "Цвета категорий", "Category colors")}>{categories.map(category=><span className="constellation-legend-item" key={category} title={categoryDisplayName(category)}><i style={{background:colorForCategory(category,categoryColors)}}/><span className="constellation-legend-copy"><b>{categoryDisplayName(category)}</b><small>{categoryCounts[category]??0} {translate(language, "мест", "places")}</small></span></span>)}</div><small className="constellation-note">{translate(language, "Показаны отметки стран и территорий. Города и другие места не отображаются.", "Shows saved country and territory entries. Cities and other places are not shown.")}</small></div>
     <div className="constellation-stat-rail" ref={railRef}>
-      <button type="button" className="constellation-settings-toggle" onClick={()=>setSettingsOpen(value=>!value)} aria-expanded={settingsOpen} aria-label={language==='ru'?'Настройки графа':'Graph settings'} title={language==='ru'?'Настройки графа':'Graph settings'}><Settings2 size={15}/></button>
-      <div><CountTooltip text={language==='ru'?'Число сохранённых отметок стран и территорий. Города и другие места не учитываются.':'Saved country and territory entries; cities and other places are excluded.'}><GlobeGridIcon size={15}/><b>{String(visitedCount).padStart(2,'0')}</b></CountTooltip></div>
-      <div className="favorite-stat" title={language==='ru'?'Избранное':'Favorites'}><Star size={15} fill="currentColor"/><b>{String(favoriteCount).padStart(2,'0')}</b></div>
-      <div title={language==='ru'?'Средняя оценка':'Average rating'}><ChartsIcon size={15}/><b>{avgScore}<em>/10</em></b></div>
+      <button type="button" className="constellation-settings-toggle" onClick={()=>setSettingsOpen(value=>!value)} aria-expanded={settingsOpen} aria-label={translate(language, "Настройки графа", "Graph settings")} title={translate(language, "Настройки графа", "Graph settings")}><Settings2 size={15}/></button>
+      <div><CountTooltip text={translate(language, "Число сохранённых отметок стран и территорий. Города и другие места не учитываются.", "Saved country and territory entries; cities and other places are excluded.")}><GlobeGridIcon size={15}/><b>{String(visitedCount).padStart(2,'0')}</b></CountTooltip></div>
+      <div className="favorite-stat" title={translate(language, "Избранное", "Favorites")}><Star size={15} fill="currentColor"/><b>{String(favoriteCount).padStart(2,'0')}</b></div>
+      <div title={translate(language, "Средняя оценка", "Average rating")}><ChartsIcon size={15}/><b>{avgScore}<em>/10</em></b></div>
     </div>
     <div className="constellation-stage" ref={stageRef}>
-      <canvas className="constellation-canvas" ref={canvasRef} aria-label={language==='ru'?'Интерактивный граф сохранённых мест':'Interactive saved places graph'}/>
-      {places.length===0&&!hasVisibleNodes&&<div className="constellation-empty"><Globe2 size={22}/><b>{language==='ru'?'Выбранные страны появятся здесь':'Your selected countries will appear here'}</b><small>{language==='ru'?'Добавьте страну в атлас, чтобы создать первый узел.':'Add a country to the atlas to create the first node.'}</small></div>}
+      <canvas className="constellation-canvas" ref={canvasRef} aria-label={translate(language, "Интерактивный граф сохранённых мест", "Interactive saved places graph")}/>
+      {places.length===0&&!hasVisibleNodes&&<div className="constellation-empty"><Globe2 size={22}/><b>{translate(language, "Выбранные страны появятся здесь", "Your selected countries will appear here")}</b><small>{translate(language, "Добавьте страну в атлас, чтобы создать первый узел.", "Add a country to the atlas to create the first node.")}</small></div>}
       {settingsOpen&&createPortal(<div className="graph-settings" style={{top:settingsTop,maxHeight:settingsMaxHeight}} onPointerDown={event=>event.stopPropagation()}>
-        <div className="graph-settings-title"><b>{language==='ru'?'Настройки графа':'Graph settings'}</b><button type="button" onClick={()=>setSettingsOpen(false)} aria-label={language==='ru'?'Закрыть':'Close'}><X size={13}/></button></div>
-        <label><span>{language==='ru'?'Размер шариков':'Node size'}<b>{graphSettings.size}</b></span><input type="range" min="3" max="16" step="1" value={graphSettings.size} onChange={event=>updateGraphSettings({size:Number(event.target.value)})}/></label>
-        <label><span>{language==='ru'?'Длина связей':'Link length'}<b>{graphSettings.dist}</b></span><input type="range" min="16" max="320" step="2" value={graphSettings.dist} onChange={event=>updateGraphSettings({dist:Number(event.target.value)})}/></label>
-        <label><span>{language==='ru'?'Расстояние между шариками':'Node spacing'}<b>{graphSettings.gap}</b></span><input type="range" min="0" max="90" step="1" value={graphSettings.gap} onChange={event=>updateGraphSettings({gap:Number(event.target.value)})}/></label>
-        <label><span>{language==='ru'?'Отталкивание внутри группы':'Within-group repulsion'}<b>{graphSettings.rep}</b></span><input type="range" min="0" max="800" step="10" value={graphSettings.rep} onChange={event=>updateGraphSettings({rep:Number(event.target.value)})}/></label>
-        <label><span>{language==='ru'?'Отталкивание групп':'Between-group repulsion'}<b>{graphSettings.cross}</b></span><input type="range" min="0" max="3000" step="25" value={graphSettings.cross} onChange={event=>updateGraphSettings({cross:Number(event.target.value)})}/></label>
-        <label className="graph-animation-setting"><span>{language==='ru'?'Появление при запуске':'Startup animation'}<input type="checkbox" checked={graphSettings.opening} onChange={event=>updateGraphSettings({opening:event.target.checked})}/></span></label>
-        <label className="graph-animation-setting"><span>{language==='ru'?'Движение в покое':'Idle motion'}<input type="checkbox" checked={graphSettings.motion} onChange={event=>updateGraphSettings({motion:event.target.checked})}/></span></label>
-        <button type="button" className="graph-settings-reset" onClick={()=>{setGraphSettings(defaultAtlasGraphSettings);try{storage.setItem('world-atlas-graph-settings',JSON.stringify(defaultAtlasGraphSettings))}catch{}}}>{language==='ru'?'Сбросить настройки':'Reset settings'}</button>
+        <div className="graph-settings-title"><b>{translate(language, "Настройки графа", "Graph settings")}</b><button type="button" onClick={()=>setSettingsOpen(false)} aria-label={translate(language, "Закрыть", "Close")}><X size={13}/></button></div>
+        <label className="graph-motion-setting">
+          <span>{translate(language, 'Движение шариков', 'Bubble motion')}</span>
+          <input type="checkbox" role="switch" checked={graphSettings.motion}
+            onChange={event=>updateGraphSettings({motion:event.currentTarget.checked})}/>
+        </label>
+        <label><span>{translate(language, "Размер шариков", "Node size")}<b>{graphSettings.size}</b></span><input type="range" min="3" max="16" step="1" value={graphSettings.size} onChange={event=>updateGraphSettings({size:Number(event.target.value)})}/></label>
+        <label><span>{translate(language, "Длина связей", "Link length")}<b>{graphSettings.dist}</b></span><input type="range" min="16" max="320" step="2" value={graphSettings.dist} onChange={event=>updateGraphSettings({dist:Number(event.target.value)})}/></label>
+        <label><span>{translate(language, "Расстояние между шариками", "Node spacing")}<b>{graphSettings.gap}</b></span><input type="range" min="0" max="90" step="1" value={graphSettings.gap} onChange={event=>updateGraphSettings({gap:Number(event.target.value)})}/></label>
+        <label><span>{translate(language, "Отталкивание внутри группы", "Within-group repulsion")}<b>{graphSettings.rep}</b></span><input type="range" min="0" max="800" step="10" value={graphSettings.rep} onChange={event=>updateGraphSettings({rep:Number(event.target.value)})}/></label>
+        <label><span>{translate(language, "Отталкивание групп", "Between-group repulsion")}<b>{graphSettings.cross}</b></span><input type="range" min="0" max="3000" step="25" value={graphSettings.cross} onChange={event=>updateGraphSettings({cross:Number(event.target.value)})}/></label>
+        <label className="graph-animation-setting"><span>{translate(language, "Появление при запуске", "Startup animation")}<input type="checkbox" checked={graphSettings.opening} onChange={event=>updateGraphSettings({opening:event.target.checked})}/></span></label>
+        <button type="button" className="graph-settings-reset" onClick={()=>setGraphSettings(defaultAtlasGraphSettings)}>{translate(language, "Сбросить настройки", "Reset settings")}</button>
       </div>,document.body)}
     </div>
   </section>

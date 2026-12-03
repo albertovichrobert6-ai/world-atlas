@@ -191,6 +191,12 @@
 .app.light .graph-settings select,.app.light .graph-settings-reset{background:#f0f4f3;border-color:rgba(37,54,59,.16);color:#213039}
 
 .graph-settings .graph-animation-setting input{width:14px;height:14px;margin:0;flex:none}
+.graph-settings .graph-motion-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:28px;color:#edf1f3;cursor:pointer}
+.graph-settings .graph-motion-setting input{appearance:none;position:relative;flex:none;width:30px;height:17px;margin:0;border:1px solid #77858c;border-radius:20px;background:#1b222a;cursor:pointer}
+.graph-settings .graph-motion-setting input::after{content:'';position:absolute;inset:2px auto 2px 2px;width:11px;border-radius:50%;background:#c9d4d8}
+.graph-settings .graph-motion-setting input:checked{border-color:#65d9ac;background:#65d9ac}
+.graph-settings .graph-motion-setting input:checked::after{inset-inline-start:15px;background:#151b22}
+.graph-settings .graph-motion-setting input:focus-visible{outline:2px solid #65d9ac;outline-offset:3px}
 
 .table-column-restore{display:flex;flex-wrap:wrap;gap:6px}.table-column-restore:empty{display:none}
 
@@ -218,7 +224,7 @@
 
 .app-settings .app-settings-body > label {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 94px;
+  grid-template-columns: minmax(0, 1fr) minmax(105px, 45%);
   align-items: center;
   min-height: 34px;
   gap: 8px;

@@ -1,11 +1,13 @@
-import { availabilityLabels } from './comparisonAvailability'
+import { translator } from './translate'
+import { type Language, localeFor } from './language'
+import { availabilityLabel } from './comparisonAvailability'
 import type { DataSource, InternetScore } from './comparisonModel'
 
 type Props = {
   observation?: InternetScore
   sources: DataSource[]
   score: number | null
-  language: 'ru' | 'en'
+  language: Language
   formatValue: (source: DataSource) => string
   sourceName: (source: DataSource) => string
 }
@@ -13,9 +15,9 @@ type Props = {
 const observationKey = (source: DataSource) => `${source.datasetId || source.indicatorId}:${source.year}:${source.value}`
 
 export function ComparisonObservationDetails({ observation, sources, score, language, formatValue, sourceName }: Props) {
-  const text = (ru: string, en: string) => language === 'ru' ? ru : en
+  const text = translator(language)
   const availability = observation?.availability
-  const status = availability && availability !== 'available' ? availabilityLabels[availability][language] : undefined
+  const status = availability && availability !== 'available' ? availabilityLabel(availability, language) : undefined
   const latest = observation?.latestObservation
   const shown = new Set(sources.map(observationKey))
   const differentLatest = latest && !shown.has(observationKey(latest))
@@ -24,7 +26,7 @@ export function ComparisonObservationDetails({ observation, sources, score, lang
   if (!status && !differentLatest && !context.length && !sources.length && !observation?.checkedSources?.length) return null
 
   const reasons = {
-    outdated: text(`Предельный возраст для этого раздела — ${observation?.maxAgeYears} лет. Опубликованное значение сохранено для справки.`, `This section accepts observations up to ${observation?.maxAgeYears} years old. The published value remains available for reference.`),
+    outdated: text("Предельный возраст для этого раздела — {0} лет. Опубликованное значение сохранено для справки.", "This section accepts observations up to {0} years old. The published value remains available for reference.", observation?.maxAgeYears),
     incomparable: observation?.comparisonBasis === 'different-years'
       ? text('Разница годов превышает два года. Критерий исключён из общей базы.', 'Observation years differ by more than two years. This criterion is outside the shared basis.')
       : text('Определение или охват публикации отличаются от критерия.', 'The published definition or population coverage differs from this criterion.'),
@@ -33,7 +35,7 @@ export function ComparisonObservationDetails({ observation, sources, score, lang
     not_published: text('В проверенных выпусках источников подходящая публикация не найдена.', 'No compatible publication was found in the checked source releases.'),
   }
   const formatDate = (value: string) => Number.isFinite(Date.parse(value))
-    ? new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'en-US', { dateStyle: 'medium' }).format(new Date(value))
+    ? new Intl.DateTimeFormat(localeFor(language), { dateStyle: 'medium' }).format(new Date(value))
     : value
   const describe = (source: DataSource, label: string) => <p key={`${label}:${observationKey(source)}`}>
     <b>{label}</b> {formatValue(source)} · {source.year}<br/>

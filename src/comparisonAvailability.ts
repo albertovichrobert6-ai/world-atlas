@@ -1,3 +1,6 @@
+import type { Language } from './language'
+import { translate } from './translate'
+
 export type DataAvailability = 'available' | 'outdated' | 'not_published' | 'not_applicable' | 'temporarily_unavailable' | 'incomparable'
 
 export const availabilityLabels: Record<DataAvailability, { ru: string; en: string }> = {
@@ -7,6 +10,11 @@ export const availabilityLabels: Record<DataAvailability, { ru: string; en: stri
   not_applicable: { ru: 'Неприменимо', en: 'Not applicable' },
   temporarily_unavailable: { ru: 'Источник временно недоступен', en: 'Source temporarily unavailable' },
   incomparable: { ru: 'Несопоставимые данные', en: 'Incomparable data' },
+}
+
+export function availabilityLabel(status: DataAvailability, language: Language) {
+  const { ru, en } = availabilityLabels[status]
+  return translate(language, ru, en)
 }
 
 export function criterionMaxAge(groupId: string) {

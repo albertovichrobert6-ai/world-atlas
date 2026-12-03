@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import countryCodes from '../country-data/country-codes.json' with { type: 'json' }
+import legacySignatures from './comparisonCacheV2Signatures.json' with { type: 'json' }
 import { CRITERION_GROUPS } from '../src/comparisonModel.ts'
 import { createComparisonSnapshot } from '../src/comparisonSnapshot.ts'
 import { CRITERION_SOURCES, INDICATORS, latestObservations, observationHistory, referenceHistory, scoresFromSeries, type IndicatorConfig, type IndicatorSeries, type WorldBankEntry } from './comparisonIndicators.ts'
@@ -28,7 +29,10 @@ class SourceError extends Error {
   constructor(message: string, readonly retryable = false) { super(message) }
 }
 const record = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
-const signature = (config: IndicatorConfig) => createHash('sha256').update(JSON.stringify({ id: config.id, unit: config.unit, url: config.url, validation: String(config.valid), scale: String(config.good), maxAgeYears: config.maxAgeYears })).digest('hex')
+// Only publisher observations are persisted. Validation and scoring run again on read.
+// Bump the revision for a change in raw interpretation that retains the same series ID.
+const signature = (config: IndicatorConfig) => JSON.stringify([1, config.provider || 'worldbank', config.id, config.unit, config.url])
+const previousSignatures: Record<string, string[]> = legacySignatures
 
 // The factory has no timers or network side effects. Tests use isolated paths,
 // clocks and transports; the production wrapper schedules its own refreshes.
@@ -103,7 +107,12 @@ export function createComparisonDataService(options: ServiceOptions = {}) {
       migrationNeeded = payload.version === 1
       for (const [key, config] of entries) {
         const saved = record(cachedSources[key]), stored = record(saved?.series)
-        if (!saved || saved.signature !== signature(config) || !stored || !validDate(stored.loadedAt)) continue
+        if (!saved || !stored || !validDate(stored.loadedAt)) continue
+        const expected = signature(config)
+        if (saved.signature !== expected) {
+          if (typeof saved.signature !== 'string' || !previousSignatures[expected]?.includes(saved.signature)) continue
+          migrationNeeded = true
+        }
         const raw = historyEntries(stored.history)
         const history = referenceHistory(raw, config, validCodes, now().getUTCFullYear())
         const values = new Map([...history].map(([code, rows]) => [code, rows[0]]))
@@ -179,16 +188,19 @@ export function createComparisonDataService(options: ServiceOptions = {}) {
     const payload: unknown = await response.json()
     if (!Array.isArray(payload) || !record(payload[0]) || !Array.isArray(payload[1])) throw new SourceError(`${config.id}: invalid response`)
     const meta = record(payload[0])!
-    if (meta.message || Number(meta.pages || 1) > 10) throw new SourceError(`${config.id}: invalid source response`)
+    const pages = Number(meta.pages)
+    if (meta.message || !Number.isInteger(pages) || pages < 1 || pages > 10 || (meta.page != null && Number(meta.page) !== 1)) throw new SourceError(`${config.id}: invalid source response`)
     const rows: WorldBankEntry[] = [...payload[1]]
-    for (let page = 2; page <= Number(meta.pages || 1); page++) {
+    for (let page = 2; page <= pages; page++) {
       url.searchParams.set('page', String(page))
       const next = await fetchImpl(url, { signal: AbortSignal.timeout(45_000) })
       if (!next.ok) throw new SourceError(`${config.id}: page ${page} HTTP ${next.status}`, true)
       const body = await next.json()
-      if (!Array.isArray(body?.[1]) || Number(body[0]?.pages) !== Number(meta.pages)) throw new SourceError(`${config.id}: incomplete pagination`)
+      if (!Array.isArray(body?.[1]) || Number(body[0]?.pages) !== pages || Number(body[0]?.page) !== page
+        || body[0]?.lastupdated !== meta.lastupdated || Number(body[0]?.total) !== Number(meta.total)) throw new SourceError(`${config.id}: incomplete pagination or mixed releases`)
       rows.push(...body[1])
     }
+    if (meta.total != null && rows.length !== Number(meta.total)) throw new SourceError(`${config.id}: incomplete observation count`)
     const history = referenceHistory(rows, config, validCodes, year)
     const values = new Map([...history].map(([code, observations]) => [code, observations[0]]))
     if (!values.size) throw new SourceError(`${config.id}: no valid observations`)
@@ -200,16 +212,18 @@ export function createComparisonDataService(options: ServiceOptions = {}) {
     if (state?.error && state.lastAttemptAt) return now().getTime() - Date.parse(state.lastAttemptAt) >= RETRY_INTERVAL
     return !current || now().getTime() - Date.parse(current.loadedAt) >= DAY
   }
+  const providerDue = (provider: OfficialProvider) => {
+    const current = supplemental.get(provider.id), state = states.get(`extra:${provider.id}`)
+    if (state?.error && state.lastAttemptAt) return now().getTime() - Date.parse(state.lastAttemptAt) >= RETRY_INTERVAL
+    return !current || now().getTime() - Date.parse(current.loadedAt) >= DAY
+  }
   const refreshComparisonData = (force = false): Promise<void> => {
     if (refreshPromise) return refreshPromise
     refreshPromise = (async () => {
       await ready
       pruneAtYearChange()
       const requested = entries.filter(([key]) => force || due(key))
-      const requestedProviders = providers.filter(provider => {
-        const current = supplemental.get(provider.id), state = states.get(`extra:${provider.id}`)
-        return force || (state?.error && state.lastAttemptAt ? now().getTime() - Date.parse(state.lastAttemptAt) >= RETRY_INTERVAL : !current || now().getTime() - Date.parse(current.loadedAt) >= DAY)
-      })
+      const requestedProviders = providers.filter(provider => force || providerDue(provider))
       if (!requested.length && !requestedProviders.length) return
       lastAttemptAt = now().toISOString()
       const failed = new Set<string>()
@@ -249,13 +263,38 @@ export function createComparisonDataService(options: ServiceOptions = {}) {
       for (const provider of requestedProviders) jobs.push(async () => {
         const key = `extra:${provider.id}`
         try {
-          const rows = await retry(() => provider.fetch(fetchImpl, now().getUTCFullYear()))
-          const observations = rows.filter(item => validSupplement(item, provider)).map(item => ({ ...item, loadedAt: now().toISOString() }))
-          if (!observations.length) throw new SourceError(`${provider.id}: no compatible observations`)
+          const load = async (fetchRows: OfficialProvider['fetch']): Promise<OfficialObservation[]> => {
+            const rows = await fetchRows.call(provider, fetchImpl, now().getUTCFullYear())
+            const valid = rows.filter(item => validSupplement(item, provider))
+            if (!valid.length) throw new SourceError(`${provider.id}: no compatible observations`)
+            return valid.map(item => ({ ...item, loadedAt: now().toISOString() }))
+          }
+          const { observations, historyThrough } = await retry(async () => {
+            try {
+              const history = await load(provider.fetch)
+              const historyThrough = new Map<string, number>()
+              if (provider.fetchLatest) for (const row of history) {
+                const key = row.countryCode + ':' + row.criterionId
+                historyThrough.set(key, Math.max(historyThrough.get(key) || 0, row.year))
+              }
+              if (provider.fetchLatest && history.every(row => row.year < now().getUTCFullYear() - 1)) {
+                const latest = await load(provider.fetchLatest).catch(() => [])
+                for (const row of latest) {
+                  if (!history.some(old => old.countryCode === row.countryCode && old.criterionId === row.criterionId && old.year >= row.year)) history.push(row)
+                }
+              }
+              return { observations: history, historyThrough }
+            }
+            catch (error) {
+              if (!provider.fetchLatest) throw error
+              return { observations: await load(provider.fetchLatest), historyThrough: new Map<string, number>() }
+            }
+          })
           const updatedValues = new Map(observations.map(row => [`${row.countryCode}:${row.criterionId}:${row.datasetId}:${row.year}`, row]))
           for (const previous of supplemental.get(provider.id)?.observations || []) {
             const updated = updatedValues.get(`${previous.countryCode}:${previous.criterionId}:${previous.datasetId}:${previous.year}`)
             if (updated && updated.value !== previous.value) revisions.push({ ...previous, supersededAt: now().toISOString() })
+            if (!updated && provider.fetchLatest && previous.year > (historyThrough.get(previous.countryCode + ':' + previous.criterionId) || 0)) observations.push(previous)
           }
           supplemental.set(provider.id, { loadedAt: now().toISOString(), observations })
           states.set(key, { lastAttemptAt: lastAttemptAt! })
@@ -268,16 +307,19 @@ export function createComparisonDataService(options: ServiceOptions = {}) {
     })().finally(() => { refreshPromise = null })
     return refreshPromise
   }
+  const checkedStatus = (key: string, loaded: boolean) => loaded ? states.get(key)?.error ? 'cached' : 'ready' : 'unavailable'
   const comparisonScores = async (codes: string[], independent = false) => {
     await ready
     pruneAtYearChange()
-    if (series.size || supplemental.size) void refreshComparisonData().catch(error => warn(`Comparison refresh failed: ${String(error)}`))
-    else await refreshComparisonData()
+    if (!series.size && !supplemental.size) await refreshComparisonData()
+    else if (!refreshPromise && (entries.some(([key]) => due(key)) || providers.some(providerDue))) {
+      void refreshComparisonData().catch(error => warn(`Comparison refresh failed: ${String(error)}`))
+    }
     return scoresFromSeries(codes.filter(code => validCodes.has(code)), series, {
       observations: [...supplemental.values()].flatMap(snapshot => snapshot.observations), currentYear: now().getUTCFullYear(), includeMissing: true, independent,
       checkedSources: [
-        ...entries.map(([key, config]) => ({ id: key, name: config.name, url: config.url, status: series.has(key) ? 'ready' : 'unavailable', criteria: Object.entries(CRITERION_SOURCES).filter(([, item]) => item.keys.includes(key as keyof typeof INDICATORS)).map(([id]) => id) })),
-        ...providers.map(provider => ({ ...provider, status: supplemental.has(provider.id) ? 'ready' : 'unavailable' })),
+        ...entries.map(([key, config]) => ({ id: key, name: config.name, url: config.url, status: checkedStatus(key, series.has(key)), criteria: Object.entries(CRITERION_SOURCES).filter(([, item]) => item.keys.includes(key as keyof typeof INDICATORS)).map(([id]) => id) })),
+        ...providers.map(provider => ({ ...provider, status: checkedStatus(`extra:${provider.id}`, supplemental.has(provider.id)) })),
       ],
     })
   }

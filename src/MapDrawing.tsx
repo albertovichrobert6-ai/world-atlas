@@ -1,3 +1,5 @@
+import { translator } from './translate'
+import { type Language } from './language'
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { WorkspaceStorage } from './workspaceModel'
@@ -7,7 +9,7 @@ import { nearDrawingStroke, parseMapDrawings, type DrawingPoint, type DrawingStr
 import './map-drawing.css'
 
 const key='world-atlas-map-drawings'
-export default function MapDrawing({map,storage,language,active,onClose,bottom}:{map:MapLibreMap|null;storage:WorkspaceStorage;language:'ru'|'en';active:boolean;onClose:()=>void;bottom:number}){
+export default function MapDrawing({map,storage,language,active,onClose,bottom}:{map:MapLibreMap|null;storage:WorkspaceStorage;language:Language;active:boolean;onClose:()=>void;bottom:number}){
   const [strokes,setStrokes]=useState<DrawingStroke[]>(()=>parseMapDrawings(readWorkspaceJson<unknown>(storage,key,[]))??[])
   const [tool,setTool]=useState<'draw'|'erase'>('draw'),[color,setColor]=useState('#3188ec'),[,render]=useState(0)
   const strokesRef=useRef(strokes)
@@ -24,7 +26,7 @@ export default function MapDrawing({map,storage,language,active,onClose,bottom}:
   const gesture=useRef<{mode:'pan'|'draw'|'erase';lastX:number;lastY:number;recorded:boolean}|null>(null)
   const frame=useRef<number|null>(null)
   const surface=useRef<SVGSVGElement|null>(null)
-  const t=(ru:string,en:string)=>language==='ru'?ru:en
+  const t=translator(language)
   useEffect(()=>{const timer=window.setTimeout(()=>{try{const value=JSON.stringify(strokes);storage.setItem(key,value);lastStored.current=value}catch{}},250);return()=>window.clearTimeout(timer)},[storage,strokes])
   useEffect(()=>{const flush=()=>{try{if(storage.getItem(key)!==lastStored.current)return;const value=JSON.stringify(strokesRef.current);storage.setItem(key,value);lastStored.current=value}catch{}};window.addEventListener('pagehide',flush);return()=>{window.removeEventListener('pagehide',flush);flush()}},[storage])
   const showDrawing = active || strokes.length > 0

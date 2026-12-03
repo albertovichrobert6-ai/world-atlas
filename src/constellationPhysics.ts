@@ -1,4 +1,4 @@
-import { visitNearbyPairs } from './constellationSpatial'
+import { indexNearbyPairs } from './constellationSpatial'
 import type { Force, SimulationLinkDatum, SimulationNodeDatum } from 'd3'
 
 export type ConstellationBody = SimulationNodeDatum & { id:string; radius:number; place:{category:string}; kind?:'note'; parentId?:string; entranceOrigin?:{x:number;y:number} }
@@ -162,8 +162,8 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
   const resting = new Map(nodes.map(node => [node, position(node)]))
   // Keep the separating axis for each contact. Switching between X and Y
   // every tick makes neighbouring captions visibly chatter.
-  const contactAxes=new Map<string,boolean>()
-  const blockedContacts=new Map<string,number>(),escapeAxes=new Map<string,{horizontal:boolean;until:number}>()
+  const contactAxes=new Map<number,boolean>()
+  const blockedContacts=new Map<number,number>(),escapeAxes=new Map<number,{horizontal:boolean;until:number}>()
   const crossingSince=new Map<string,number>()
   let tick=0
   let warming=true
@@ -221,20 +221,20 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     tick++
     if(v.width<1||v.height<1)return
     const spread=v.layoutScale?Math.min(1,k/v.layoutScale):1
-    const footprints=new Map(nodes.map(node=>[node,footprint(node)]))
-    const bounds=(f:ConstellationFootprint)=>({
+    const footprints=nodes.map(node=>footprint(node))
+    const limits=footprints.map(f=>({
       left: 2-f.left, right: Math.max(2-f.left,v.width-2-f.right),
       top: 2-f.top, bottom: Math.max(2-f.top,v.height-2-f.bottom),
-    })
+    }))
     const edgeForce = (value: number, low: number, high: number) => {
       const cushion = Math.min(12, (high - low) / 3)
       return clamp((Math.max(0, low + cushion - value) - Math.max(0, value - high + cushion)) * .16, -22, 22)
     }
-    for (const node of nodes) {
+    for (const [index,node] of nodes.entries()) {
       if (node === active) continue
       const { x, y } = position(node)
       const home = resting.get(node)!
-      const area = bounds(footprints.get(node)!)
+      const area = limits[index]
       const following = active?.place.category === node.place.category
       const phase = phases.get(node.id) ?? 0
       const idleX = quiet || warming ? 0 : Math.sin(time * .69 + phase) * .095
@@ -244,7 +244,7 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
       let edgeX = following ? 0 : edgeForce(screenX,area.left,area.right)
       let edgeY = following ? 0 : edgeForce(screenY,area.top,area.bottom)
       if (!following && v.overlay) {
-        const f = footprints.get(node)!
+        const f = footprints[index]
         const { left, right, top, bottom } = v.overlay
         const dx = left - screenX - f.right - 4
         const dy = bottom - screenY - f.top + 4
@@ -258,11 +258,12 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     }
     applyPull(active, k)
     // Finite-range repulsion: distant categories do not react to a grabbed node.
-    visitNearbyPairs(nodes, node => {
+    const repulsionPairs=indexNearbyPairs(nodes, node => {
       const extent=node.radius*k+(Math.max(4,tuning.gap*.35)+Math.max(22+tuning.rep*.045,28+tuning.cross*.015))*spread/2+1
       const x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y
       return {left:x-extent,right:x+extent,top:y-extent,bottom:y+extent}
-    }, (a,b,i,j)=>{
+    })
+    repulsionPairs.visit((a,b,i,j)=>{
       const same=a.place.category===b.place.category
       let dx=((b.x??0)-(a.x??0))*k,dy=((b.y??0)-(a.y??0))*k,d=Math.hypot(dx,dy)
       if(d<.001){const p=(phases.get(a.id)??0)+j;dx=Math.cos(p)*.01;dy=Math.sin(p)*.01;d=.01}
@@ -276,24 +277,30 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     // velocity. Never teleport the current position to separate neighbours.
     // .68 is the velocity retained by the simulation's .32 decay.
     const retained=.68
-    const projected=new Map(nodes.map(node=>[node,{x:(node.fx??((node.x??0)+(node.vx??0)*retained))*k+v.x,y:(node.fy??((node.y??0)+(node.vy??0)*retained))*k+v.y}]))
-    const contactBounds=(node:N)=>{const p=projected.get(node)!,f=footprints.get(node)!;return {left:p.x+f.left-2,right:p.x+f.right+2,top:p.y+f.top-2,bottom:p.y+f.bottom+2}}
+    const projected=nodes.map(node=>({x:(node.fx??((node.x??0)+(node.vx??0)*retained))*k+v.x,y:(node.fy??((node.y??0)+(node.vy??0)*retained))*k+v.y}))
+    const contactPairs=indexNearbyPairs(nodes, (_node,index)=>{
+      const p=projected[index],f=footprints[index]
+      return {left:p.x+f.left-2,right:p.x+f.right+2,top:p.y+f.top-2,bottom:p.y+f.bottom+2}
+    })
+    const room=(p:number,low:number,high:number,direction:number,fixed:boolean)=>fixed?0:active?Infinity:Math.max(0,direction<0?p-low:high-p)
     // Crowded atlases distribute contact resolution over successive ticks.
     const contactPasses=nodes.length>64?3:8
+    let hasContacts=false
     for(let iteration=0;iteration<contactPasses;iteration++){
-      visitNearbyPairs(nodes, contactBounds, (a,b,i,j)=>{
-        const fa=footprints.get(a)!,fb=footprints.get(b)!
-        const pa=projected.get(a)!,pb=projected.get(b)!,ax=pa.x,ay=pa.y,bx=pb.x,by=pb.y
+      hasContacts=false
+      contactPairs.visit((a,b,i,j)=>{
+        const fa=footprints[i],fb=footprints[j]
+        const pa=projected[i],pb=projected[j],ax=pa.x,ay=pa.y,bx=pb.x,by=pb.y
         const overlapX=Math.min(ax+fa.right,bx+fb.right)-Math.max(ax+fa.left,bx+fb.left)+3
         const overlapY=Math.min(ay+fa.bottom,by+fb.bottom)-Math.max(ay+fa.top,by+fb.top)+3
         if(overlapX<=0||overlapY<=0)return
-        const ba=bounds(fa),bb=bounds(fb)
+        hasContacts=true
+        const ba=limits[i],bb=limits[j]
         const sx=ax+(fa.left+fa.right)/2<bx+(fb.left+fb.right)/2?-1:1
         const sy=ay+(fa.top+fa.bottom)/2<by+(fb.top+fb.bottom)/2?-1:1
-        const room=(p:number,low:number,high:number,direction:number,fixed:boolean)=>fixed?0:active?Infinity:Math.max(0,direction<0?p-low:high-p)
         const xRoomA=room(ax,ba.left,ba.right,sx,a.fx!=null),xRoomB=room(bx,bb.left,bb.right,-sx,b.fx!=null)
         const yRoomA=room(ay,ba.top,ba.bottom,sy,a.fy!=null),yRoomB=room(by,bb.top,bb.bottom,-sy,b.fy!=null)
-        const key=`${i}:${j}`,last=contactAxes.get(key)
+        const key=i*nodes.length+j,last=contactAxes.get(key)
         const escape=escapeAxes.get(key)
         const horizontal=escape&&escape.until>tick?escape.horizontal:last==null?overlapX<overlapY*1.15:last?overlapX<overlapY*1.5:overlapX<overlapY*.67
         const useX=horizontal?(xRoomA+xRoomB>=overlapX||yRoomA+yRoomB<overlapY):(yRoomA+yRoomB<overlapY&&xRoomA+xRoomB>=overlapX)
@@ -306,13 +313,15 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
         else {pa.y+=sign*moveA;pb.y-=sign*moveB}
         return moveA+moveB>0
       }, true)
+      // An empty contact pass cannot change positions in later passes.
+      if(!hasContacts)break
     }
     // A stack can fill the available height even though there is space beside
     // it. After sustained pressure, let that contact slide along the other
     // axis; hold the choice long enough to escape instead of alternating.
-    const activeContacts=new Set<string>()
-    visitNearbyPairs(nodes, contactBounds, (a,b,i,j)=>{
-      const pa=projected.get(a)!,pb=projected.get(b)!,fa=footprints.get(a)!,fb=footprints.get(b)!,key=`${i}:${j}`
+    const activeContacts=new Set<number>()
+    if(hasContacts)contactPairs.visit((_a,_b,i,j)=>{
+      const pa=projected[i],pb=projected[j],fa=footprints[i],fb=footprints[j],key=i*nodes.length+j
       const ox=Math.min(pa.x+fa.right,pb.x+fb.right)-Math.max(pa.x+fa.left,pb.x+fb.left)
       const oy=Math.min(pa.y+fa.bottom,pb.y+fb.bottom)-Math.max(pa.y+fa.top,pb.y+fb.top)
       const pressure=ox>2&&oy>2?(blockedContacts.get(key)??0)+1:0
@@ -324,9 +333,9 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
       }
     })
     for(const key of blockedContacts.keys())if(!activeContacts.has(key)){blockedContacts.delete(key);contactAxes.delete(key);escapeAxes.delete(key)}
-    for(const node of nodes){
-      const f=footprints.get(node)!,p=projected.get(node)!,x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y
-      const {left,right,top,bottom}=bounds(f)
+    for(const [index,node] of nodes.entries()){
+      const p=projected[index],x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y
+      const {left,right,top,bottom}=limits[index]
       const outside=Math.max(0,left-x,x-right,top-y,y-bottom),farOutside=Math.max(0,outside-80)
       if(node.fx==null)node.vx=(p.x-x)/(k*retained)
       if(node.fy==null)node.vy=(p.y-y)/(k*retained)

@@ -87,7 +87,7 @@ export const CRITERION_SOURCES: Record<string, { keys: Array<keyof typeof INDICA
   water: { keys: ['basicWater'], ru: 'Доля населения с как минимум базовой питьевой водой / 10. Улучшенный источник и сбор не дольше 30 минут; не равнозначно безопасно управляемой воде.', en: 'Population using at least basic drinking water / 10. Improved source with collection within 30 minutes; not equivalent to safely managed water.' },
   sanitation: { keys: ['basicSanitation'], ru: 'Доля населения с как минимум базовой санитарией / 10. Улучшенные сооружения без совместного использования домохозяйствами; не обязательно безопасная очистка стоков.', en: 'Population using at least basic sanitation / 10. Improved facilities not shared with other households; not necessarily safely treated wastewater.' },
   cooking: { keys: ['cleanCooking'], ru: 'Доля населения с основным использованием чистого топлива и технологий приготовления пищи / 10. Оценка ВОЗ; доступ к электричеству сам по себе не означает чистое приготовление пищи.', en: 'Population primarily relying on clean cooking fuels and technologies / 10. WHO estimate; electricity access alone does not establish clean cooking.' },
-  undernourishment: { keys: ['undernourishment'], ru: 'Недоедание: 2,5–50% → 10–0 баллов. Модельная оценка FAO; малые значения ограничены порогом публикации <2,5%, а не точной долей 2,5%. Национальные данные обычно сглаживаются за три года.', en: 'Undernourishment: 2.5–50% → 10–0 points. FAO model-based estimate; low values have a <2.5% publication floor, not an exact 2.5% prevalence. National data are usually three-year averages.' },
+  undernourishment: { keys: ['undernourishment'], ru: 'Модельная оценка ФАО. Диапазону 2,5–50% соответствуют 10–0 баллов. Знак < сохраняется из публикации ООН. Всемирный банк кодирует порог числом 2,5, которое отображается как ≤2,5%.', en: 'FAO modelled estimate. The 2.5–50% range maps to 10–0 points. UN values preserve the published < sign. World Bank values encoded at the reporting floor are shown as ≤2.5%.' },
   child_nutrition: { keys: ['stunting'], ru: '10 × (1 − задержка роста / 50), от 0 до 10. Доля детей до 5 лет с низким ростом для возраста; модельная оценка JME, а не отдельное обследование текущего года.', en: '10 × (1 − stunting / 50), clamped to 0–10. Children under five with low height for age; JME modelled estimate, not a new survey in that year.' },
 }
 
@@ -173,7 +173,8 @@ export function scoresFromSeries(codes: string[], series: Map<string, IndicatorS
     const comparable = Boolean(options.independent) || !years.length || Math.max(...years) - Math.min(...years) <= 2
     const toSource = (row: OfficialObservation): DataSource => {
       const { countryCode: _country, criterionId: _criterion, priority: _priority, compatibility: _compatibility, ...source } = row
-      return { ...source, ...(criterionId === 'undernourishment' && row.value === 2.5 ? { qualifier: '<' as const } : {}) }
+      return row.datasetId === INDICATORS.undernourishment.id && row.value === 2.5
+        ? { ...source, qualifier: '≤' } : source
     }
     return requested.flatMap(countryCode => {
       const rows = candidates.get(countryCode)!
@@ -184,7 +185,7 @@ export function scoresFromSeries(codes: string[], series: Map<string, IndicatorS
       const checkedSources = (options.checkedSources || []).filter(source => source.criteria.includes(criterionId) && (!source.countries || source.countries.includes(countryCode)))
       const nonResident = !['law', 'government', 'corruption', 'stability', 'ecology'].includes(criterionId) ? nonResidentTerritories[countryCode] : undefined
       const declaredNotApplicable = notApplicable.get(countryCode)
-      const unavailable = checkedSources.some(source => ['unavailable', 'loading'].includes(source.status))
+      const unavailable = checkedSources.some(source => ['unavailable', 'loading', 'cached'].includes(source.status))
       const availability = observation ? comparable ? 'available' : 'incomparable'
         : declaredNotApplicable || nonResident ? 'not_applicable' : latest ? 'outdated' : context.length ? 'incomparable' : unavailable ? 'temporarily_unavailable' : 'not_published'
       if (!options.includeMissing && !latest && !context.length) return []

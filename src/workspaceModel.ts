@@ -1,17 +1,32 @@
+import { type Language } from './language'
+import { translate } from './translate'
 import { normalizePlaceCategory } from './categorySettings'
-import { isCountryPlace } from './countryCatalog'
+import { isCountryPlace, normalizeCountryCode } from './countryCatalog'
 
 export const WORKSPACES_KEY='world-atlas-workspaces-v1'
 export const WORKSPACE_DATA_KEY='world-atlas-v1'
+export const RECENT_COUNTRIES_KEY='world-atlas-recent-countries'
+export const MAX_RECENT_COUNTRIES=12
 export const MAX_WORKSPACES=6
 export type Workspace={id:string;name:string;createdAt:string}
-export const workspaceDisplayName=(id:string,name:string,language:'ru'|'en')=>id==='main'&&name==='Основное'&&language==='en'?'Main':name
+export const workspaceDisplayName=(id:string,name:string,language:Language)=>id==='main'&&name==='Основное'?translate(language,'Основное','Main'):name
 export type WorkspaceRegistry={version:1;activeId:string;items:Workspace[];deletedIds:string[]}
 export type WorkspaceStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'>&{workspaceId:string;clear:()=>void}
 export const validWorkspaceId=(id:unknown):id is string=>typeof id==='string'&&(id==='main'||/^ws-[a-f\d-]{36}$/i.test(id))
-export const WORKSPACE_STORAGE_KEYS=[WORKSPACE_DATA_KEY,'world-atlas-comparison-v1','world-atlas-comparison-v1-before-catalog-v2','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-map-layers','world-atlas-record-selection','world-atlas-map-camera','world-atlas-dock-maximized','world-atlas-overview-layout','world-atlas-graph-camera','world-atlas-microphone','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-country-sheet-layout','world-atlas-note-pins','world-atlas-map-drawings','world-atlas-personal-comparisons','world-atlas-comparison-profiles']
+export const WORKSPACE_STORAGE_KEYS=[WORKSPACE_DATA_KEY,RECENT_COUNTRIES_KEY,'world-atlas-comparison-v1','world-atlas-comparison-v1-before-catalog-v2','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-map-layers','world-atlas-record-selection','world-atlas-map-camera','world-atlas-dock-maximized','world-atlas-overview-layout','world-atlas-graph-camera','world-atlas-microphone','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-country-sheet-layout','world-atlas-note-pins','world-atlas-map-drawings','world-atlas-personal-comparisons','world-atlas-comparison-profiles']
 export function readWorkspaceJson<T>(storage:Pick<Storage,'getItem'>,key:string,fallback:T):T {
   try{return JSON.parse(storage.getItem(key)||'null')??fallback}catch{return fallback}
+}
+export function readRecentCountries(storage:Pick<Storage,'getItem'>):string[] {
+  const raw=readWorkspaceJson<unknown>(storage,RECENT_COUNTRIES_KEY,[])
+  if(!Array.isArray(raw))return []
+  const codes=new Set<string>()
+  for(const value of raw){
+    const code=typeof value==='string'?normalizeCountryCode(value):''
+    if(code)codes.add(code)
+    if(codes.size===MAX_RECENT_COUNTRIES)break
+  }
+  return [...codes]
 }
 export function writeWorkspaceBackup(storage:WorkspaceStorage, entries:Array<[string,string|null]>) {
   const previous=entries.map(([key])=>[key,storage.getItem(key)] as const)

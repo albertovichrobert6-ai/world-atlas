@@ -3,12 +3,15 @@ import { Node, mergeAttributes } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type NodeViewProps } from '@tiptap/react'
 import { Download, RotateCw, Trash2, AudioLines } from 'lucide-react'
 import { isRecordingId, loadNoteAudio, recordingUrl, audioMime } from './noteAudioStorage'
+import { isLanguage } from './language'
+import { translator } from './translate'
 
 function AudioView({node,editor,deleteNode}:NodeViewProps){
-  const editable=useEditorState({editor,selector:({editor})=>editor.isEditable})
+  const {editable,attribute}=useEditorState({editor,selector:({editor})=>({
+    editable:editor.isEditable,attribute:typeof editor.options.editorProps.attributes==='object'&&editor.options.editorProps.attributes.lang,
+  })})
   const [source,setSource]=useState(''),[error,setError]=useState(false),[retry,setRetry]=useState(0)
-  const ru=editor.options.editorProps.attributes&&typeof editor.options.editorProps.attributes==='object'&&editor.options.editorProps.attributes['lang']!=='en'
-  const text=(a:string,b:string)=>ru?a:b
+  const text=translator(isLanguage(attribute)?attribute:'ru')
   const [extension,setExtension]=useState('webm')
   const audioElement=useRef<HTMLAudioElement>(null),[playbackError,setPlaybackError]=useState(false)
   useEffect(()=>{setPlaybackError(false);if(audioElement.current){audioElement.current.muted=false;audioElement.current.volume=1}},[source])

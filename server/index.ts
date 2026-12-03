@@ -9,6 +9,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { comparisonMeta, comparisonScores, comparisonSnapshot } from './comparisonData.ts'
 import { countryProfile } from './countryProfile.ts'
 import { normalizeCountryCode } from '../src/countryCatalog.ts'
+import { isLanguage } from '../src/language.ts'
 import { MAX_COMPARISON_COUNTRIES } from '../src/comparisonLimits.ts'
 import { readPlaceAddedAt } from '../src/placeAddedAt.ts'
 
@@ -84,7 +85,7 @@ registerWorkspaces(app,pool)
 app.get('/api/country/:code', async (req, res) => {
   const code = normalizeCountryCode(String(req.params.code))
   if (!code) return res.status(400).json({ error: 'Unsupported country code' })
-  try { res.json(await countryProfile(code, req.query.lang === 'en' ? 'en' : 'ru', req.query.refresh === '1', req.query.stage === 'facts')) }
+  try { res.json(await countryProfile(code, isLanguage(req.query.lang) ? req.query.lang : 'ru', req.query.refresh === '1', req.query.stage === 'facts')) }
   catch { res.status(503).json({ error: 'Country information is temporarily unavailable' }) }
 })
 type ConflictFeature = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, unknown> }
@@ -202,7 +203,8 @@ app.put('/api/places', async (req, res) => {
 app.get('/api/geosearch', async (req, res) => {
   const q = String(req.query.q || '').trim()
   if (q.length < 2) return res.json({ features: [] })
-  const languages = [...new Set([String(req.query.lang) === 'en' ? 'en' : 'ru', String(req.query.lang) === 'en' ? 'ru' : 'en'])]
+  const language = isLanguage(req.query.lang) ? req.query.lang : 'ru'
+  const languages = [language, language === 'en' ? 'ru' : 'en']
   const fetchLanguage = async (language: string) => {
     const params = new URLSearchParams({ q, limit: '8' })
     const lat = Number(req.query.lat), lon = Number(req.query.lon)

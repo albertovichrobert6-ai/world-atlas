@@ -1,3 +1,5 @@
+import { translator } from './translate'
+import { type Language } from './language'
 ﻿import { useEffect, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/react'
 import { MAX_NOTE_AUDIO_BYTES, saveNoteAudio } from './noteAudioStorage'
@@ -8,9 +10,9 @@ import { useWorkspace } from './WorkspaceContext'
 export const timeLabel=(seconds:number)=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`
 type Mode='idle'|'requesting'|'recording'|'saving'|'dictating'|'transcribing'|'testing'
 type Dictation={parts:Float32Array[];frames:number;rate:number;heard:boolean;silentFrames:number;stopped:boolean;chain:Promise<void>;onText:(text:string)=>void;onAudio:(id:string,duration:number)=>void;failed:boolean}
-export function useNoteVoice(editor:Editor|null,language:'ru'|'en',readonly:boolean,onAudio:(id:string,duration:number)=>void,onText:(text:string)=>void){
+export function useNoteVoice(editor:Editor|null,language:Language,readonly:boolean,onAudio:(id:string,duration:number)=>void,onText:(text:string)=>void){
   const {storage}=useWorkspace()
-  const text=(ru:string,en:string)=>language==='ru'?ru:en
+  const text=translator(language)
   const [mode,setMode]=useState<Mode>('idle'),[seconds,setSeconds]=useState(0),[interim,setInterim]=useState(''),[message,setMessage]=useState('')
   const [level,setLevel]=useState(0),[silent,setSilent]=useState(false),[microphoneLabel,setMicrophoneLabel]=useState(''),[devices,setDevices]=useState<MediaDeviceInfo[]>([]),[engineReady,setEngineReady]=useState<boolean|null>(null)
   const [deviceId,setDevice]=useState(()=>{try{return storage.getItem('world-atlas-microphone')||''}catch{return ''}})

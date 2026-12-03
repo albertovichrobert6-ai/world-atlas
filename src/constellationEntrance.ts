@@ -1,6 +1,11 @@
 export const CONSTELLATION_ENTRANCE_DURATION = 1350
 export const CONSTELLATION_ARRIVAL_DURATION = 360
 
+// Advance normally on steady frames and keep long startup stalls from skipping the reveal.
+export function constellationOpeningStep(elapsed: number) {
+  return Math.min(elapsed, 50)
+}
+
 // Neighbours unfold along their links without resetting the physics.
 export function constellationEntrance(now:number,bornAt:number,reducedMotion=false) {
   const progress=reducedMotion?1:Math.max(0,Math.min(1,(now-bornAt)/CONSTELLATION_ENTRANCE_DURATION))

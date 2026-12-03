@@ -1,18 +1,34 @@
 import type { SVGProps } from 'react'
 
 export function OverviewIcon({size=16,...props}:SVGProps<SVGSVGElement>&{size?:number}) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
-    <g fill="none" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7 5.6C10.1 6.2 9.4 3.5 12.5 3.5"/>
-      <path d="M18.5 6C15.9 5.8 16.5 9.1 13 9.1"/>
-      <path d="M3 11C6.1 10.9 9 11.8 8.7 14.2S6.7 17.8 9 21M4.2 17.5C4.4 20.1 6.6 21 9 21"/>
-      <path d="M21 11C18.9 11.2 16 12.4 16 15.1S19 15.8 19 18M16 15.1C15.8 17.7 13.3 18 14.6 21"/>
-    </g>
-    <circle cx="7" cy="5.6" r="2.65"/><circle cx="12.5" cy="3.5" r="2.65"/>
-    <circle cx="18.5" cy="6" r="2.65"/><circle cx="13" cy="9.1" r="2.65"/>
-    <circle cx="3" cy="11" r="2.65"/><circle cx="8.7" cy="14.2" r="2.65"/>
-    <circle cx="4.2" cy="17.5" r="2.65"/><circle cx="9" cy="21" r="2.65"/>
-    <circle cx="21" cy="11" r="2.65"/><circle cx="16" cy="15.1" r="2.65"/>
-    <circle cx="19" cy="18" r="2.65"/><circle cx="14.6" cy="21" r="2.65"/>
+  return <svg width={size} height={size} viewBox="45 25 262 262" fill="currentColor" aria-hidden="true" {...props}>
+    <path d="M176 27
+      C194 27 203 48 190 62
+      C174 78 165 88 165 103
+      C165 126 183 144 206 144
+      C220 144 226 134 237 134
+      C248 134 257 143 257 154
+      C259 176 270 186 283 197
+      C296 209 287 231 268 231
+      C257 231 248 222 248 211
+      C245 186 229 167 206 167
+      C183 167 165 186 165 209
+      C165 227 174 239 190 249
+      C203 262 194 284 176 284
+      C164 284 155 275 155 263
+      C153 238 134 222 111 222
+      C105 222 100 223 95 226
+      C81 236 62 226 62 209
+      C62 193 81 182 95 192
+      C101 195 106 197 113 197
+      C136 197 155 179 155 156
+      C155 133 136 115 113 115
+      C106 115 101 116 95 119
+      C81 129 62 118 62 102
+      C62 86 81 75 95 85
+      C100 88 105 89 111 89
+      C134 89 153 73 155 48
+      C155 36 164 27 176 27Z"/>
+    <circle cx="268" cy="102" r="21"/>
   </svg>
 }

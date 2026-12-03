@@ -24,6 +24,7 @@ const date = (value: unknown, now: Date) => typeof value === 'string' && Number.
 function validSource(value: unknown, now: Date): value is DataSource {
   return object(value) && typeof value.name === 'string' && typeof value.value === 'number' && Number.isFinite(value.value)
     && (value.year === undefined || validYear(value.year, now.getUTCFullYear()))
+    && (value.qualifier === undefined || value.qualifier === '<' || value.qualifier === '≤')
     && (value.observationType === undefined || ['reported', 'modelled', 'forecast'].includes(String(value.observationType)))
     && ['url', 'unit', 'datasetId', 'provider', 'definitionNote', 'license', 'indicatorId'].every(key => value[key] === undefined || typeof value[key] === 'string')
     && ['loadedAt', 'sourceUpdatedAt'].every(key => value[key] === undefined || date(value[key], now))

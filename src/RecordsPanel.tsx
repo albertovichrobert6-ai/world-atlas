@@ -1,3 +1,5 @@
+import { translator } from './translate'
+import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
 import { createPortal } from 'react-dom'
@@ -16,11 +18,11 @@ const COLLAPSE_AT=140
 const HIDE_AT=16
 const SIDEBAR_WIDTH_KEY='world-atlas-notes-sidebar-width'
 
-type Props={places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:'ru'|'en';getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void}
+type Props={places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void}
 
 export default function RecordsPanel(props:Props) {
   const {places,draft,selectedId,focusRequest,onFocusHandled,language,getLabel,getFlagCode,getCategoryLabel,getCategoryColor,onSelect,onChange,onLocate}=props
-  const text=(ru:string,en:string)=>language==='ru'?ru:en
+  const text=translator(language)
   const {storage}=useWorkspace()
   const sidebarId=useId()
   const [sidebarWidth,setSidebarWidth]=useState<number|null>(()=>{
@@ -98,7 +100,7 @@ export default function RecordsPanel(props:Props) {
       }}><Star size={12} fill={place.favorite?'currentColor':'none'}/></button>
       {hasPlaceNote(place)&&<button type="button" className="records-delete-button" title={deleteLabel} aria-label={`${deleteLabel}: ${name}`} onClick={event=>{
         event.stopPropagation()
-        if(window.confirm(text(`Удалить запись о стране «${name}»? Страна останется в атласе.`,`Delete the note about ${name}? The country will remain in the atlas.`)))props.onDelete(place.id)
+        if(window.confirm(text("Удалить запись о стране «{0}»? Страна останется в атласе.", "Delete the note about {0}? The country will remain in the atlas.", name)))props.onDelete(place.id)
       }}><Trash2 size={12}/></button>}
     </span>
   }

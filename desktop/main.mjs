@@ -146,7 +146,11 @@ async function initialize() {
       const file = resolve(dist, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))
       const rel = relative(dist, file)
       if (!rel || isAbsolute(rel) || rel === '..' || rel.startsWith('..' + sep)) return new Response(null, { status: 404 })
-      const response = await net.fetch(pathToFileURL(file).href)
+      const range = request.headers.get('Range')
+      const response = await net.fetch(pathToFileURL(file).href, {
+        headers: range ? { Range: range } : undefined,
+        signal: request.signal,
+      })
       const headers = new Headers(response.headers)
       headers.set('Content-Security-Policy', policy)
       headers.set('X-Content-Type-Options', 'nosniff')

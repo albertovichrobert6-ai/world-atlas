@@ -1,5 +1,4 @@
 import type { Feature, FeatureCollection, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
-import type { GeoJSONSource } from 'maplibre-gl'
 
 type CountryMapProperties = {
   id: string
@@ -22,8 +21,6 @@ export type CountryBoundaries = FeatureCollection<Geometry, CountryMapProperties
 
 let boundaries: Promise<CountryBoundaries> | undefined
 let index: { polygons: Map<string, CountryPolygon>; anchors: Map<string, CountryAnchor> } | undefined
-let detail: CountryBoundaries | undefined
-const detailUrl = new URL('../country-data/country-boundaries-detail.geojson', import.meta.url).href
 
 export function loadCountryBoundaries() {
   return boundaries ??= import('../country-data/country-boundaries.json')
@@ -50,14 +47,4 @@ export async function loadCountryMapIndex() {
     }
   }
   return index = { polygons, anchors }
-}
-
-export async function showDetailedCountryBoundaries(source: GeoJSONSource) {
-  if (detail) {
-    await source.setData(detail)
-    return
-  }
-  // MapLibre loads and indexes the large asset in its worker.
-  await source.setData(detailUrl)
-  detail = await source.getData() as CountryBoundaries
 }

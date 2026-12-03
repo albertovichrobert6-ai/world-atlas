@@ -49,6 +49,27 @@ test('country introductions keep useful numbers and separate population and area
   assert.equal(countryIntroduction('A country (also called America (U.S.) in English) has 50 states. It borders Canada.', 'en'), 'A country has 50 states. It borders Canada.')
 })
 
+test('verified articles and facts can use a newly supported language', async () => {
+  const fetcher: typeof fetch = async input => {
+    const url = new URL(String(input))
+    if (url.hostname === 'api.worldbank.org') return Response.json([{}, []])
+    if (url.hostname === 'fr.wikipedia.org' && url.pathname.includes('/page/summary/')) {
+      return Response.json({ wikibase_item: 'Q183', title: 'Allemagne', extract: 'L’Allemagne est un pays situé en Europe centrale qui partage ses frontières avec neuf pays. Son territoire s’étend de la mer du Nord et de la mer Baltique aux Alpes bavaroises.',
+        content_urls: { desktop: { page: 'https://fr.wikipedia.org/wiki/Allemagne' } } })
+    }
+    if (url.pathname.endsWith('/Q183.json')) return Response.json({ entities: { Q183: {
+      claims: { P297: [claim('DE')], P36: [claim({ id: 'Q64' })] }, sitelinks: { frwiki: { title: 'Allemagne' } },
+    } } })
+    if (url.pathname.endsWith('/Q64.json')) return Response.json({ entities: { Q64: { labels: { fr: { value: 'Berlin' } } } } })
+    return new Response('', { status: 503 })
+  }
+  const profile = await fetchCountryProfile('DE', 'fr', fetcher)
+  assert.deepEqual(profile.capitals, ['Berlin'])
+  assert.equal(profile.article?.language, 'fr')
+  assert.equal(profile.article?.url, 'https://fr.wikipedia.org/wiki/Allemagne')
+  assert.match(profile.summary!, /Europe centrale/)
+})
+
 test('a failed summary endpoint falls back to a verified introduction and used languages', async () => {
   const fakeFetch: typeof fetch = async input => {
     const url = new URL(String(input))

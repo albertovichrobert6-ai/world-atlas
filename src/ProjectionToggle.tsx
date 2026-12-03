@@ -1,10 +1,12 @@
+import { translator } from './translate'
+import { type Language } from './language'
 import { Globe2, Map } from 'lucide-react'
 
 export default function ProjectionToggle({ projection, onChange, language }: {
-  projection: string; onChange: (projection: 'globe' | 'mercator') => void; language: 'ru' | 'en'
+  projection: string; onChange: (projection: 'globe' | 'mercator') => void; language: Language
 }) {
   const flat = projection === 'mercator'
-  const text = (ru: string, en: string) => language === 'ru' ? ru : en
+  const text = translator(language)
   return <button type="button" className="projection-toggle" role="switch" aria-checked={flat}
     aria-label={text('Плоская карта', 'Flat map')}
     title={flat ? text('Переключить на глобус', 'Switch to globe') : text('Переключить на плоскую карту', 'Switch to flat map')}

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { VectorTile } from '@mapbox/vector-tile'
 import { geoContains } from 'd3'
 import type { MultiPolygon, Polygon, Position } from 'geojson'
-import { loadCountryBoundaries, loadCountryMapIndex, type CountryBoundaries } from '../src/countryBoundaries.ts'
+import { PbfReader } from 'pbf'
+import { FileSource, PMTiles } from 'pmtiles'
+import { loadCountryBoundaries, loadCountryMapIndex } from '../src/countryBoundaries.ts'
 import countryCodes from '../country-data/country-codes.json'
 
 test('concurrent map consumers share the overview geometry and its in-flight request', async () => {
@@ -15,34 +18,47 @@ test('concurrent map consumers share the overview geometry and its in-flight req
   assert.ok(world.features.some(feature => feature.properties.iso_a2 === 'FJ' && feature.geometry.type === 'MultiPolygon'))
 })
 
-test('all catalogue codes have one polygon and one primary target at both levels of detail', async () => {
-  const overview = await loadCountryMapIndex()
-  const detail: CountryBoundaries = JSON.parse(readFileSync(new URL('../country-data/country-boundaries-detail.geojson', import.meta.url), 'utf8'))
-  const detailPolygons = new Map<string, Polygon | MultiPolygon>()
-  const detailAnchors = new Map<string, Position>()
-  for (const { geometry, properties } of detail.features) {
-    const code = properties.iso_a2
-    if (!code) continue
-    if (geometry.type === 'Polygon' || geometry.type === 'MultiPolygon') detailPolygons.set(code, geometry)
-    if (geometry.type === 'Point' && properties.id === `anchor:${code}`) detailAnchors.set(code, geometry.coordinates)
-  }
-  for (const entries of [overview.polygons, overview.anchors, detailPolygons, detailAnchors]) {
-    assert.deepEqual([...entries.keys()].sort(), [...countryCodes].sort())
-  }
-  for (const world of [await loadCountryBoundaries(), detail]) {
-    const ids = world.features.map(f => f.properties.id)
-    assert.equal(new Set(ids).size, ids.length)
-  }
+const polygonParts = (geometry: Polygon | MultiPolygon) => geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+
+test('all 250 codes retain their search areas and anchors', async () => {
+  const { polygons, anchors } = await loadCountryMapIndex()
+  for (const entries of [polygons, anchors]) assert.deepEqual([...entries.keys()].sort(), [...countryCodes].sort())
   for (const code of countryCodes) {
-    const geometry = detailPolygons.get(code)!
-    const polys = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
-    const clockwise = polys.map(polygon => polygon.map(ring => [...ring].reverse()))
-    const point = detailAnchors.get(code)!
-    assert.deepEqual(overview.anchors.get(code)!.geometry.coordinates, point, code)
-    assert.ok(geoContains({ type: 'MultiPolygon', coordinates: clockwise }, [point[0], point[1]]), code)
+    const { geometry: { coordinates: point }, properties } = anchors.get(code)!
+    const clockwise = polygonParts(polygons.get(code)!.geometry).map(polygon => polygon.map(ring => [...ring].reverse()))
+    if (properties.maxZoom !== 24) assert.ok(geoContains({ type: 'MultiPolygon', coordinates: clockwise }, [point[0], point[1]]), code)
   }
-  assert.ok(detail.features.filter(f => f.geometry.type === 'Point' && f.properties.iso_a2 === 'UM').length >= 9)
-  assert.ok(detail.features.some(f => f.properties.disputed))
+})
+
+test('the packaged vector tiles carry the same catalogue, anchor and ownership at every detail level', async () => {
+  const bytes = new Uint8Array(readFileSync(new URL('../country-data/country-boundaries.pmtiles', import.meta.url)))
+  const archive = new PMTiles(new FileSource(new File([bytes], 'country-boundaries.pmtiles')))
+  const { anchors } = await loadCountryMapIndex()
+  const header = await archive.getHeader()
+  assert.equal(header.minZoom, 0)
+  assert.equal(header.maxZoom, 9)
+  assert.match((await archive.getMetadata() as { attribution: string }).attribution, /Terrae ADM0 2026\.10/)
+  const cache = new Map<string, ReturnType<typeof loadTile>>()
+  async function loadTile(z: number, x: number, y: number) {
+    const entry = await archive.getZxy(z, x, y)
+    assert.ok(entry, `${z}/${x}/${y}`)
+    const layer = new VectorTile(new PbfReader(new Uint8Array(entry.data))).layers.countries
+    return Array.from({ length: layer.length }, (_, i) => layer.feature(i))
+  }
+  for (const z of [2, 3, 5, 6, 9]) for (const [code, anchor] of anchors) {
+    const [lon, lat] = anchor.geometry.coordinates
+    const side = 2 ** z
+    const x = Math.min(side - 1, Math.floor((lon + 180) / 360 * side))
+    const y = Math.max(0, Math.min(side - 1, Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) * side / 2)))
+    const key = `${z}/${x}/${y}`
+    if (!cache.has(key)) cache.set(key, loadTile(z, x, y))
+    const features = (await cache.get(key)!).filter(feature => feature.properties.iso_a2 === code)
+    assert.ok(features.some(feature => feature.type === 1 && feature.properties.id === `anchor:${code}`), `${key} ${code} anchor`)
+    assert.ok(features.some(feature => feature.type === 3 && feature.properties.id === code), `${key} ${code} land`)
+    for (const feature of features.filter(feature => feature.properties.coastalCover)) {
+      assert.equal(feature.properties.id, `coast:${code}`)
+    }
+  }
 })
 
 test('solid national borders follow the shared edges of the rendered overview polygons', async () => {

@@ -30,8 +30,9 @@ export function parseSdgObservation(row: any, definition: SeriesDefinition): Off
   if (row.attributes?.Units !== definition.unit || row.attributes?.Nature === 'N' || row.attributes?.['Observation Status'] === 'F') return null
   const raw = String(row.value).trim()
   const censored = raw.startsWith('<')
-  const value = Number(censored ? raw.slice(1).trim() : raw)
-  if (!raw || !Number.isFinite(value) || !Number.isInteger(row.timePeriodStart)) return null
+  const number = censored ? raw.slice(1).trim() : raw
+  const value = Number(number)
+  if (!number || !Number.isFinite(value) || !Number.isInteger(row.timePeriodStart)) return null
   const config = INDICATORS[CRITERION_SOURCES[definition.criterion].keys[0]]
   return {
     countryCode, criterionId: definition.criterion, value, year: row.timePeriodStart,

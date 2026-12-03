@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
 import { createComparisonDataService } from '../server/comparisonCache.ts'
 import { INDICATORS, type IndicatorConfig, type IndicatorSeries } from '../server/comparisonIndicators.ts'
+import legacySignatures from '../server/comparisonCacheV2Signatures.json' with { type: 'json' }
 
 const configs: Record<string, IndicatorConfig> = INDICATORS
 const worldBank = Object.entries(configs).filter(([, config]) => config.provider !== 'undp')
@@ -100,14 +101,17 @@ test('outages and empty responses retain cache; stale scores return before backg
   assert.equal(service.comparisonMeta().status, 'partial')
   assert.equal(service.comparisonMeta().checkedAt, first.checkedAt)
   assert.ok(service.comparisonMeta().sources.every(source => source.status === 'cached' && source.stale && source.error))
+  const expectedCached = before.map(row => ({...row, data: {...row.data!,
+    checkedSources: row.data!.checkedSources!.map(source => ({...source, status:'cached'}))}}))
   mode = 'empty'
   await service.refreshComparisonData(true)
-  assert.deepEqual(await service.comparisonScores(['AT']), before)
+  assert.deepEqual(await service.comparisonScores(['AT']), expectedCached)
+  assert.equal((await service.comparisonScores(['AQ'])).find(row => row.criterionId === 'law')?.data?.availability,'temporarily_unavailable')
   assert.equal(service.comparisonMeta().checkedAt, first.checkedAt)
   let requests = 0
   const restored = createComparisonDataService({ cachePath, now: () => clock, fetch: async () => { requests++; throw new Error('Retry is not due yet') }, ...quiet })
   await restored.ready
-  assert.deepEqual(await restored.comparisonScores(['AT']), before)
+  assert.deepEqual(await restored.comparisonScores(['AT']), expectedCached)
   assert.equal(requests, 0)
   assert.equal(restored.comparisonMeta().status, 'partial')
 })
@@ -179,4 +183,46 @@ test('corrupt files recover, while cached invalid, future and aggregate observat
   await changed.ready
   assert.equal(changed.comparisonMeta().sources.find(source => source.id === configs[key].id)?.loadedAt, null)
   assert.equal(changed.comparisonMeta().checkedAt, null)
+})
+
+test('source and packaged legacy digests both migrate to one raw-series identity without network access', async t => {
+  const { cachePath } = await isolated(t)
+  const config = INDICATORS.ruleOfLaw
+  const options = {cachePath, indicators:{ruleOfLaw:config}, now:nowDate, ...fixtures(nowDate), ...quiet}
+  const service = createComparisonDataService(options)
+  await service.refreshComparisonData()
+  const payload = JSON.parse(await readFile(cachePath,'utf8'))
+  const stable = payload.sources.ruleOfLaw.signature
+  const accepted = (legacySignatures as Record<string,string[]>)[stable]
+  assert.equal(accepted.length,2)
+  for (const digest of accepted) {
+    payload.sources.ruleOfLaw.signature = digest
+    await writeFile(cachePath,JSON.stringify(payload))
+    const migrated = createComparisonDataService({...options,fetch:async()=>{throw Error('Unexpected refresh')}})
+    await migrated.ready
+    const snapshot = await migrated.comparisonSnapshot(['AT'])
+    assert.equal(snapshot.meta.status,'ready')
+    assert.equal(snapshot.meta.refreshing,false)
+    assert.ok(snapshot.scores.find(r=>r.criterionId==='law')!.data!.value != null)
+    assert.equal(JSON.parse(await readFile(cachePath,'utf8')).sources.ruleOfLaw.signature,stable)
+  }
+})
+
+test('repeated WDI pages, changed releases and short responses retain the previous accepted series', async () => {
+  const config = INDICATORS.ruleOfLaw
+  let fault = ''
+  const service = createComparisonDataService({indicators:{ruleOfLaw:config}, now:nowDate, attempts:1, ...quiet,
+    fetch:async input => {
+      const page = Number(new URL(String(input)).searchParams.get('page') || 1)
+      const meta = {pages:2, page:fault==='repeat'?1:page,total:fault==='short'?3:2,lastupdated:page===2&&fault==='mixed'?'2026-10-12':'2026-10-10'}
+      return Response.json([meta,[{country:{id:'AT'},date:String(2026-page),value:fault?5:79}]])
+    }})
+  await service.refreshComparisonData(true)
+  for (fault of ['repeat','short','mixed']) {
+    await service.refreshComparisonData(true)
+    const meta = service.comparisonMeta()
+    assert.equal(meta.sources[0].status,'cached')
+    const row=(await service.comparisonSnapshot(['AT'])).scores.find(v=>v.criterionId==='law')!
+    assert.equal(row.data!.sources[0].value,79)
+  }
 })
