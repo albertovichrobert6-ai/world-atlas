@@ -43,21 +43,27 @@ Published statistics, personal ratings, and the final rankings for six countries
 
 [![Compare shows Ireland, the United States, Canada, Australia, Italy and Japan](docs/screenshots/comparison-current.png)](docs/screenshots/comparison-current.png)
 
-### Addition timeline
+### Atlas overview
 
-Daily additions and removals, with the running total for each date.
+The Overview graph groups saved countries and territories by tag and shows favorites and the average rating.
 
-[![Charts addition timeline with tagged countries and daily totals](docs/screenshots/charts-addition-timeline.png)](docs/screenshots/charts-addition-timeline.png)
+[![Overview graph with tagged countries and territories](docs/screenshots/overview.png)](docs/screenshots/overview.png)
 
-### Ratings by country
+### Expanded Overview
 
-Personal scores and moving averages in the Charts line view.
+Expand the atlas panel to explore the country graph across the window.
 
-[![Line chart of personal country ratings and three- and seven-country moving averages](docs/screenshots/charts.png)](docs/screenshots/charts.png)
+[![Country graph in the expanded Overview panel](docs/screenshots/overview.png)](docs/screenshots/overview.png)
 
-| Overview | Ratings ring | Notes editor |
-| --- | --- | --- |
-| [![Overview country graph](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Ratings ring with countries grouped by tag](docs/screenshots/charts-ring.png)](docs/screenshots/charts-ring.png) | [![Country notes editor with formatting tools](docs/screenshots/notes-current.png)](docs/screenshots/notes-current.png) |
+### More screenshots
+
+| Addition timeline | Ratings by country |
+| --- | --- |
+| [![Daily additions and removals with running totals](docs/screenshots/charts-addition-timeline.png)](docs/screenshots/charts-addition-timeline.png) | [![Line chart of personal ratings with three- and seven-country moving averages](docs/screenshots/charts.png)](docs/screenshots/charts.png) |
+
+| Ratings ring | Notes editor |
+| --- | --- |
+| [![Ratings ring with countries grouped by tag](docs/screenshots/charts-ring.png)](docs/screenshots/charts-ring.png) | [![Country notes editor with formatting tools](docs/screenshots/notes-current.png)](docs/screenshots/notes-current.png) |
 
 [Earlier screenshots and their original versions](docs/screenshots/gallery.md)
 

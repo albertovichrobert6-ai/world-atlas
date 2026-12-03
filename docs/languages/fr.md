@@ -1,26 +1,111 @@
 # World Atlas
 
-[English](../../README.md) · [Русский](ru.md) · [Français](fr.md) · [Español](es.md) · [Português](pt.md) · [Deutsch](de.md)
+[![Carte de World Atlas avec la fiche des États-Unis, les pays étiquetés et la barre d’outils](../screenshots/map.png)](../screenshots/map.png)
 
-[![World Atlas](../screenshots/map.png)](../screenshots/map.png)
+**Un atlas personnel pour explorer les pays, comparer les statistiques publiées et prendre des notes de recherche.** Utilisez-le comme application Windows ou lancez-le depuis le code source dans un navigateur sur ordinateur.
 
-**Un atlas personnel pour explorer les pays, comparer les statistiques et prendre des notes.** Il fonctionne dans un navigateur de bureau et sous Windows. L’interface est disponible en six langues.
+[English](../../README.md) · [Русский](ru.md) · **Français** · [Español](es.md) · [Português](pt.md) · [Deutsch](de.md)
 
-## Démarrage
+[Premiers pas](#premiers-pas) · [Fonctionnalités](#fonctionnalités) · [Captures d’écran](#captures-décran) · [Données et stockage](#données-et-stockage) · [Historique du développement](#historique-du-développement)
 
-Extrayez le ZIP et installez Node.js 24 LTS avec npm. Si Windows bloque `Start World Atlas.bat`, ouvrez **Propriétés**, cochez **Débloquer** dans l’onglet **Général** si l’option apparaît, puis appliquez le changement. Lancez le fichier et gardez la fenêtre du lanceur ouverte. Les paquets Windows seront disponibles sur la page des versions après publication. [ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) · [Node.js](https://nodejs.org/en/download/)
+## Premiers pas
+
+### Application Windows
+
+Lorsque les paquets Windows sont publiés, téléchargez [WorldAtlas.exe (version portable) ou WorldAtlas-Setup.exe (programme d’installation)](https://github.com/albertovichrobert6-ai/world-atlas/releases). Le programme d’installation ajoute des raccourcis pour l’utilisateur Windows actuel. Les deux paquets incluent Electron et l’API locale. [Guide Windows](../windows-desktop.md)
+
+### Lancement depuis le code source dans un navigateur sur ordinateur
+
+1. Téléchargez [l’archive ZIP du code source de desktop/electron](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) et sélectionnez **Extraire tout**.
+2. Installez [Node.js 24 LTS](https://nodejs.org/en/download/) avec npm.
+3. Si Windows a bloqué le fichier téléchargé **Start World Atlas.bat**, cliquez dessus avec le bouton droit et ouvrez **Propriétés**. Dans l’onglet **Général**, sélectionnez **Débloquer** si l’option apparaît, puis cliquez sur **Appliquer** et **OK**.
+4. Double-cliquez sur **Start World Atlas.bat**. Laissez la fenêtre du lanceur ouverte pendant que vous utilisez l’atlas.
+
+Si votre stratégie Windows interdit l’exécution des fichiers batch, ouvrez un terminal dans le dossier contenant `package.json`, puis exécutez `npm.cmd ci` suivi de `npm.cmd start`. Le lanceur standard rend [l’atlas accessible dans votre navigateur](http://127.0.0.1:39173/). Le lanceur fourni avec Node utilise le port 5173 pour son profil de navigateur existant.
 
 ## Fonctionnalités
 
-- Recherchez des pays, des villes et des lieux. Ouvrez des fiches de pays et utilisez le globe, la règle, le dessin et la comparaison de surfaces. Les repères et les notes sont associés aux pays et territoires.
-- Dans Overview, déplacez les bulles. L’animation au démarrage et le mouvement au repos disposent de commandes distinctes.
-- Charts présente les notes personnelles et la chronologie des ajouts et suppressions. Compare affiche jusqu’à six pays selon 30 critères, avec les sources, les années, la couverture et les modes Data, Equal et You.
-- Organisez vos recherches avec les notes enrichies, les dessins, l’audio, les catégories, les favoris et les espaces de travail. L’export complet conserve ces données et les évaluations.
+| Vue | Possibilités |
+| --- | --- |
+| **Carte et globe** | Recherchez des pays, des villes et des lieux, retrouvez les pays sélectionnés récemment et étiquetez des pays et territoires. Ouvrez des fiches avec des informations sourcées, des notes, une note personnelle et une commande de comparaison indépendante. Mesurez les distances, dessinez sur la carte ou superposez les contours des pays pour comparer leurs tailles. |
+| **Vue d’ensemble** | Explorez les liens entre les pays et les territoires étiquetés. Déplacez les nœuds et ouvrez les notes sur les pays. Deux réglages distincts contrôlent l’animation au démarrage et le mouvement des nœuds au repos. |
+| **Graphiques** | Consultez les notes personnelles sous forme de graphiques, triez et filtrez les pays enregistrés et parcourez l’historique des ajouts et des retraits par date. Le compteur mondial couvre les 193 États membres de l’ONU et les deux États observateurs. |
+| **Comparaison** | Comparez jusqu’à six pays selon 30 critères répartis en sept sections. Consultez la valeur publiée, son unité, son année et la couverture des données. Choisissez entre données, pondération égale et notes personnelles. Les classements sont provisoires quand la couverture est limitée et l’affichage distingue les scores proches. |
+| **Étiquettes, tableau et favoris** | Utilisez des catégories de couleur, parcourez le tableau des pays enregistrés, filtrez ou triez les favoris. La comparaison et les favoris ont des commandes distinctes. |
+| **Notes** | Sélectionnez un pays sur la carte et rédigez une note avec du texte mis en forme, des images, des tableaux, des dessins ou de l’audio. La dictée repose sur le modèle local facultatif Whisper Small. |
+| **Espaces de travail** | Organisez des collections distinctes pour un déménagement, un voyage ou des études. Exportez une sauvegarde complète de l’atlas avec les espaces de travail, les notes sur les pays, l’audio, les comparaisons et les paramètres. |
+
+## Captures d’écran
+
+### Comparaison des pays
+
+Statistiques publiées, notes personnelles et classement final de six pays.
+
+[![Comparaison de l’Irlande, des États-Unis, du Canada, de l’Australie, de l’Italie et du Japon](../screenshots/comparison-current.png)](../screenshots/comparison-current.png)
+
+### Vue d’ensemble de l’atlas
+
+Le graphe regroupe les pays et territoires enregistrés par étiquette et affiche les favoris et la note moyenne.
+
+[![Graphe des pays et territoires étiquetés](../screenshots/overview.png)](../screenshots/overview.png)
+
+### Vue d’ensemble agrandie
+
+Agrandissez le panneau de l’atlas pour explorer le graphe des pays sur toute la fenêtre.
+
+[![Graphe des pays dans le panneau agrandi](../screenshots/overview.png)](../screenshots/overview.png)
+
+### Autres captures d’écran
+
+| Historique des ajouts | Notes par pays |
+| --- | --- |
+| [![Ajouts et retraits quotidiens avec le total cumulé pour chaque date](../screenshots/charts-addition-timeline.png)](../screenshots/charts-addition-timeline.png) | [![Courbe des notes personnelles et des moyennes mobiles sur trois et sept pays](../screenshots/charts.png)](../screenshots/charts.png) |
+
+| Diagramme en anneau des notes | Éditeur de notes |
+| --- | --- |
+| [![Diagramme en anneau des notes de pays regroupés par étiquette](../screenshots/charts-ring.png)](../screenshots/charts-ring.png) | [![Éditeur de notes sur les pays avec outils de mise en forme](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
+
+[Galerie des anciennes captures et des originaux](../screenshots/gallery.md)
+
+## Données et stockage
+
+- **Données sur les pays.** `country-data/` contient les codes de pays, les superficies, les alias de drapeaux et les tuiles locales des frontières. Les drapeaux se trouvent dans `public/flags/`. Le catalogue comparatif standard couvre 250 pays et territoires. L’audit du 2 décembre a examiné 7 500 cellules pays–critère et trouvé 6 129 valeurs numériques publiées. [Audit de la comparaison](../compare-verification/report.md) · [Méthodologie et API](../comparison-api.md)
+- **Profils locaux.** Le lancement depuis le code source utilise le profil de navigateur actuel. Les paquets Windows utilisent `%APPDATA%\WorldAtlas` et conservent jusqu’à trois copies de Local Storage et IndexedDB dans `Backups`. Utilisez les commandes d’exportation et d’importation des espaces de travail pour transférer un atlas complet entre profils. [Guide Windows](../windows-desktop.md)
+- **Réseau.** Les contours des pays, les drapeaux, le fond de carte de secours et les données personnelles enregistrées sont disponibles localement. Les tuiles détaillées, le géocodage, certaines informations sur les pays et l’actualisation des statistiques externes nécessitent une connexion à Internet. Les statistiques déjà récupérées restent soumises aux limites de disponibilité et d’ancienneté.
+
+### Structure du projet
+
+| Chemin | Contenu |
+| --- | --- |
+| `src/` | Interface React, carte MapLibre, visualisations D3 et Recharts et éditeur de notes Tiptap |
+| `server/` | API Node.js et Express, sources de comparaison, informations sur les pays et dictée locale facultative |
+| `desktop/` | Application Electron, empaquetage et vérifications sous Windows |
+| `public/` et `country-data/` | Visuels, drapeaux, catalogue de pays et données cartographiques intégrées |
+| `scripts/` et `tests/` | Outils de lancement, audits de données et tests automatisés |
+| `docs/` | Guide Windows, captures d’écran, audits des sources et notes de performance |
+
+Le stockage dans le navigateur ou dans le profil Electron est utilisé par défaut. La synchronisation PostgreSQL est disponible pour le mode web mono-utilisateur lorsqu’elle est configurée explicitement. [Guide Windows](../windows-desktop.md) · [Revue des interactions avec la carte](../map-interaction-review.md) · [Notes de performance](../performance-2026-11-26.md)
 
 ## Historique du développement
 
-Les journaux disponibles jusqu’au 3 décembre 2026 totalisent environ **31 h 12 min** et **1 351 097 438 jetons**. L’équivalent API estimé est de **351,00 USD**. Le projet représente environ **565 à 980 heures**, soit **14 125 à 48 020 USD** pour une réalisation sous contrat. [Mesures, modèles et coûts](../development-history.md)
+Le plus ancien commit conservé date du **21 octobre 2026**. Les journaux Codex disponibles recensent environ **31 heures et 12 minutes** d’activité et **1 351 097 438 jetons** sur deux périodes documentées qui se terminent le 3 décembre 2026. Le coût équivalent estimé selon les tarifs de l’API s’élève à **351,00 USD**.
 
-## Documentation principale
+L’estimation actualisée pour un prestataire, à périmètre actuel, est de **565 à 980 heures**, soit **14 125 à 48 020 USD**. [Répartition par modèle, estimation de la charge et méthodologie](../development-history.md)
 
-[Présentation du projet](../../README.md) · [Galerie](../screenshots/gallery.md) · [Versions Windows](https://github.com/albertovichrobert6-ai/world-atlas/releases) · [Guide Windows](../windows-desktop.md) · [Pays et sources de Compare](../compare-verification/report.md)
+## Compilation et tests
+
+Sous Windows x64 avec Node.js 24.
+
+```powershell
+npm.cmd ci
+npm.cmd test
+npm.cmd run build:desktop
+npm.cmd run dist:portable
+node desktop/smoke.mjs release/WorldAtlas.exe
+npm.cmd run dist:installer
+.\desktop\verify-installer.ps1
+```
+
+Les fichiers générés se trouvent dans `dist/` et `release/`. Le workflow Windows de GitHub Actions compile à partir de `desktop/electron`. Les tags des versions commencent par `desktop-v`. [Guide de compilation et de signature](../windows-desktop.md)
+
+Les drapeaux sont fournis par Flagpedia / Flagcdn et s’appuient sur les illustrations de Wikimedia Commons. [Illustrations des drapeaux et attribution](../flags.md)
