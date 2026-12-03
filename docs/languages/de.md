@@ -49,11 +49,11 @@ Der Graph gruppiert gespeicherte Länder und Gebiete nach Markierung und zeigt F
 
 [![Graph mit markierten Ländern und Gebieten](../screenshots/overview.png)](../screenshots/overview.png)
 
-### Vergrößerte Übersicht
+### Ringdiagramm der Bewertungen
 
-Vergrößere den Atlasbereich, um den Ländergraphen im ganzen Fenster zu erkunden.
+Das Ringdiagramm zeigt die Durchschnittsbewertung in der Mitte und die einzelnen Länderbewertungen daneben. Die Farben entsprechen den Markierungen.
 
-[![Ländergraph im vergrößerten Übersichtsbereich](../screenshots/overview.png)](../screenshots/overview.png)
+[![Ringdiagramm mit der Durchschnittsbewertung in der Mitte und den Länderbewertungen daneben](../screenshots/charts-ring.png)](../screenshots/charts-ring.png)
 
 ### Weitere Screenshots
 

@@ -49,11 +49,11 @@ El grafo agrupa los países y territorios guardados por etiqueta y muestra los f
 
 [![Grafo de países y territorios etiquetados](../screenshots/overview.png)](../screenshots/overview.png)
 
-### Vista general ampliada
+### Gráfico de anillo de valoraciones
 
-Amplía el panel del atlas para explorar el grafo de países en toda la ventana.
+El gráfico muestra la valoración media en el centro y las valoraciones de cada país al lado. Los colores corresponden a las etiquetas.
 
-[![Grafo de países en el panel ampliado](../screenshots/overview.png)](../screenshots/overview.png)
+[![Gráfico de anillo con la valoración media en el centro y las valoraciones por país al lado](../screenshots/charts-ring.png)](../screenshots/charts-ring.png)
 
 ### Más capturas de pantalla
 

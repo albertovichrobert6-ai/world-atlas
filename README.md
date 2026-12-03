@@ -49,11 +49,11 @@ The Overview graph groups saved countries and territories by tag and shows favor
 
 [![Overview graph with tagged countries and territories](docs/screenshots/overview.png)](docs/screenshots/overview.png)
 
-### Expanded Overview
+### Ratings ring
 
-Expand the atlas panel to explore the country graph across the window.
+The ring chart shows the average rating alongside individual country ratings, with colors for each tag.
 
-[![Country graph in the expanded Overview panel](docs/screenshots/overview.png)](docs/screenshots/overview.png)
+[![Ring chart with the average rating in the center and country ratings alongside it](docs/screenshots/charts-ring.png)](docs/screenshots/charts-ring.png)
 
 ### More screenshots
 

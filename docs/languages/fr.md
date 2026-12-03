@@ -49,11 +49,11 @@ Le graphe regroupe les pays et territoires enregistrés par étiquette et affich
 
 [![Graphe des pays et territoires étiquetés](../screenshots/overview.png)](../screenshots/overview.png)
 
-### Vue d’ensemble agrandie
+### Diagramme en anneau des notes
 
-Agrandissez le panneau de l’atlas pour explorer le graphe des pays sur toute la fenêtre.
+Le diagramme affiche la note moyenne au centre et les notes par pays à côté. Les couleurs correspondent aux étiquettes.
 
-[![Graphe des pays dans le panneau agrandi](../screenshots/overview.png)](../screenshots/overview.png)
+[![Diagramme en anneau avec la note moyenne au centre et les notes par pays à côté](../screenshots/charts-ring.png)](../screenshots/charts-ring.png)
 
 ### Autres captures d’écran
 

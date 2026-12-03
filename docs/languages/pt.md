@@ -49,11 +49,11 @@ O grafo agrupa os países e territórios salvos por etiqueta e mostra os favorit
 
 [![Grafo de países e territórios etiquetados](../screenshots/overview.png)](../screenshots/overview.png)
 
-### Visão geral ampliada
+### Gráfico de anel das avaliações
 
-Amplie o painel do atlas para explorar o grafo de países em toda a janela.
+O gráfico mostra a nota média no centro e as avaliações de cada país ao lado. As cores correspondem às etiquetas.
 
-[![Grafo de países no painel ampliado](../screenshots/overview.png)](../screenshots/overview.png)
+[![Gráfico de anel com a nota média no centro e as avaliações por país ao lado](../screenshots/charts-ring.png)](../screenshots/charts-ring.png)
 
 ### Mais capturas de tela
 
