@@ -1,47 +1,41 @@
-# World Atlas для Windows
+# World Atlas for Windows
 
-Пользователю нужен один файл со [страницы релизов](https://github.com/albertovichrobert6-ai/world-atlas/releases). **WorldAtlas.exe** запускается без установки. **WorldAtlas-Setup.exe** устанавливает приложение для текущего пользователя и добавляет ярлыки. Оба варианта поставляются с Electron, поэтому отдельные Node.js, npm, Git и PostgreSQL не нужны.
+When a Windows package is published, download **WorldAtlas.exe** or **WorldAtlas-Setup.exe** from [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases). The portable executable runs directly. The installer installs for the current Windows user and creates shortcuts. Both include Electron and the local API.
 
-## Данные и перенос
+## Data and migration
 
-Portable и Installer по умолчанию используют один каталог **%APPDATA%\WorldAtlas** у текущего пользователя Windows. Окно всегда открывает внутренний адрес `world-atlas://app/`. Он остаётся тем же при обновлении, переустановке, смене порта API или перемещении Portable. Данные хранятся в Local Storage и IndexedDB. Удаление через Installer по умолчанию сохраняет профиль.
+Both packages use **%APPDATA%\WorldAtlas** by default. Local Storage and IndexedDB are associated with the stable `world-atlas://app/` application address. Updating the app, moving the portable executable, and changing the embedded API port preserve the profile. The installer retains the profile by default when uninstalling.
 
-- Для переноса из браузера можно использовать уже существующие копии «Данные стран» и «Настройки» из прежней веб-версии. В Electron их импортируют в одноимённых разделах настроек. Такой перенос не включает отдельные оценки Compare и другие рабочие пространства.
-- В веб-режиме ветки `desktop/electron` и в Electron есть общая команда **Рабочие пространства → Скачать копию атласа**. Для полного переноса откройте веб-режим этой ветки на том адресе, где браузер хранит ваши данные, сохраните JSON и выберите **Открыть копию** в Electron. В копию входят рабочие пространства, заметки и голосовые записи, сравнения и настройки. Восстановление просит подтверждение, записывает импорт в новые ключи и только потом переключает список пространств.
-- Перед открытием окна Electron создаёт до трёх копий каталогов Local Storage и IndexedDB в **%APPDATA%\WorldAtlas\Backups**. Копии создаются во временной папке. Завершённые копии не заменяются частично записанными. Для ручного восстановления закройте приложение, сохраните текущие каталоги под другими именами, затем скопируйте нужные каталоги из выбранной копии в профиль. Раздел «World Atlas» в меню открывает папку данных.
+- For a full browser-to-Electron transfer, open the source app in the browser profile and at the address where your atlas is saved. Export a full atlas backup from **Workspaces**, then import it in the Windows app. It includes workspaces, notes and audio, comparisons and settings. The import prepares the replacement data before switching to it and asks for confirmation.
+- Earlier exports for country data and settings are also supported through their corresponding import controls. Use the full atlas backup to migrate comparison ratings and multiple workspaces.
+- Before opening its window, Electron keeps up to three copies of Local Storage and IndexedDB in **%APPDATA%\WorldAtlas\Backups**. For a manual restore, close the app, rename the current storage directories for safekeeping, and copy them back from the chosen backup. Use the **World Atlas** menu to open the user data folder.
 
-Минимальные схемы хранилищ остаются совместимы с существующими миграциями: загружаются старые названия категорий, формат заметок и каталоги Compare. Формулы оценок остаются в существующей модели React.
+## Architecture
 
-## Аудит архитектуры
-
-| Компонент | Веб-режим | Windows-приложение |
+| Component | Source mode | Windows package |
 | --- | --- | --- |
-| Интерфейс React, Vite, MapLibre, редактор и диаграммы | Vite подаёт исходники или сборку | Vite нужен при сборке. Окно получает готовые файлы из пакета |
-| Express | Локальный процесс на отдельном порту | Скомпилированный API работает в главном процессе Electron и слушает случайный loopback-порт. Для прямых HTTP-запросов требуется случайный ключ. Интерфейс получает тот же API через внутренний протокол |
-| PostgreSQL | Явно подключаемое хранилище для одного пользователя | Отключено. Места, заметки и настройки хранятся в профиле |
-| Карта и страны | Подложка, подписи и часть справок загружаются по сети | Локальные флаги, контуры стран и резервная подложка доступны без сети. Подробные тайлы, геопоиск, часть справок и обновления статистики требуют сети |
-| Статистика стран | API кэширует ответы поставщиков | Кэши лежат в профиле. На первом запуске без интернета часть показателей может отсутствовать. Личные оценки, карта с сохранёнными местами, заметки и диаграммы работают с местными данными |
-| Диктовка | Отдельная установка whisper.cpp и модели Small | Движок и модель загружаются из меню и проверяются по SHA‑256. Без них интерфейс и обычные аудиозаписи остаются доступны |
+| React, MapLibre, notes and charts | Vite serves the frontend | The package serves the built frontend through the internal protocol |
+| Express | A local Node.js process serves the API | The bundled API listens on a loopback port and uses a per-run token. The frontend accesses it through the internal app protocol. |
+| Personal data | Browser storage, with optional PostgreSQL for explicit single-user sync | The Windows user profile |
+| Maps and statistics | Bundled country boundaries, flags and a fallback basemap. Detailed tiles, geocoding, some country facts and source refreshes use the network. | The same sources, with local caches under the Windows profile |
+| Dictation | Install the local engine and model with `npm.cmd run setup:speech` | Download the engine and model from the app. Files are verified with SHA-256. |
 
-Оболочка не предоставляет Node.js в интерфейсе и не устанавливает preload. Изоляция контекста, sandbox и правила загрузки ресурсов включены. Внешние HTTPS-ссылки открываются в обычном браузере. При закрытии окна приложение завершает встроенный сервер.
+The Electron renderer uses context isolation and sandboxing. The shell opens external HTTPS links in the system browser and stops the embedded API on exit. Voice dictation uses multilingual Whisper Small with `whisper.cpp`. The optional download keeps the regular package smaller. Windows policies for running the speech engine apply independently.
 
-Для диктовки базовый пакет лучше оставить компактным, а модель загружать при первом использовании. Полный комплект можно собрать отдельно для компьютеров без доступа к сети, если при упаковке сразу положить проверенные бинарники и модель на место. Отдельная полная сборка в этой версии не выпускается.
-На системах с корпоративной политикой подписи отдельно проверьте запуск движка Whisper. Настройки защиты Windows приложение не меняет.
+## Build and release
 
-## Сборка и выпуск
-
-В ветке `desktop/electron` на Windows x64 с Node.js 24:
+On Windows x64 with Node.js 24:
 
 ```powershell
-npm ci
-npm test
-npm run build:desktop
-npm run dist:portable
+npm.cmd ci
+npm.cmd test
+npm.cmd run build:desktop
+npm.cmd run dist:portable
 node desktop/smoke.mjs release/WorldAtlas.exe
-npm run dist:installer
-./desktop/verify-installer.ps1
+npm.cmd run dist:installer
+.\desktop\verify-installer.ps1
 ```
 
-Сборки лежат в `release/`. Для запуска из исходников командой `npm run desktop` нужен скачанный Electron. При необходимости выполните `npx install-electron` один раз. Команды `npm start` и `npm run dev` по-прежнему запускают веб-варианты.
+Packages are written to `release/`. Use `npm.cmd run desktop` to launch Electron from source. If Electron's binary is missing, install it with `npx install-electron`. The browser entry points are `npm.cmd start` and `npm.cmd run dev`.
 
-GitHub Actions собирает тестовые артефакты на Windows. Тег вида `desktop-v0.1.0` включает выпуск. Сертификат издателя и пароль задаются через секреты `WINDOWS_CSC_LINK` и `WINDOWS_CSC_KEY_PASSWORD`. Перед публикацией подписанного релиза workflow проверяет обе подписи. Без сертификата он создаёт черновик с пометкой о статусе подписи. Для публичного выпуска отдельно проверьте переносимость и запуск на чистой Windows 11 с включёнными Smart App Control и SmartScreen.
+GitHub Actions builds test artifacts from `desktop/electron`. A tag such as `desktop-v0.1.0` starts the release workflow. The secrets `WINDOWS_CSC_LINK` and `WINDOWS_CSC_KEY_PASSWORD` supply the publisher certificate. The workflow verifies both signatures for signed releases. An unsigned build is prepared as a draft release. [Windows workflow](../.github/workflows/desktop-windows.yml)

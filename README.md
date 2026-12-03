@@ -1,145 +1,105 @@
 # World Atlas
 
-**Личный атлас для исследования стран, сравнения условий жизни и ведения заметок.** Эта ветка включает приложение Windows на Electron и веб-версию для запуска из исходников. Интерфейс доступен на русском и английском.
+[![World Atlas map with the United States country card, tagged countries, and the atlas toolbar](docs/screenshots/map.png)](docs/screenshots/map.png)
 
-[Возможности](#возможности) · [Как устроен проект](#как-устроен-проект) · [Windows-приложение](#windows-приложение) · [Запуск из исходников](#запуск-из-исходников) · [История и оценки](#история-разработки-модели-и-стоимость)
+**A personal atlas for exploring countries, comparing published statistics, and keeping research notes.** Run it as a Windows desktop app or in a desktop browser from source.
 
-## Зачем нужен атлас
+**English** · [Русский](docs/languages/ru.md) · [Français](docs/languages/fr.md) · [Español](docs/languages/es.md) · [Português](docs/languages/pt.md) · [Deutsch](docs/languages/de.md)
 
-В одном окне можно найти страну или место, сохранить кандидатов, сравнить опубликованные показатели и записать причины своих решений. Отдельные рабочие пространства помогают вести независимые наборы для поездок, учёбы, переезда и других исследований.
+[Getting started](#getting-started) · [Features](#features) · [Screenshots](#screenshots) · [Data and storage](#data-and-storage) · [Development history](#development-history)
 
-## Возможности
+## Getting started
 
-| Раздел | Что в нём можно сделать |
+### Windows app
+
+When Windows packages are published, download either [WorldAtlas.exe (portable) or WorldAtlas-Setup.exe (installer)](https://github.com/albertovichrobert6-ai/world-atlas/releases). The installer adds shortcuts for the current Windows user. Both packages include Electron and the local API. [Windows guide](docs/windows-desktop.md)
+
+### Run from source in a desktop browser
+
+1. Download the [desktop/electron source ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) and choose **Extract All**.
+2. Install [Node.js 24 LTS](https://nodejs.org/en/download/) with npm.
+3. If Windows has blocked the downloaded **Start World Atlas.bat**, right-click it, open **Properties**, select **Unblock** on the **General** tab if it appears, then select **Apply** and **OK**.
+4. Double-click **Start World Atlas.bat**. Keep the launcher window open while you use the atlas.
+
+If your Windows policy prevents running batch files, open a terminal in the folder containing `package.json` and run `npm.cmd ci` followed by `npm.cmd start`. The standard source launcher serves the [atlas in your browser](http://127.0.0.1:39173/). The bundled Node launcher uses port 5173 for its existing browser profile.
+
+## Features
+
+| View | What you can do |
 | --- | --- |
-| **Карта и глобус** | Найти страну, город или место, добавить отметку, выбрать категорию и открыть карточку с фактами, личной оценкой и заметкой. На карте доступны линейка, рисование и сравнение размеров стран. |
-| **Overview** | Просмотреть сохранённые страны и территории в виде графа, перемещать узлы и открывать заметки о странах. |
-| **Charts** | Изучить личные оценки в шести видах диаграмм, настроить сортировку, фильтры и период истории добавлений. |
-| **Compare** | Сопоставить до шести стран по опубликованным данным и личным критериям. Просмотреть значения, единицы, годы и охват данных; переключаться между рейтингами Data, Equal и You. Предварительные места показываются отдельно только для стран с Limited data. |
-| **Notes** | Вести форматированные записи с изображениями, таблицами, рисунками и аудиозаписями. Диктовка выполняется локально после установки голосовой модели. |
-| **Tags, Table и Favorites** | Организовать места по цветным категориям, просмотреть их в таблице и отдельно работать с избранным. |
-| **Workspaces** | Вести независимые исследовательские наборы с собственными местами, заметками, сравнениями и настройками. |
+| **Map and globe** | Search countries, cities and places, revisit recently selected countries, and tag countries and territories. Open country cards with sourced facts, notes, a personal rating and an independent Compare switch. Measure distances, draw on the map or stack country outlines to compare sizes. |
+| **Overview** | Explore connections between tagged countries and territories. Drag nodes and open country notes. The settings menu has separate switches for the startup animation and for bubble motion while idle. |
+| **Charts** | View personal ratings as charts, sort and filter saved countries, and browse the addition and removal timeline by date. The world count tracks the 193 UN member states and two observer states. |
+| **Compare** | Compare up to six countries across 30 criteria in seven sections. Inspect the published value, unit, year and coverage. Switch between Data, Equal and You. Compare displays preliminary positions when coverage is limited and keeps distinct scores readable. |
+| **Tags, Table and Favorites** | Use color-coded categories, browse a table of saved countries, and filter or sort favorites. Favorites and Compare have separate controls. |
+| **Notes** | Pick a country on the map and write its note with formatted text, images, tables, drawings or audio. Dictation uses the optional local Whisper Small model. |
+| **Workspaces** | Keep independent collections for relocation, travel or study. Export a full atlas backup with workspaces, country notes, audio, comparisons and settings. |
 
-Резервные копии позволяют переносить данные стран и настроек, а полная копия атласа переносит рабочие пространства, сравнения и заметки, включая голосовые записи. Импорт выполняется в выбранный режим хранения; перед полным восстановлением приложение предлагает подтвердить действие.
+## Screenshots
 
-## Как устроен проект
+### Country comparison
 
-| Часть | Инструменты и назначение |
+Published statistics, personal ratings, and the final rankings for six countries.
+
+[![Compare shows Ireland, the United States, Canada, Australia, Italy and Japan](docs/screenshots/comparison-current.png)](docs/screenshots/comparison-current.png)
+
+### Addition timeline
+
+Daily additions and removals, with the running total for each date.
+
+[![Charts addition timeline with tagged countries and daily totals](docs/screenshots/charts-addition-timeline.png)](docs/screenshots/charts-addition-timeline.png)
+
+### Ratings by country
+
+Personal scores and moving averages in the Charts line view.
+
+[![Line chart of personal country ratings and three- and seven-country moving averages](docs/screenshots/charts.png)](docs/screenshots/charts.png)
+
+| Overview | Ratings ring | Notes editor |
+| --- | --- | --- |
+| [![Overview country graph](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Ratings ring with countries grouped by tag](docs/screenshots/charts-ring.png)](docs/screenshots/charts-ring.png) | [![Country notes editor with formatting tools](docs/screenshots/notes-current.png)](docs/screenshots/notes-current.png) |
+
+[Earlier screenshots and their original versions](docs/screenshots/gallery.md)
+
+## Data and storage
+
+- **Country data.** `country-data/` contains country codes, areas, flag aliases and local boundary tiles. Flags are in `public/flags/`. The standard comparison catalog covers 250 countries and territories. The recorded December 2 audit checked 7,500 country–criterion cells and found 6,129 with a published numeric value. [Comparison audit](docs/compare-verification/report.md) · [Methodology and API](docs/comparison-api.md)
+- **Local profiles.** Source mode uses the current browser profile. Windows packages use `%APPDATA%\WorldAtlas` and keep up to three copies of Local Storage and IndexedDB under `Backups`. Use the export and import controls in Workspaces to move a full atlas between profiles. [Windows guide](docs/windows-desktop.md)
+- **Network.** Country outlines, flags, the fallback basemap and saved personal content are available locally. Detailed map tiles, geocoding, some country facts and refreshes of external statistics require internet access. Previously fetched statistics remain subject to availability and age limits.
+
+### Project layout
+
+| Path | Contents |
 | --- | --- |
-| Интерфейс и сборка | React, TypeScript, Vite |
-| Карта и визуализации | MapLibre GL JS, OpenFreeMap, D3, Recharts, Canvas |
-| Редактор заметок | Tiptap / ProseMirror, Markdown, DOMPurify для очистки HTML |
-| API и данные | Node.js, Express, браузерное хранилище; PostgreSQL доступен только для явно включённого веб-сценария одного пользователя |
-| Windows-оболочка | Electron; встроенный локальный API и отдельный профиль данных пользователя Windows |
-| Диктовка | whisper.cpp и мультиязычная Whisper Small, `ggml-small-q5_1.bin`; модель можно загрузить из приложения |
+| `src/` | React interface, MapLibre map, D3 and Recharts visualizations, and Tiptap notes editor |
+| `server/` | Node.js and Express API, comparison sources, country facts and optional local dictation |
+| `desktop/` | Electron shell, packaging and Windows checks |
+| `public/` and `country-data/` | Artwork, flags, country catalog and bundled map data |
+| `scripts/` and `tests/` | Launch tools, data audits and automated tests |
+| `docs/` | Windows guide, screenshots, source audits and performance notes |
 
-### Основные технические задачи
+Browser storage and the Electron profile are the default storage modes. PostgreSQL sync is available for explicitly configured single-user web mode. [Windows guide](docs/windows-desktop.md) · [Map interaction review](docs/map-interaction-review.md) · [Performance notes](docs/performance-2026-11-26.md)
 
-- **Сопоставимость показателей.** Стандартное сравнение объединяет 30 критериев в семи разделах. Индекс Atlos использует показатели с общей доступностью и равный вес разделов; справочные показатели не влияют на индекс. Источники включают World Bank WDI/WGI и UNDP HDR. [Методика и API](docs/comparison-api.md) · [Обзор источников](docs/comparison-source-review-2026-11-05.md)
-- **Производительность Overview.** Пространственная сетка уменьшает число проверок столкновений узлов, кэширует подписи, а интерполяция сглаживает движение. [Замеры и сценарии](docs/performance-2026-11-14.md)
-- **Плавное переключение разделов.** Разделы подготавливаются в фоне; Compare остаётся смонтированным после первого открытия, чтобы повторное возвращение не запускало заново построение матрицы и загрузку данных.
-- **Согласование карты и нижней панели.** При изменении размера панели карта пересчитывает видимую область; действия мыши и трекпада учитываются отдельно. [Обзор взаимодействий](docs/map-interaction-review.md)
-- **Изоляция данных.** Рабочие пространства используют отдельные ключи и очереди сохранения, чтобы отложенные заметки или результаты диктовки не попадали в другое пространство.
+## Development history
 
-### Хранение данных и сеть
+The earliest preserved commit is dated **October 21, 2026**. Available Codex logs record approximately **31 hours 12 minutes** of activity and **1,351,097,438 tokens** across two documented periods ending December 3, 2026. Their estimated API equivalent totals **$351.00**.
 
-Windows-приложение хранит места, заметки, настройки и данные Compare в профиле текущего пользователя, по умолчанию `%APPDATA%\WorldAtlas`. Удаление приложения через установщик по умолчанию оставляет профиль. Перед стартом Electron создаёт до трёх резервных копий Local Storage и IndexedDB в `%APPDATA%\WorldAtlas\Backups`.
+An updated contractor estimate for the current scope is **565–980 hours** or **$14,125–$48,020 USD**. [Model breakdown, effort estimate and methodology](docs/development-history.md)
 
-Контуры стран, флаги и резервная подложка включены локально. Для подробных тайлов карты, геопоиска, части справок и обновления внешней статистики нужен интернет. Сохранённые места, заметки, личные оценки и диаграммы доступны без сети. На холодном запуске без интернета часть статистики может отсутствовать.
+## Build and test
 
-## Windows-приложение
-
-Пользователю нужен один файл со [страницы релизов GitHub](https://github.com/albertovichrobert6-ai/world-atlas/releases):
-
-- **`WorldAtlas.exe`** — portable-версия, запускается без установки.
-- **`WorldAtlas-Setup.exe`** — установщик для текущего пользователя, добавляет ярлыки.
-
-Обе сборки содержат Electron и не требуют отдельной установки Node.js, npm, Git или PostgreSQL. Для первого запуска скачанного файла Windows может показать предупреждение SmartScreen. Проверяйте источник файла и свойства подписи; приложение не отключает настройки защиты Windows.
-
-Оба варианта используют один профиль `%APPDATA%\WorldAtlas`. Чтобы перенести данные из прежней веб-версии, откройте её в том же браузере, где сохранён атлас, выберите **Рабочие пространства → Скачать копию атласа**, а в Electron — **Открыть копию**. Старые копии «Данные стран» и «Настройки» тоже можно импортировать, но они не переносят оценки Compare и другие рабочие пространства.
-
-Подробности о переносе, резервных копиях, сетевой работе и сборке находятся в [руководстве по Windows](docs/windows-desktop.md).
-
-## Запуск из исходников
-
-Для запуска исходников из ZIP на Windows:
-
-1. Распакуйте ZIP целиком через **Извлечь всё**.
-2. Установите [Node.js 24 LTS](https://nodejs.org/en/download/) с npm.
-3. Если Windows заблокировала загруженный `Start World Atlas.bat`, щёлкните его правой кнопкой мыши → **Свойства** → вкладка **Общие** → установите флажок **Разблокировать** (если он есть) → **Применить** → **ОК**.
-4. Запустите `Start World Atlas.bat` двойным щелчком. При первом запуске скрипт установит зависимости; оставьте открытым окно командной строки.
-
-Если bat-файл заблокирован политикой Windows, откройте папку проекта в Проводнике, введите `cmd` в адресной строке и выполните:
-
-```bat
-npm.cmd ci
-npm.cmd start
-```
-
-Откройте [http://127.0.0.1:39173/](http://127.0.0.1:39173/) и оставьте терминал открытым. Веб-версия использует профиль текущего браузера и отделена от профиля Windows-приложения. Для разработки с Vite используйте `npm.cmd run dev`; для Electron из исходников — `npm.cmd run desktop` после установки Electron.
-
-### Структура папок
-
-| Папка | Назначение |
-| --- | --- |
-| `country-data/` | Коды стран и территорий, контуры для двух масштабов, площадь с источниками и алиасы флагов. |
-| `src/` | Интерфейс, карта и разделы атласа. |
-| `server/` | API данных стран и статистики Compare. |
-| `public/` | Статические файлы приложения, включая флаги. |
-| `desktop/` | Electron-оболочка, сборка API, проверка и выпуск Windows-пакетов. |
-| `scripts/` | Скрипты запуска исходников, обслуживания данных и установки диктовки. |
-| `tests/` | Автоматические проверки. |
-| `docs/` | Руководства, методика, аудиты и замеры. |
-| `data/` | Локальные серверные кэши и необязательные данные; содержимое не нужно для сборки из репозитория. |
-
-`node_modules/`, `dist/` и `release/` — создаваемые папки зависимостей, веб-сборки и Windows-пакетов. Они не являются исходниками приложения.
-
-## История разработки, модели и стоимость
-
-Первый сохранившийся коммит датирован **21 октября 2026 года**. По состоянию на **26 ноября 2026 года** в `origin/main` — **82 коммита**, а в этой ветке `desktop/electron` — **89 коммитов**. Ветки могут содержать разные изменения и историю слияний, поэтому их числа не складываются как количество отдельных функций.
-
-Сохранившиеся журналы Codex охватывают только **4–21 ноября 2026 года** и подтверждают примерно **19 часов 48 минут активности** и **не менее 924 771 545 токенов** по семи моделям. Это нижняя граница по доступным журналам, а не полный счётчик проекта. Пересечения интервалов времени учитывались один раз, паузы свыше 15 минут исключались. Ручная работа и недоступные журналы не учтены. В этом рабочем дереве нет более поздних журналов использования, поэтому надёжно продлить эти часы и токены до 26 ноября нельзя.
-
-| Модель | Входные | Из кэша | Выходные | Рассуждение | Всего | Оценка API, USD |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `gpt-6.2-sol` | 381 986 992 | 376 881 792 | 685 976 | 169 821 | 382 672 968 | 88,64 |
-| `gpt-6.1-sol` | 345 613 374 | 338 555 008 | 1 286 244 | 571 626 | 346 899 618 | 89,93 |
-| `gpt-6.1-terra` | 154 409 180 | 151 439 232 | 140 612 | 22 127 | 154 549 792 | 17,84 |
-| `gpt-6-astra` | 25 560 153 | 23 577 344 | 40 538 | 5 183 | 25 600 691 | 45,43 |
-| `gpt-6-sol` | 7 578 422 | 7 296 768 | 19 886 | 7 881 | 7 598 308 | 2,22 |
-| `gpt-6-luna` | 7 028 788 | 6 619 648 | 10 173 | 3 504 | 7 038 961 | 0,07 |
-| `gpt-6.2-astra` | 410 246 | 320 384 | 961 | 94 | 411 207 | 0,89 |
-| **Итого по журналам** | **922 587 155** | **904 690 176** | **2 184 390** | **780 236** | **924 771 545** | **245,01** |
-
-Оценка эквивалента API — **245,01 USD**, а не фактический счёт Codex или стоимость подписки. Она включает расчёт за 4–21 ноября по тарифам API, указанным на дату оценки; Whisper Small работает локально и не включён. [Тарифы OpenAI API](https://developers.openai.com/api/docs/pricing) · [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
-
-Ориентир для разработки сопоставимого приложения подрядчиком — **12 500–44 100 USD**, или примерно **500–900 часов** по ставке **25–49 USD/час**. Это оценка объёма текущих функций по разбивке ниже; хостинг и сопровождение не включены. Цены приведены как ориентир, а не как стоимость уже выполненной работы. [Обзор ставок Clutch](https://clutch.co/developers/pricing)
-
-| Работа | Оценка, часы |
-| --- | ---: |
-| Карта, глобус, поиск, инструменты карты и сравнение размеров стран | 100–180 |
-| Получение и проверка статистики, методика и интерфейс Compare | 120–220 |
-| Overview, физика и производительность графа, диаграммы Charts | 85–150 |
-| Notes, диктовка, Workspaces и хранение данных | 115–200 |
-| Интерфейс, сборка, тестирование и исправления | 80–150 |
-| **Итого** | **500–900** |
-
-С тем же расчётным эквивалентом API общий ориентир составляет около **12 750–44 350 USD**. Это гипотетическая смета разработки на заказ, не деньги, потраченные на проект.
-
-## Сборка и проверки
-
-Для сборки и выпуска Windows-пакетов используйте Windows x64 и Node.js 24:
+On Windows x64 with Node.js 24:
 
 ```powershell
-npm ci
-npm test
-npm run build:desktop
-npm run dist:portable
+npm.cmd ci
+npm.cmd test
+npm.cmd run build:desktop
+npm.cmd run dist:portable
 node desktop/smoke.mjs release/WorldAtlas.exe
-npm run dist:installer
-./desktop/verify-installer.ps1
+npm.cmd run dist:installer
+.\desktop\verify-installer.ps1
 ```
 
-Пакеты создаются в `release/`. GitHub Actions выполняет Windows-сборки; тег вида `desktop-v0.1.0` запускает выпуск. Переменные сертификата `WINDOWS_CSC_LINK` и `WINDOWS_CSC_KEY_PASSWORD` задаются в секретах GitHub. Без сертификата workflow создаёт черновой релиз с обозначением статуса подписи.
+Build outputs go to `dist/` and `release/`. The Windows GitHub Actions workflow builds from `desktop/electron`. Release tags start with `desktop-v`. [Build and signing guide](docs/windows-desktop.md)
 
-Флаги предоставлены Flagpedia / Flagcdn и основаны на материалах Wikimedia Commons; исходные URL и контрольные суммы записаны в манифесте. [Условия Flagpedia](https://flagpedia.net/download/api)
+Flags are supplied by Flagpedia / Flagcdn and based on Wikimedia Commons artwork. [Flag artwork and attribution](docs/flags.md)
