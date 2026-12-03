@@ -7,7 +7,7 @@ The earliest preserved commit is dated **October 21, 2026**. The December 3 appl
 | Recorded period | Active time | Tokens | Estimated API equivalent |
 | --- | ---: | ---: | ---: |
 | November 4–21, 2026 | 19 h 48 min | 924,771,545 | $245.01 |
-| November 25–December 3, 2026, through 15:20 Moscow time | 11 h 24 min | 426,325,893 | $105.99 |
+| November 25–December 3, 2026,| 11 h 24 min | 426,325,893 | $105.99 |
 | **Recorded total** | **31 h 12 min** | **1,351,097,438** | **$351.00** |
 
 The earlier totals come from the previous project report. The later totals come from local session metadata scoped to the World Atlas checkout. The later audit counted 1,701 distinct usage events and checked each increment against its recorded per-request usage. Activity time is the sum of intervals of up to 15 minutes between usage events, rounded to minutes. It measures recorded Codex activity as a lower bound. Manual work, unavailable sessions and the publishing turn are outside these totals.
