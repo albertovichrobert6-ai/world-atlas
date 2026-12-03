@@ -9,7 +9,8 @@ import { join, resolve } from 'node:path'
 const [executable = 'node_modules/electron/dist/electron.exe', ...appArgs] = process.argv.slice(2)
 const profile = await mkdtemp(join(tmpdir(), 'world-atlas-qa-'))
 const url = 'world-atlas://app/'
-const marker = 'Desktop smoke test'
+const savedCountry = 'Canada'
+const savedCountryRow = `[...document.querySelectorAll('.table-scroll tbody tr')].some(row => row.textContent.includes(${JSON.stringify(savedCountry)}))`
 
 async function waitFor(read, label) {
   const limit = Date.now() + 45_000
@@ -74,16 +75,16 @@ async function launch(restore) {
       await evaluate(`new Promise((resolve,reject)=>{ const request=indexedDB.open('desktop-smoke',1);request.onupgradeneeded=()=>request.result.createObjectStore('scores');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result;const tx=db.transaction('scores','readwrite');tx.objectStore('scores').put(9,'CA');tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error)} })`)
       await send('Page.enable')
       await send('Page.addScriptToEvaluateOnNewDocument', {source:`
-        localStorage.setItem('world-atlas-v1',JSON.stringify({places:[{id:'qa-atlas',name:${JSON.stringify(marker)},country:'Canada',lon:-100,lat:52,category:'Рассматриваю',note:'Saved note',score:9}],dockTab:'Таблица',language:'en'}));
+        localStorage.setItem('world-atlas-v1',JSON.stringify({places:[{id:'qa-atlas',name:${JSON.stringify(savedCountry)},country:${JSON.stringify(savedCountry)},lon:-100,lat:52,category:'Рассматриваю',note:'Saved note',score:9}],dockTab:'Таблица',language:'en'}));
         localStorage.setItem('world-atlas-comparison-v1',JSON.stringify({countries:[{code:'CA',name:'Canada',category:'',experience:'never'}],users:{CA:{qa:8}}}));
       `})
       await send('Page.reload')
-      await waitFor(() => evaluate("document.querySelector('.table-scroll tbody tr') !== null"), 'saved place shown after reload').catch(async error=>{
+      await waitFor(() => evaluate(savedCountryRow), 'saved country shown after reload').catch(async error=>{
         const state = await evaluate("({url: location.href, data: localStorage.getItem('world-atlas-v1'), view: document.querySelector('.dock-body')?.innerText.slice(0,250)})")
         throw new Error(error.message + ' ' + JSON.stringify(state))
       })
     } else {
-      await waitFor(() => evaluate("document.querySelector('.table-scroll tbody tr') !== null"), 'saved place after restart')
+      await waitFor(() => evaluate(savedCountryRow), 'saved country after restart')
       const result = await evaluate("JSON.parse(localStorage.getItem('world-atlas-v1')).places[0]")
       assert.equal(result.score,9)
       assert.equal(result.note,'Saved note')
