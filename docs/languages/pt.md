@@ -61,9 +61,9 @@ O gráfico mostra a nota média no centro e as avaliações de cada país ao lad
 | --- | --- |
 | [![Adições e remoções por dia com o total acumulado em cada data](../screenshots/charts-addition-timeline.png)](../screenshots/charts-addition-timeline.png) | [![Gráfico de linhas das avaliações pessoais e médias móveis de três e sete países](../screenshots/charts.png)](../screenshots/charts.png) |
 
-| Gráfico de anel das avaliações | Editor de notas |
+| Gráfico 3D das avaliações | Editor de notas |
 | --- | --- |
-| [![Gráfico de anel com avaliações de países agrupados por etiqueta](../screenshots/charts-ring.png)](../screenshots/charts-ring.png) | [![Editor de notas de países com ferramentas de formatação](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
+| [![Gráfico 3D de avaliações pessoais com a lista de países](../screenshots/charts-3d.png)](../screenshots/charts-3d.png) | [![Editor de notas de países com ferramentas de formatação](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
 
 [Galeria de capturas anteriores e seus originais](../screenshots/gallery.md)
 

@@ -61,9 +61,9 @@ Le diagramme affiche la note moyenne au centre et les notes par pays à côté. 
 | --- | --- |
 | [![Ajouts et retraits quotidiens avec le total cumulé pour chaque date](../screenshots/charts-addition-timeline.png)](../screenshots/charts-addition-timeline.png) | [![Courbe des notes personnelles et des moyennes mobiles sur trois et sept pays](../screenshots/charts.png)](../screenshots/charts.png) |
 
-| Diagramme en anneau des notes | Éditeur de notes |
+| Graphique 3D des notes | Éditeur de notes |
 | --- | --- |
-| [![Diagramme en anneau des notes de pays regroupés par étiquette](../screenshots/charts-ring.png)](../screenshots/charts-ring.png) | [![Éditeur de notes sur les pays avec outils de mise en forme](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
+| [![Graphique 3D des notes personnelles avec la liste des pays](../screenshots/charts-3d.png)](../screenshots/charts-3d.png) | [![Éditeur de notes sur les pays avec outils de mise en forme](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
 
 [Galerie des anciennes captures et des originaux](../screenshots/gallery.md)
 

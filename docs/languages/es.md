@@ -61,9 +61,9 @@ El gráfico muestra la valoración media en el centro y las valoraciones de cada
 | --- | --- |
 | [![Altas y bajas diarias con el total acumulado de cada fecha](../screenshots/charts-addition-timeline.png)](../screenshots/charts-addition-timeline.png) | [![Gráfico de líneas de valoraciones personales y medias móviles de tres y siete países](../screenshots/charts.png)](../screenshots/charts.png) |
 
-| Gráfico de anillo de valoraciones | Editor de notas |
+| Gráfico 3D de valoraciones | Editor de notas |
 | --- | --- |
-| [![Gráfico de anillo con valoraciones de países agrupados por etiqueta](../screenshots/charts-ring.png)](../screenshots/charts-ring.png) | [![Editor de notas de países con herramientas de formato](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
+| [![Gráfico 3D de valoraciones personales con la lista de países](../screenshots/charts-3d.png)](../screenshots/charts-3d.png) | [![Editor de notas de países con herramientas de formato](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
 
 [Galería de capturas anteriores y sus originales](../screenshots/gallery.md)
 

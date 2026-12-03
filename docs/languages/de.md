@@ -61,9 +61,9 @@ Das Ringdiagramm zeigt die Durchschnittsbewertung in der Mitte und die einzelnen
 | --- | --- |
 | [![Tägliche hinzugefügte und entfernte Einträge mit Gesamtstand je Datum](../screenshots/charts-addition-timeline.png)](../screenshots/charts-addition-timeline.png) | [![Liniendiagramm der persönlichen Bewertungen mit gleitenden Durchschnitten über drei und sieben Länder](../screenshots/charts.png)](../screenshots/charts.png) |
 
-| Ringdiagramm der Bewertungen | Notizeditor |
+| 3D-Diagramm der Bewertungen | Notizeditor |
 | --- | --- |
-| [![Ringdiagramm der nach Markierung gruppierten Länderbewertungen](../screenshots/charts-ring.png)](../screenshots/charts-ring.png) | [![Editor für Ländernotizen mit Formatierungswerkzeugen](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
+| [![3D-Diagramm der persönlichen Bewertungen mit Länderliste](../screenshots/charts-3d.png)](../screenshots/charts-3d.png) | [![Editor für Ländernotizen mit Formatierungswerkzeugen](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
 
 [Galerie mit früheren Screenshots und Originaldateien](../screenshots/gallery.md)
 

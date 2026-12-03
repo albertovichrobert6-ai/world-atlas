@@ -61,9 +61,9 @@
 | --- | --- |
 | [![Добавления и удаления по дням с итоговым количеством на каждую дату](../screenshots/charts-addition-timeline.png)](../screenshots/charts-addition-timeline.png) | [![Линейный график личных оценок со скользящими средними по трём и семи странам](../screenshots/charts.png)](../screenshots/charts.png) |
 
-| Кольцевая диаграмма оценок | Редактор заметок |
+| 3D-график оценок | Редактор заметок |
 | --- | --- |
-| [![Кольцевая диаграмма оценок стран, сгруппированных по меткам](../screenshots/charts-ring.png)](../screenshots/charts-ring.png) | [![Редактор заметок о странах с инструментами форматирования](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
+| [![Трёхмерный график личных оценок со списком стран](../screenshots/charts-3d.png)](../screenshots/charts-3d.png) | [![Редактор заметок о странах с инструментами форматирования](../screenshots/notes-current.png)](../screenshots/notes-current.png) |
 
 [Галерея ранних скриншотов и оригиналов](../screenshots/gallery.md)
 

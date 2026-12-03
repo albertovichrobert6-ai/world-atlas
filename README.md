@@ -61,9 +61,9 @@ The ring chart shows the average rating alongside individual country ratings, wi
 | --- | --- |
 | [![Daily additions and removals with running totals](docs/screenshots/charts-addition-timeline.png)](docs/screenshots/charts-addition-timeline.png) | [![Line chart of personal ratings with three- and seven-country moving averages](docs/screenshots/charts.png)](docs/screenshots/charts.png) |
 
-| Ratings ring | Notes editor |
+| 3D ratings chart | Notes editor |
 | --- | --- |
-| [![Ratings ring with countries grouped by tag](docs/screenshots/charts-ring.png)](docs/screenshots/charts-ring.png) | [![Country notes editor with formatting tools](docs/screenshots/notes-current.png)](docs/screenshots/notes-current.png) |
+| [![3D chart of personal ratings with a list of countries](docs/screenshots/charts-3d.png)](docs/screenshots/charts-3d.png) | [![Country notes editor with formatting tools](docs/screenshots/notes-current.png)](docs/screenshots/notes-current.png) |
 
 [Earlier screenshots and their original versions](docs/screenshots/gallery.md)
 
