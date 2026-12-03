@@ -785,7 +785,17 @@ export default function CountryConstellation({ places, categories, categoryCount
   },[graphStructureKey,graphSettings,categoryColors,layoutPositions])
 
   return <section className="atlas-constellation" aria-label={translate(language, "Сохранённые места на карте связей", "Saved places constellation")}>
-    <div className="constellation-heading"><div className="constellation-legend" aria-label={translate(language, "Цвета категорий", "Category colors")}>{categories.map(category=><span className="constellation-legend-item" key={category} title={categoryDisplayName(category)}><i style={{background:colorForCategory(category,categoryColors)}}/><span className="constellation-legend-copy"><b>{categoryDisplayName(category)}</b><small>{categoryCounts[category]??0} {translate(language, "мест", "places")}</small></span></span>)}</div><small className="constellation-note">{translate(language, "Показаны отметки стран и территорий. Города и другие места не отображаются.", "Shows saved country and territory entries. Cities and other places are not shown.")}</small></div>
+    <div className="constellation-heading">
+      <div className="constellation-legend" aria-label={translate(language, "Цвета категорий", "Category colors")}>
+        {categories.map(category => <span className="constellation-legend-item" key={category} title={categoryDisplayName(category)}>
+          <i style={{background:colorForCategory(category,categoryColors)}}/>
+          <span className="constellation-legend-copy">
+            <b>{categoryDisplayName(category)}</b>
+            <small>{categoryCounts[category] ?? 0} {translate(language, "мест", "places")}</small>
+          </span>
+        </span>)}
+      </div>
+    </div>
     <div className="constellation-stat-rail" ref={railRef}>
       <button type="button" className="constellation-settings-toggle" onClick={()=>setSettingsOpen(value=>!value)} aria-expanded={settingsOpen} aria-label={translate(language, "Настройки графа", "Graph settings")} title={translate(language, "Настройки графа", "Graph settings")}><Settings2 size={15}/></button>
       <div><CountTooltip text={translate(language, "Число сохранённых отметок стран и территорий. Города и другие места не учитываются.", "Saved country and territory entries; cities and other places are excluded.")}><GlobeGridIcon size={15}/><b>{String(visitedCount).padStart(2,'0')}</b></CountTooltip></div>

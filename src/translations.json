@@ -3851,12 +3851,6 @@
     "pt": "Mostrando observações salvas.",
     "de": "Gespeicherte Beobachtungen zeigen."
   },
-  "Shows saved country and territory entries. Cities and other places are not shown.": {
-    "fr": "Affiche les entrées de pays et de territoires enregistrées. Les villes et autres lieux ne sont pas affichés.",
-    "es": "Muestra las entradas de país y territorio guardados. No se muestran las ciudades y otros lugares.",
-    "pt": "Mostra as entradas de país e território salvas. Cidades e outros lugares não são exibidos.",
-    "de": "Zeigt gespeicherte Länder- und Gebietseinträge an. Städte und andere Orte werden nicht angezeigt."
-  },
   "Size": {
     "fr": "Taille",
     "es": "Tamaño",
