@@ -13,7 +13,9 @@ const normalize = (rating: number) => Math.round(Math.max(0, Math.min(maximum, r
 
 function pointerRating(event: PointerEvent<HTMLDivElement>) {
   const { left, width } = event.currentTarget.getBoundingClientRect()
-  return normalize((event.clientX - left) / width * maximum)
+  // Each tenth of the track contains one bar; zero is reached to its left.
+  const bar = Math.floor((event.clientX - left) / width * maximum)
+  return normalize(bar + 1)
 }
 
 function typedRating(draft: string | null) {

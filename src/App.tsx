@@ -14,7 +14,7 @@ import { AtlasIcon } from './AtlasIcon'
 import { OverviewIcon } from './OverviewIcon'
 import { MarkIcon } from './MarkIcon'
 import { CategoryColorPicker } from './CategoryColorPicker'
-import { syncMapPins } from './mapPins'
+import { previewMapPinColor, syncMapPins } from './mapPins'
 import { loadBasemap } from './mapBasemap'
 import { ANTARCTICA_LABEL, installAntarcticaLabel } from './mapAntarcticaLabel'
 import { COUNTRY_HIT_LAYER, COUNTRY_MAP_SOURCE, SMALL_COUNTRY_LAYER, countryMapTarget, installCountryMapLayers, setCountryMapState, updateCoastalCoverVisibility, updateCountryBorderVisibility } from './mapCountryLayers'
@@ -51,6 +51,7 @@ import { parseMapDrawings } from './mapDrawingModel'
 import ProjectionToggle from './ProjectionToggle'
 import './dock-layout.css'
 import { countryBounds, localCountryNameExpression, mapNameExpression, normalizeLongitude } from './mapInteractions'
+import { measurementRoute, type MeasurePoint } from './mapMeasurement'
 import { installMapPanGestures } from './mapPanGestures'
 import { useMapViewport } from './useMapViewport'
 import {
@@ -94,7 +95,6 @@ const defaultTableColumns: TableColumn[] = [
 ]
 const categoryColors: Record<string, string> = { 'Хочу переехать': '#7bd2ad', 'Рассматриваю': '#edbf6c', 'Отпало': '#ec3422', 'Был': '#86a7f6', 'Свои': '#6514ed' }
 const extraCategoryColors = ['#f29f67', '#5bb8d2', '#d58bd9', '#b5c85c', '#ec7f9d', '#8fa5eb']
-type MeasurePoint = [number, number]
 function distanceKm(a: MeasurePoint, b: MeasurePoint) {
   const radians = Math.PI / 180
   const lat1 = a[1] * radians, lat2 = b[1] * radians
@@ -102,44 +102,36 @@ function distanceKm(a: MeasurePoint, b: MeasurePoint) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2
   return 6371.0088 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)))
 }
-function greatCirclePath(points: MeasurePoint[]) {
-  const radians = Math.PI / 180
-  const path: MeasurePoint[] = []
-  for (let segment = 1; segment < points.length; segment++) {
-    const [lon1, lat1] = points[segment - 1], [lon2, lat2] = points[segment]
-    const phi1 = lat1 * radians, lambda1 = lon1 * radians, phi2 = lat2 * radians, lambda2 = lon2 * radians
-    const delta = Math.acos(Math.max(-1, Math.min(1, Math.sin(phi1) * Math.sin(phi2) + Math.cos(phi1) * Math.cos(phi2) * Math.cos(lambda2 - lambda1))))
-    const steps = Math.max(12, Math.ceil(delta * 24))
-    for (let step = segment === 1 ? 0 : 1; step <= steps; step++) {
-      const fraction = step / steps
-      if (delta < 1e-8) { path.push([lon1 + (lon2 - lon1) * fraction, lat1 + (lat2 - lat1) * fraction]); continue }
-      const startWeight = Math.sin((1 - fraction) * delta) / Math.sin(delta)
-      const endWeight = Math.sin(fraction * delta) / Math.sin(delta)
-      const x = startWeight * Math.cos(phi1) * Math.cos(lambda1) + endWeight * Math.cos(phi2) * Math.cos(lambda2)
-      const y = startWeight * Math.cos(phi1) * Math.sin(lambda1) + endWeight * Math.cos(phi2) * Math.sin(lambda2)
-      const z = startWeight * Math.sin(phi1) + endWeight * Math.sin(phi2)
-      path.push([Math.atan2(y, x) / radians, Math.atan2(z, Math.hypot(x, y)) / radians])
-    }
-  }
-  return path
-}
 function createMeasureFlagIcon(map: MapLibreMap) {
   if (map.hasImage('atlas-measure-flag')) return
   const canvas = document.createElement('canvas')
-  canvas.width = 56; canvas.height = 80
+  canvas.width = 92
+  canvas.height = 80
   const context = canvas.getContext('2d')
   if (!context) return
+
+  const poleX = canvas.width / 2
   context.lineJoin = 'round'
-  context.strokeStyle = '#10231d'; context.lineWidth = 8
-  context.beginPath(); context.moveTo(13, 7); context.lineTo(13, 76); context.stroke()
-  context.strokeStyle = '#d9fff1'; context.lineWidth = 4
-  context.beginPath(); context.moveTo(13, 7); context.lineTo(13, 76); context.stroke()
-  context.fillStyle = '#d9fff1'
-  context.beginPath(); context.ellipse(13, 77, 8, 2, 0, 0, Math.PI * 2); context.fill()
-  context.fillStyle = '#10231d'
-  context.beginPath(); context.moveTo(13, 7); context.quadraticCurveTo(15, 4, 20, 7); context.lineTo(52, 24); context.quadraticCurveTo(58, 27, 52, 31); context.lineTo(14, 49); context.closePath(); context.fill()
+  context.strokeStyle = '#10231d'
+  context.lineWidth = 3
+
+  context.beginPath()
+  context.moveTo(poleX, 10)
+  context.lineTo(poleX + 39, 10)
+  context.lineTo(poleX + 30, 25.5)
+  context.lineTo(poleX + 39, 41)
+  context.lineTo(poleX, 41)
+  context.closePath()
   context.fillStyle = '#67e3b5'
-  context.beginPath(); context.moveTo(15, 10); context.quadraticCurveTo(17, 8, 20, 10); context.lineTo(50, 25); context.quadraticCurveTo(54, 27, 50, 29); context.lineTo(16, 45); context.closePath(); context.fill()
+  context.fill()
+  context.stroke()
+
+  context.beginPath()
+  context.roundRect(poleX - 6, 3, 12, 75, 6)
+  context.fillStyle = '#52bd99'
+  context.fill()
+  context.stroke()
+
   map.addImage('atlas-measure-flag', context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 })
 }
 function colorForCategory(category: string, customColors: Record<string,string> = {}) {
@@ -271,7 +263,7 @@ export default function App() {
   const [showMapCredits, setShowMapCredits] = useState(false)
   const [notice, setNotice] = useState('')
   const [layers, setLayers] = useState(() => {
-    const defaults = { borders: true, labels: true, currents: true, markers: true, grid: false, smallCountryPoints: false, hoverCountryArea: false }
+    const defaults = { borders: true, labels: true, currents: true, markers: true, showMarkerRatings: false, grid: false, smallCountryPoints: false, hoverCountryArea: false }
     try { return { ...defaults, ...JSON.parse(storage.getItem('world-atlas-map-layers') || '{}') } as typeof defaults }
     catch { return defaults }
   })
@@ -648,9 +640,34 @@ export default function App() {
           } catch (error) { console.error('[World Atlas country boundaries]', error) }
         })
         instance.addSource('atlas-pins', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: [] } })
-        instance.addLayer({ id: 'atlas-pin-dots', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false], layout: { 'icon-image': ['get', 'markIcon'], 'icon-size': 0.8, 'icon-anchor': 'bottom', 'icon-offset': [0,4], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] } })
-        instance.addLayer({ id: 'atlas-pin-favorites', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], true], layout: { 'icon-image': ['get', 'markIcon'], 'icon-size': 0.9, 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] } })
-        instance.addLayer({ id: 'atlas-pin-selected', type: 'symbol', source: 'atlas-pins', layout: { 'icon-image': ['get', 'selectedMarkIcon'], 'icon-size': 0.88, 'icon-anchor': ['case', ['get', 'favorite'], 'center', 'bottom'], 'icon-offset': ['case', ['get', 'favorite'], ['literal', [0,0]], ['literal', [0,4]]], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0] } })
+        instance.addLayer({
+          id: 'atlas-pin-dots', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false],
+          layout: {
+            'icon-image': ['get', 'markIcon'], 'icon-size': 0.8, 'icon-anchor': 'bottom', 'icon-offset': [0, 4],
+            'icon-allow-overlap': true, 'icon-ignore-placement': true,
+          },
+          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] },
+        })
+        instance.addLayer({
+          id: 'atlas-pin-favorites', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], true],
+          layout: {
+            'icon-image': ['get', 'markIcon'], 'icon-size': ['case', ['get', 'rated'], 0.8, 0.9],
+            'icon-anchor': ['case', ['get', 'rated'], 'bottom', 'center'],
+            'icon-offset': ['case', ['get', 'rated'], ['literal', [0, 4]], ['literal', [0, 0]]],
+            'icon-allow-overlap': true, 'icon-ignore-placement': true,
+          },
+          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] },
+        })
+        instance.addLayer({
+          id: 'atlas-pin-selected', type: 'symbol', source: 'atlas-pins',
+          layout: {
+            'icon-image': ['get', 'selectedMarkIcon'], 'icon-size': 0.88,
+            'icon-anchor': ['case', ['get', 'rated'], 'bottom', ['get', 'favorite'], 'center', 'bottom'],
+            'icon-offset': ['case', ['all', ['get', 'favorite'], ['!', ['get', 'rated']]], ['literal', [0, 0]], ['literal', [0, 4]]],
+            'icon-allow-overlap': true, 'icon-ignore-placement': true,
+          },
+          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0] },
+        })
         instance.addSource('atlas-measurement', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-measurement-line', type: 'line', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#67e3b5', 'line-width': 2.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 } })
         createMeasureFlagIcon(instance)
@@ -691,7 +708,8 @@ export default function App() {
         instance.addLayer({ id: 'atlas-current-labels', type: 'symbol', source: 'atlas-currents', layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'name_ru'], 'text-size': 10, 'text-font': ['Noto Sans Regular'], visibility: layers.currents ? 'visible' : 'none' }, paint: { 'text-color': '#e4e8e7', 'text-halo-color': '#101820', 'text-halo-width': 1.5 } })
         installAntarcticaLabel(instance, current.theme, current.language, layersRef.current.labels)
       } catch (error) { console.error('[World Atlas overlays]', error) }
-      syncMapPins(instance, current.places.filter(isCountryPlace), category => colorForCategory(category, current.categoryColors))
+      syncMapPins(instance, current.places.filter(isCountryPlace), category => colorForCategory(category, current.categoryColors),
+        layersRef.current.showMarkerRatings ? current.language : undefined)
       setMapReady(true)
     })
     let hoverFrame=0
@@ -864,8 +882,12 @@ export default function App() {
   }, [map, mapReady, data.projection, data.worldWrap])
 
   useEffect(() => {
-    if (map && mapReady) syncMapPins(map, overviewPlaces, category => colorForCategory(category, data.categoryColors))
-  }, [map, mapReady, overviewPlaces, data.categoryColors])
+    if (map && (!dockExpanded || data.dockTab !== 'Легенда')) previewMapPinColor(map)
+  }, [map, dockExpanded, data.dockTab])
+  useEffect(() => {
+    if (map && mapReady) syncMapPins(map, overviewPlaces, category => colorForCategory(category, data.categoryColors),
+      layers.showMarkerRatings ? data.language : undefined)
+  }, [map, mapReady, overviewPlaces, data.categoryColors, data.language, layers.showMarkerRatings])
   useEffect(() => {
     if(!map || !mapReady || !map.getSource('atlas-pins'))return
     for(const id of previousMapSelection.current)map.removeFeatureState({source:'atlas-pins',id}, 'selected')
@@ -876,7 +898,7 @@ export default function App() {
     if (!map || !mapReady || !map.getSource('atlas-measurement')) return
     const features: any[] = measurePoints.length > 1 ? [{
       type: 'Feature', properties: { kind: 'line' },
-      geometry: { type: 'LineString', coordinates: greatCirclePath(measurePoints) },
+      geometry: measurementRoute(measurePoints),
     }] : []
     measurePoints.forEach((point, index) => features.push({
       type: 'Feature', properties: { kind: 'point', label: String(index + 1) },
@@ -1198,6 +1220,10 @@ export default function App() {
     setCategoryInlineEditing(null)
     setCategoryEditPlaceId(null)
   }
+  function previewCategoryColor(category: string, color: string | null) {
+    const activeMap = activeMapRef.current
+    if (activeMap) previewMapPinColor(activeMap, color === null ? undefined : { category, color })
+  }
   function setCategoryColor(category: string, color: string) {
     setData(current => ({
       ...current, categoryColors: { ...current.categoryColors, [category]: color },
@@ -1427,7 +1453,7 @@ export default function App() {
   const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${dockMaximized ? ' dock-maximized' : ''}${!dockMaximized && data.dockOpen && data.dockHeight >= window.innerHeight - 75 ? ' dock-overlap' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} style={{'--dock-height':dockMaximized?'100dvh':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
     <div className={`map${mapSelectionMode ? ' map-select-mode' : ''}`} ref={mapNode} onPointerDown={beginMapSelection} onPointerMove={moveMapSelection} onPointerUp={endMapSelection} onPointerCancel={endMapSelection} />
     {countrySizeRequested && <Suspense fallback={null}><CountrySizeTool map={map} ready={mapReady} active={countrySizeActive} language={data.language} bottom={data.dockOpen?data.dockHeight+20:75}/></Suspense>}
-    <MapDrawing key={drawingVersion} map={map} storage={storage} language={data.language} active={drawingActive} onClose={()=>setDrawingActive(false)} bottom={data.dockOpen?data.dockHeight+20:75}/>
+    <MapDrawing key={drawingVersion} map={map} storage={storage} language={data.language} active={drawingActive} onClose={()=>setDrawingActive(false)}/>
     {mapSelectionBox && <div className="map-selection-box" style={{ left:mapSelectionBox.left, top:mapSelectionBox.top, width:mapSelectionBox.width, height:mapSelectionBox.height }}/>}
     <div className="map-vignette" />
     {localBasemap && <div className="map-problem" role="status"><b>{t('Резервная карта','Offline map')}</b><span>{t('Детальная подложка недоступна.','The detailed basemap is unavailable.')}</span><button type="button" onClick={() => setMapRetry(retry => retry + 1)}>{t('Повторить загрузку','Retry loading')}</button></div>}
@@ -1455,7 +1481,28 @@ export default function App() {
               <option value="off">{t('Выключены', 'Off')}</option>
             </select>
           </label>
-          <details className="app-settings-layers"><summary>{t('Карта и слои','Map & layers')}</summary><div className="theme-menu"><small>{t('ТЕМА КАРТЫ','MAP THEME')}</small>{MAP_THEMES.map(([value,label])=><button key={value} className={data.theme === value ? 'active' : ''} onClick={() => { save({ theme:value }); setNotice(t('Тема карты обновлена','Map style updated')) }}>{t(value,label)}</button>)}</div><div className="theme-menu-divider"/>{[['borders','Границы стран'],['labels','Подписи и города'],['hoverCountryArea','Площадь страны при наведении'],['currents','Океанические течения'],['markers','Мои места'],['smallCountryPoints','Точки малых островов и стран'],['grid','Сетка координат']].map(([key,label])=><label className="check-row" key={key}><span>{t(label, ({'Границы стран':'Country borders','Подписи и города':'Labels and cities','Площадь страны при наведении':'Country area on hover','Океанические течения':'Ocean currents','Мои места':'My places','Точки малых островов и стран':'Small island and country dots','Сетка координат':'Coordinate grid'} as Record<string,string>)[label] || label)}</span><input type="checkbox" checked={layers[key as keyof typeof layers]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })}/></label>)}</details>
+          <details className="app-settings-layers">
+            <summary>{t('Карта и слои', 'Map & layers')}</summary>
+            <div className="theme-menu">
+              <small>{t('ТЕМА КАРТЫ', 'MAP THEME')}</small>
+              {MAP_THEMES.map(([value, label]) => <button key={value} className={data.theme === value ? 'active' : ''}
+                onClick={() => { save({ theme: value }); setNotice(t('Тема карты обновлена', 'Map style updated')) }}>{t(value, label)}</button>)}
+            </div>
+            <div className="theme-menu-divider"/>
+            {([
+              ['borders', 'Границы стран', 'Country borders'],
+              ['labels', 'Подписи и города', 'Labels and cities'],
+              ['hoverCountryArea', 'Площадь страны при наведении', 'Country area on hover'],
+              ['currents', 'Океанические течения', 'Ocean currents'],
+              ['markers', 'Мои места', 'My places'],
+              ['showMarkerRatings', 'Оценки на метках', 'Ratings on map markers'],
+              ['smallCountryPoints', 'Точки малых островов и стран', 'Small island and country dots'],
+              ['grid', 'Сетка координат', 'Coordinate grid'],
+            ] as const).map(([key, ru, en]) => <label className="check-row" key={key}>
+              <span>{t(ru, en)}</span>
+              <input type="checkbox" checked={layers[key]} onChange={event => setLayers({ ...layers, [key]: event.target.checked })}/>
+            </label>)}
+          </details>
           <details className="app-settings-transfer"><summary>{t('Копия настроек','Settings backup')}</summary><div><button type="button" onClick={exportSettings}>{t('Скачать','Download')}</button><button type="button" onClick={()=>settingsImportNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
           <details className="app-settings-transfer"><summary>{t('Копия данных стран','Country data backup')}</summary><div><button type="button" onClick={()=>void exportAtlas()}>{t('Скачать','Download')}</button><button type="button" onClick={()=>importNode.current?.click()}>{t('Загрузить','Import')}</button></div></details>
           <input ref={settingsImportNode} type="file" accept="application/json,.json" hidden onChange={e=>{void importSettings(e.target.files?.[0]);e.currentTarget.value=''}}/>
@@ -1472,8 +1519,18 @@ export default function App() {
 
 
     <div className="map-footer"><span><Crosshair size={13}/> <span ref={coordsLabel}>{coords.current.lat.toFixed(4)}°, {coords.current.lon.toFixed(4)}°</span></span></div>
-    {(measureActive || measurePoints.length > 0) && <section className="measure-panel" style={{ bottom:data.dockOpen ? data.dockHeight + 48 : 62 }}><div className="measure-panel-title"><span><Ruler size={14}/><b>{t('Измерение расстояния','Distance measurement')}</b></span><button type="button" aria-label={t('Закрыть измерение','Close measurement')} onClick={()=>{measureActiveRef.current=false;setMeasureActive(false);setMeasurePoints([])}}><X size={14}/></button></div><strong>{measurePoints.length > 1 ? formatMeasuredDistance(measuredDistanceKm) : t('Поставьте первую точку на карте','Click the map to place a point')}</strong><small>{measurePoints.length < 2 ? t('Затем добавьте следующую точку','Add another point to measure') : `${measurePoints.length} ${t('точек · расстояние по поверхности Земли','points · distance along Earth’s surface')}`}</small><div className="measure-panel-actions"><button type="button" onClick={()=>setMeasurePoints([])} disabled={!measurePoints.length}>{t('Очистить','Clear')}</button>{measureActive ? <button type="button" onClick={()=>{measureActiveRef.current=false;setMeasureActive(false)}}>{t('Готово','Done')}</button> : <button type="button" onClick={()=>{measureActiveRef.current=true;setMeasureActive(true)}}>{t('Продолжить','Continue')}</button>}</div></section>}
-    {(mapSelectionMode || mapSelectionIds.length > 0) && <section className="map-selection-hud" style={{ bottom:data.dockOpen ? data.dockHeight + 48 : 62 }}><div><LassoSelect size={14}/><b>{mapSelectionIds.length ? `${mapSelectionIds.length} ${t('мест выбрано','places selected')}` : t('Выделение мест','Place selection')}</b></div><small>{mapSelectionMode ? t('Обведите метки на карте или шары в обзоре · Delete удаляет выбранные','Drag around map markers or Overview nodes · Delete removes selected') : t('Выбранные места на карте и в обзоре','Selected places on the map and in Overview')}</small><div className="map-selection-actions">{mapSelectionIds.length > 0 && <><button type="button" onClick={()=>setMapSelectionIds([])}>{t('Снять выделение','Clear selection')}</button><button type="button" className="map-selection-delete" onClick={deleteMapSelection}>{t('Удалить','Delete')} · {mapSelectionIds.length}</button></>}{mapSelectionMode && <button type="button" onClick={()=>{mapSelectionModeRef.current=false;setMapSelectionMode(false);setMapSelectionBox(null)}}>{t('Готово','Done')}</button>}</div></section>}
+    {(measureActive || measurePoints.length > 0) && <section className="measure-panel"><div className="measure-panel-title"><span><Ruler size={14}/><b>{t('Измерение расстояния','Distance measurement')}</b></span><button type="button" aria-label={t('Закрыть измерение','Close measurement')} onClick={()=>{measureActiveRef.current=false;setMeasureActive(false);setMeasurePoints([])}}><X size={14}/></button></div><strong>{measurePoints.length > 1 ? formatMeasuredDistance(measuredDistanceKm) : t('Поставьте первую точку на карте','Click the map to place a point')}</strong><small>{measurePoints.length < 2 ? t('Затем добавьте следующую точку','Add another point to measure') : `${measurePoints.length} ${t('точек · расстояние по поверхности Земли','points · distance along Earth’s surface')}`}</small><div className="measure-panel-actions"><button type="button" onClick={()=>setMeasurePoints([])} disabled={!measurePoints.length}>{t('Очистить','Clear')}</button>{measureActive ? <button type="button" onClick={()=>{measureActiveRef.current=false;setMeasureActive(false)}}>{t('Готово','Done')}</button> : <button type="button" onClick={()=>{measureActiveRef.current=true;setMeasureActive(true)}}>{t('Продолжить','Continue')}</button>}</div></section>}
+    {(mapSelectionMode || mapSelectionIds.length > 0) && <section className="map-selection-hud">
+      <header className="map-selection-title">
+        <span><LassoSelect size={13}/><b>{mapSelectionIds.length ? `${mapSelectionIds.length} ${t('мест выбрано','places selected')}` : t('Выделение мест','Place selection')}</b></span>
+        {mapSelectionMode && <button type="button" onClick={()=>{mapSelectionModeRef.current=false;setMapSelectionMode(false);setMapSelectionBox(null)}}>{t('Готово','Done')}</button>}
+      </header>
+      <small>{mapSelectionMode ? t('Обведите метки на карте или шары в обзоре · Delete удаляет выбранные','Drag around map markers or Overview nodes · Delete removes selected') : t('Выбранные места на карте и в обзоре','Selected places on the map and in Overview')}</small>
+      {mapSelectionIds.length > 0 && <div className="map-selection-actions">
+        <button type="button" onClick={()=>setMapSelectionIds([])}>{t('Снять выделение','Clear selection')}</button>
+        <button type="button" className="map-selection-delete" onClick={deleteMapSelection}>{t('Удалить','Delete')} · {mapSelectionIds.length}</button>
+      </div>}
+    </section>}
 
     {countrySelection && <CountrySheet
       key={countrySelection.placeName ? countrySelection.placeId : countrySelection.code}
@@ -1555,7 +1612,8 @@ export default function App() {
         onOpenPlace={openSavedPlace}
       /> : visibleDockTab === 'Легенда' ? <section className="legend-manager">
   <div className="legend-manager-head">{categoryEditor ? <form className="legend-category-form" onSubmit={e=>{e.preventDefault();saveCategory()}}><input autoFocus value={categoryDraft} onChange={e=>setCategoryDraft(e.target.value)} placeholder={categoryEditor==='add'?t('Название метки','Category name'):t('Новое название','New name')}/><button type="submit" className="table-tool-button">{t('Сохранить','Save')}</button><button type="button" className="table-tool-button" onClick={()=>{setCategoryEditor(null);setCategoryEditTarget('');setCategoryDraft('')}}>{t('Отмена','Cancel')}</button></form> : <button className="table-tool-button" onClick={()=>{setCategoryEditor('add');setCategoryEditTarget('');setCategoryDraft('')}}><Plus size={13}/>{t('Добавить метку','Add category')}</button>}</div>
-  <div className="legend-category-grid">{availableCategories.map(category=>{const count=categoryPlaceCounts[category]??0;const isCustom=!(data.lockedCategories||categories).includes(category);return <article className={`legend-category-card ${isCustom?'is-custom':'is-locked'}`} key={category}><CategoryColorPicker label={t('Цвет метки','Category color')} color={colorForCategory(category,data.categoryColors)} onCommit={color=>setCategoryColor(category,color)}/><div className="legend-category-name">{categoryInlineEditing===category?<input className="legend-category-title-input" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(category,categoryDraft.trim()||category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(category);setCategoryInlineEditing(null)}}}/>:<button type="button" className="legend-category-title" onClick={()=>{setCategoryDraft(categoryLabel(category));setCategoryInlineEditing(category)}}><b>{categoryLabel(category)}</b></button>}<small>{count} {t('мест','places')}</small></div><button type="button" className="legend-color-reset" title={t('Сбросить цвет','Reset color')} aria-label={t('Сбросить цвет категории','Reset category color')} onClick={()=>resetCategoryColor(category)}>↺</button><button aria-label={t("Изменить {0}", "Rename {0}", category)} title={t('Переименовать','Rename')} onClick={()=>{setCategoryEditor('rename');setCategoryEditTarget(category);setCategoryDraft(categoryLabel(category))}}><Pencil size={13}/></button><button aria-label={t('Удалить категорию','Delete category')} title={t('Удалить метку','Delete category')} onClick={()=>deleteCategory(category)}><Trash2 size={13}/></button></article>})}</div>
+  <div className="legend-category-grid">{availableCategories.map(category=>{const count=categoryPlaceCounts[category]??0;const isCustom=!(data.lockedCategories||categories).includes(category);return <article className={`legend-category-card ${isCustom?'is-custom':'is-locked'}`} key={category}><CategoryColorPicker label={t('Цвет метки','Category color')} color={colorForCategory(category,data.categoryColors)}
+      onPreview={color=>previewCategoryColor(category,color)} onCommit={color=>setCategoryColor(category,color)}/><div className="legend-category-name">{categoryInlineEditing===category?<input className="legend-category-title-input" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(category,categoryDraft.trim()||category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(category);setCategoryInlineEditing(null)}}}/>:<button type="button" className="legend-category-title" onClick={()=>{setCategoryDraft(categoryLabel(category));setCategoryInlineEditing(category)}}><b>{categoryLabel(category)}</b></button>}<small>{count} {t('мест','places')}</small></div><button type="button" className="legend-color-reset" title={t('Сбросить цвет','Reset color')} aria-label={t('Сбросить цвет категории','Reset category color')} onClick={()=>resetCategoryColor(category)}>↺</button><button aria-label={t("Изменить {0}", "Rename {0}", category)} title={t('Переименовать','Rename')} onClick={()=>{setCategoryEditor('rename');setCategoryEditTarget(category);setCategoryDraft(categoryLabel(category))}}><Pencil size={13}/></button><button aria-label={t('Удалить категорию','Delete category')} title={t('Удалить метку','Delete category')} onClick={()=>deleteCategory(category)}><Trash2 size={13}/></button></article>})}</div>
   <small className="legend-manager-note">{t('Метки задают цвет и статус мест. Удаление метки также удаляет все места, сохранённые с ней.','Categories set each place status and map color. Deleting a category also deletes every place saved with it.')}</small>
 </section> : visibleDockTab === 'Таблица' ? <div className="table-panel">
   <div className="table-toolbar">
