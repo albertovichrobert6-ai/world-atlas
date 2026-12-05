@@ -4,7 +4,7 @@ import areaData from '../country-data/country-areas.json'
 import { normalizeCountryCode } from './countryCatalog'
 import type { CountryProfile } from './countryProfile'
 
-type Area = { km2: number; source: string; landOnly?: boolean }
+type Area = { km2: number; source: string; landOnly?: boolean; year?: number }
 const areas: Partial<Record<string, Area>> = areaData.overrides
 const yearbookAreas: Partial<Record<string, number>> = areaData.yearbook
 

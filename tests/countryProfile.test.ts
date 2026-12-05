@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { countryIntroduction, countryProfile, currentClaims, entityMatchesCode, fetchCountryProfile } from '../server/countryProfile.ts'
+import { getCountryFacts } from '../src/countryFacts.ts'
 
 const claim = (value: unknown, extra = {}) => ({mainsnak:{datavalue:{value}}, ...extra})
-test('profile facts exclude former and future capitals and deprecated claims', () => {
+test('country identity lookup excludes expired, future and deprecated claims', () => {
   const now = new Date('2026-11-04')
   const old = claim({id:'Qold'},{qualifiers:{P582:[{datavalue:{value:{time:'+1997-12-10T00:00:00Z'}}}]}})
   const future = claim({id:'Qfuture'},{qualifiers:{P580:[{datavalue:{value:{time:'+2030-01-01T00:00:00Z'}}}]}})
@@ -14,14 +15,12 @@ test('the article identity must match the requested country ISO code', () => {
   assert.equal(entityMatchesCode({claims:{P297:[claim('KZ')]}},'KZ'),true)
   assert.equal(entityMatchesCode({claims:{P297:[claim('CG')]}},'CD'),false)
 })
-test('verified country facts retain dates, skip historical capitals and tolerate missing sources', async () => {
+test('country facts use the reviewed snapshot with both a working and a failed article source', async () => {
   const fakeFetch: typeof fetch = async input => {
     const url=String(input)
     let body: unknown
-    if(url.includes('api.worldbank')) body=[{},[{countryiso3code:'KAZ',date:'2025',value:20843754}]]
-    else if(url.includes('/page/summary/')) body={wikibase_item:'Q232',title:'Казахстан',extract:'Казахста́н, устар. Казакста́н — государство, расположенное преимущественно в Центральной Азии и частично в Восточной Европе. Следующее предложение.',content_urls:{desktop:{page:'https://ru.wikipedia.org/wiki/Казахстан'}}}
+    if(url.includes('/page/summary/')) body={wikibase_item:'Q232',title:'Казахстан',extract:'Казахста́н, устар. Казакста́н — государство, расположенное преимущественно в Центральной Азии и частично в Восточной Европе. Следующее предложение.',content_urls:{desktop:{page:'https://ru.wikipedia.org/wiki/Казахстан'}}}
     else if(url.includes('Q232.json')) body={entities:{Q232:{claims:{P297:[claim('KZ')],P36:[claim({id:'Q1520'})],P37:[claim({id:'Q9252'},{qualifiers:{P518:[{datavalue:{value:{id:'Qpart'}}}]}})],P38:[claim({id:'Q173751'}),claim({id:'Qterritory'},{qualifiers:{P518:[{datavalue:{value:{id:'Qpart'}}}]}})],P2046:[claim({amount:'+2724900',unit:'http://www.wikidata.org/entity/Q712226'})]}}}}
-    else if(/Q\d+\.json/.test(url)) body={entities:{[url.match(/(Q\d+)\.json/)![1]]:{labels:{ru:{value:'Проверенная подпись'}}}}}
     else throw new Error('Unexpected source')
     return Response.json(body)
   }
@@ -30,14 +29,16 @@ test('verified country facts retain dates, skip historical capitals and tolerate
   assert.equal(profile.areaKm2,2724910)
   assert.match(profile.areaSource!, /unstats\.un\.org/)
   assert.equal(profile.population?.year,2025)
-  assert.deepEqual(profile.capitals,['Проверенная подпись'])
-  assert.deepEqual(profile.languages,['Проверенная подпись'], 'regional official languages remain visible under Languages')
-  assert.deepEqual(profile.currencies,['Проверенная подпись'])
+  const reviewed = getCountryFacts('KZ', 'ru')!.profile
+  assert.deepEqual(profile.capitals, ['Астана'])
+  assert.deepEqual(profile.languages, reviewed.languages)
+  assert.deepEqual(profile.currencies, reviewed.currencies)
+  assert.equal(profile.factsRevision, reviewed.factsRevision)
   assert.equal(profile.partial,false)
   const offline=await fetchCountryProfile('KZ','ru',async()=>{throw new Error('offline')})
   assert.equal(offline.areaKm2, profile.areaKm2)
   assert.equal(offline.partial,true)
-  assert.deepEqual(offline.capitals,[])
+  assert.deepEqual(offline, { ...reviewed, partial: true })
   assert.equal(offline.summary,undefined)
 })
 
@@ -52,7 +53,6 @@ test('country introductions keep useful numbers and separate population and area
 test('verified articles and facts can use a newly supported language', async () => {
   const fetcher: typeof fetch = async input => {
     const url = new URL(String(input))
-    if (url.hostname === 'api.worldbank.org') return Response.json([{}, []])
     if (url.hostname === 'fr.wikipedia.org' && url.pathname.includes('/page/summary/')) {
       return Response.json({ wikibase_item: 'Q183', title: 'Allemagne', extract: 'L’Allemagne est un pays situé en Europe centrale qui partage ses frontières avec neuf pays. Son territoire s’étend de la mer du Nord et de la mer Baltique aux Alpes bavaroises.',
         content_urls: { desktop: { page: 'https://fr.wikipedia.org/wiki/Allemagne' } } })
@@ -60,7 +60,6 @@ test('verified articles and facts can use a newly supported language', async () 
     if (url.pathname.endsWith('/Q183.json')) return Response.json({ entities: { Q183: {
       claims: { P297: [claim('DE')], P36: [claim({ id: 'Q64' })] }, sitelinks: { frwiki: { title: 'Allemagne' } },
     } } })
-    if (url.pathname.endsWith('/Q64.json')) return Response.json({ entities: { Q64: { labels: { fr: { value: 'Berlin' } } } } })
     return new Response('', { status: 503 })
   }
   const profile = await fetchCountryProfile('DE', 'fr', fetcher)
@@ -70,14 +69,12 @@ test('verified articles and facts can use a newly supported language', async () 
   assert.match(profile.summary!, /Europe centrale/)
 })
 
-test('a failed summary endpoint falls back to a verified introduction and used languages', async () => {
+test('a failed summary endpoint falls back to a verified Wikipedia introduction', async () => {
   const fakeFetch: typeof fetch = async input => {
     const url = new URL(String(input))
-    if (url.hostname === 'api.worldbank.org') return Response.json([{}, []])
     if (url.pathname.includes('/page/summary/')) return new Response('', {status: 503})
     if (url.hostname === 'en.wikipedia.org') return Response.json({query:{pages:{1:{title:'United States',pageprops:{wikibase_item:'Q30'},extract:'The United States is a country in North America. It consists of 50 states and borders Canada and Mexico.'}}}})
     if (url.pathname.includes('Q30.json')) return Response.json({entities:{Q30:{claims:{P297:[claim('US')],P37:[claim({id:'Qdeprecated'},{rank:'deprecated'}),claim({id:'Q9999'},{qualifiers:{P518:[{datavalue:{value:{id:'Qregion'}}}]}})],P2936:[claim({id:'Q1860'},{rank:'preferred'})]}}}})
-    if (url.pathname.includes('Q1860.json')) return Response.json({entities:{Q1860:{labels:{en:{value:'English'}}}}})
     throw new Error('Unexpected source')
   }
   const profile = await fetchCountryProfile('US', 'en', fakeFetch)
@@ -101,18 +98,34 @@ test('retry bypasses a cached partial result instead of returning the same failu
   } finally { globalThis.fetch = originalFetch }
 })
 
-test('Wikidata facts and description survive unavailable Wikipedia articles',async()=>{
+test('the facts endpoint never requests an external article or reuses older cached facts', async () => {
+  const originalFetch = globalThis.fetch
+  const requests: string[] = []
+  globalThis.fetch = async input => {
+    requests.push(String(input))
+    throw new Error('offline')
+  }
+  try {
+    const snapshot = await countryProfile('cn', 'en', true, true)
+    assert.deepEqual(snapshot, getCountryFacts('CN', 'en')!.profile)
+    assert.deepEqual(snapshot.languages, ['Putonghua'])
+    assert.equal(snapshot.summary, undefined)
+    assert.equal(snapshot.partial, false)
+    assert.deepEqual(requests, [])
+    await assert.rejects(countryProfile('ZZ', 'en', false, true), /Unsupported country code/)
+  } finally { globalThis.fetch = originalFetch }
+})
+
+test('a Wikidata description can accompany reviewed facts while Wikipedia is unavailable',async()=>{
   const fakeFetch:typeof fetch=async input=>{
     const url=new URL(String(input))
-    if(url.hostname==='api.worldbank.org')return Response.json([{},[]])
     if(url.hostname==='query.wikidata.org')return Response.json({results:{bindings:[{code:{value:'GG'},item:{value:'http://www.wikidata.org/entity/Q25230'}}]}})
     if(url.pathname.includes('Q25230.json'))return Response.json({entities:{Q25230:{claims:{P297:[claim('GG')],P36:[claim({id:'Q100'})],P2046:[claim({amount:'+78',unit:'http://www.wikidata.org/entity/Q712226'})]},descriptions:{en:{value:'British Crown dependency in the English Channel'}},sitelinks:{enwiki:{title:'Bailiwick of Guernsey'}}}}})
-    if(url.pathname.includes('Q100.json'))return Response.json({entities:{Q100:{labels:{en:{value:'Saint Peter Port'}}}}})
     return new Response('Rate limited',{status:429})
   }
   const profile=await fetchCountryProfile('GG','en',fakeFetch)
   assert.equal(profile.areaKm2,78)
-  assert.deepEqual(profile.capitals,['Saint Peter Port'])
+  assert.deepEqual(profile.capitals,['St. Peter Port'])
   assert.match(profile.summary!,/Crown dependency/)
   assert.equal(profile.entityUrl,'https://www.wikidata.org/wiki/Q25230')
   assert.equal(profile.partial,true)
@@ -123,7 +136,6 @@ test('verified facts are delivered while the article is still pending', { timeou
   const facts = Promise.withResolvers<Awaited<ReturnType<typeof fetchCountryProfile>>>()
   const fakeFetch: typeof fetch = async input => {
     const url = new URL(String(input))
-    if (url.hostname === 'api.worldbank.org') return Response.json([{}, []])
     if (url.hostname === 'query.wikidata.org') return Response.json({ results: { bindings: [{ code: { value: 'AD' }, item: { value: 'http://www.wikidata.org/entity/Q228' } }] } })
     if (url.pathname.includes('Q228.json')) return Response.json({ entities: { Q228: { claims: {
       P297: [claim('AD')], P2046: [claim({ amount: '+468', unit: 'http://www.wikidata.org/entity/Q712226' })],

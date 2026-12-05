@@ -262,7 +262,14 @@ export default function RecordEditor(props:Props) {
       {focusMode ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
         {countryTabs.map(country=><div className="record-country-tab-wrap" key={country.id} onContextMenu={event=>{if(!country.canPin)return;event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}}><button type="button" className="record-country-tab" aria-current={country.id===id} aria-label={country.name} title={country.name} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width={21} alt=""/><span>{country.name}</span></button>{country.canPin&&<button type="button" className="record-country-pin-button" aria-pressed={country.pinned} aria-label={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} title={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} onClick={()=>onTogglePin(country.id)}><NotePinIcon size={10} filled={country.pinned}/></button>}</div>)}
       </div> : null}
-      <div className="record-editor-layout"><button type="button" data-record-tool="focus" title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')} aria-label={text('Скрыть или показать список стран','Toggle country list')} aria-pressed={focusMode} onClick={()=>setFocusMode(!focusMode)}>{focusMode?<PanelLeftOpen/>:<PanelLeftClose/>}</button></div>
+      <div className="record-editor-layout">
+        <button type="button" data-record-tool="focus" aria-pressed={focusMode}
+          title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')}
+          aria-label={text('Скрыть или показать список стран','Toggle country list')}
+          onClick={()=>setFocusMode(!focusMode)}>
+          {focusMode ? <PanelLeftOpen/> : <PanelLeftClose/>}
+        </button>
+      </div>
     </div>
     {imageTextMode&&<div className="record-painter-hint">{text('Нажмите на изображение в том месте, где нужна надпись. Для обычной надписи откройте рисование и выберите «Текст».','Click the image where you want to add text. For a plain label, open Drawing and choose Text.')}<button type="button" onClick={()=>setImageTextMode(false)} aria-label={text('Отменить выбор изображения','Cancel image selection')}><X size={12}/></button></div>}
     {countryMenu&&createPortal(<div className="record-country-menu" role="menu" style={{left:countryMenu.x,top:countryMenu.y}}><button type="button" role="menuitem" onClick={()=>{onTogglePin(countryMenu.id);setCountryMenu(null)}}>{countryTabs.find(country=>country.id===countryMenu.id)?.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')}</button></div>,document.body)}

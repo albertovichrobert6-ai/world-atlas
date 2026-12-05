@@ -11,6 +11,8 @@ export const COASTAL_HIT_LAYER = 'atlas-country-coastal-cover'
 export const SMALL_COUNTRY_LAYER = 'atlas-country-target'
 const countryTileLayer = 'countries'
 const countryTileUrl = new URL('../country-data/country-boundaries.pmtiles', import.meta.url).href
+// Natural Earth 5.1.2 labels this schematic circle as the Baikonur lease limit.
+const baikonurLeaseBoundaryId = 'disputed:36'
 const nationalBorderLayers = ['atlas-country-boundary', 'atlas-country-boundary-disputed']
 const providerBorderLayers = new Set(['boundary_2', 'boundary_disputed', 'boundary_country_outline', 'boundary_country_inner'])
 const countryLabelLayers = ['label_country_1', 'label_country_2', 'label_country_3', 'place_country_1', 'place_country_2', 'local-country-label']
@@ -69,8 +71,10 @@ export function installCountryMapLayers(map: AtlasMap, options: {
       paint: { 'fill-color': land, 'fill-antialias': false } })
   }
   for (const [index, id] of nationalBorderLayers.entries()) {
+    const filter: FilterSpecification = ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'disputed'], index === 1]]
+    if (index === 1) filter.push(['!=', ['get', 'id'], baikonurLeaseBoundaryId])
     layers.push({
-      id, type: 'line', ...source, filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'disputed'], index === 1]],
+      id, type: 'line', ...source, filter,
       layout: { visibility: borders ? 'visible' : 'none', 'line-join': 'round' },
       paint: {
         'line-color': border, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.8, 6, 1.2, 13, 2],

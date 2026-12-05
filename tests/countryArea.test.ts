@@ -27,6 +27,13 @@ test('area keeps small fractions in both languages and overrides older profile v
   const saved = { code: 'VA', areaKm2: 0, summary: 'Cached information', partial: true, capitals: [], languages: [], currencies: [] }
   assert.equal(withCountryArea(saved).areaKm2, 0.44)
   assert.equal(withCountryArea(saved).summary, saved.summary)
-  assert.equal(withCountryArea({ ...saved, code: 'UM' }).areaKm2, undefined)
+  assert.equal(withCountryArea({ ...saved, code: 'ZZ' }).areaKm2, undefined)
   assert.equal(countryArea(' zz '), undefined)
+})
+
+test('area uses the correct units for Kyrgyzstan and a dated land-area estimate for the US outlying islands', () => {
+  assert.equal(countryArea('KG')?.km2, 199949)
+  assert.equal(countryArea('UM')?.km2, 41.4)
+  assert.equal(countryArea('UM')?.year, 2000)
+  assert.equal(countryAreaLabel(countryArea('UM'), 'en'), 'Land area')
 })

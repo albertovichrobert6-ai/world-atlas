@@ -1116,13 +1116,6 @@ export default function App() {
     return Boolean(countrySelection && persistCountryMark(countrySelection, patch))
   }
 
-  function updateFavoritePlace(id: string, patch: Partial<CountryMark>) {
-    const place = dataRef.current.places.find(place => place.id === id && place.favorite)
-    if (place && persistCountryMark({ code: '', placeId: id, lon: place.lon, lat: place.lat }, patch)) return true
-    setNotice(t('Не удалось сохранить изменение', 'Could not save the change'))
-    return false
-  }
-
   function saveRecord(id: string, note: string, noteHtml?: string) {
     const draft = noteDraftRef.current
     if (draft?.place.id === id) {
@@ -1558,10 +1551,8 @@ export default function App() {
         getCountryCode={place=>countryFlagCode(place.country||place.name)}
         getCategoryLabel={categoryLabel}
         getCategoryColor={category=>colorForCategory(category,data.categoryColors)}
-        comparedCodes={comparedCountryCodes}
-        onToggleCompare={(place,code)=>toggleCountryComparison(code,place)}
-        onChangeCategory={(id,category)=>updateFavoritePlace(id,{category})}
-        onRemove={id=>updateFavoritePlace(id,{favorite:false})}
+        selectedPlaceId={selectedCountryPlace?.id}
+        onOpenPlace={openSavedPlace}
       /> : visibleDockTab === 'Легенда' ? <section className="legend-manager">
   <div className="legend-manager-head">{categoryEditor ? <form className="legend-category-form" onSubmit={e=>{e.preventDefault();saveCategory()}}><input autoFocus value={categoryDraft} onChange={e=>setCategoryDraft(e.target.value)} placeholder={categoryEditor==='add'?t('Название метки','Category name'):t('Новое название','New name')}/><button type="submit" className="table-tool-button">{t('Сохранить','Save')}</button><button type="button" className="table-tool-button" onClick={()=>{setCategoryEditor(null);setCategoryEditTarget('');setCategoryDraft('')}}>{t('Отмена','Cancel')}</button></form> : <button className="table-tool-button" onClick={()=>{setCategoryEditor('add');setCategoryEditTarget('');setCategoryDraft('')}}><Plus size={13}/>{t('Добавить метку','Add category')}</button>}</div>
   <div className="legend-category-grid">{availableCategories.map(category=>{const count=categoryPlaceCounts[category]??0;const isCustom=!(data.lockedCategories||categories).includes(category);return <article className={`legend-category-card ${isCustom?'is-custom':'is-locked'}`} key={category}><CategoryColorPicker label={t('Цвет метки','Category color')} color={colorForCategory(category,data.categoryColors)} onCommit={color=>setCategoryColor(category,color)}/><div className="legend-category-name">{categoryInlineEditing===category?<input className="legend-category-title-input" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(category,categoryDraft.trim()||category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(category);setCategoryInlineEditing(null)}}}/>:<button type="button" className="legend-category-title" onClick={()=>{setCategoryDraft(categoryLabel(category));setCategoryInlineEditing(category)}}><b>{categoryLabel(category)}</b></button>}<small>{count} {t('мест','places')}</small></div><button type="button" className="legend-color-reset" title={t('Сбросить цвет','Reset color')} aria-label={t('Сбросить цвет категории','Reset category color')} onClick={()=>resetCategoryColor(category)}>↺</button><button aria-label={t("Изменить {0}", "Rename {0}", category)} title={t('Переименовать','Rename')} onClick={()=>{setCategoryEditor('rename');setCategoryEditTarget(category);setCategoryDraft(categoryLabel(category))}}><Pencil size={13}/></button><button aria-label={t('Удалить категорию','Delete category')} title={t('Удалить метку','Delete category')} onClick={()=>deleteCategory(category)}><Trash2 size={13}/></button></article>})}</div>

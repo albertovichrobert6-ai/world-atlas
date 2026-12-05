@@ -1,5 +1,5 @@
 {
-  "source": "https://unstats.un.org/unsd/demographic-social/products/dyb/documents/DYB2024/table03.pdf",
+  "source": "https://unstats.un.org/unsd/demographic-social/products/dyb/documents/DYB2025/table03.pdf",
   "yearbook": {
     "AD": 468,
     "AE": 71024,
@@ -43,22 +43,22 @@
     "CI": 322462,
     "CK": 236,
     "CL": 756102,
-    "CM": 475650,
+    "CM": 475442,
     "CN": 9600000,
     "CO": 1141748,
-    "CR": 51170,
+    "CR": 51100,
     "CU": 109884,
     "CV": 4033,
     "CW": 444,
     "CY": 9251,
-    "CZ": 78871.01,
+    "CZ": 78871.012617,
     "DE": 357581,
     "DJ": 23200,
     "DK": 42947,
     "DM": 750,
     "DO": 48671,
     "DZ": 2381741,
-    "EC": 257215.3,
+    "EC": 257215.295528,
     "EE": 45399,
     "EG": 1002000,
     "EH": 266000,
@@ -72,7 +72,7 @@
     "FO": 1393,
     "FR": 551500,
     "GA": 267668,
-    "GB": 244376,
+    "GB": 244378,
     "GD": 345,
     "GE": 69700,
     "GF": 83534,
@@ -106,13 +106,13 @@
     "JO": 89318,
     "JP": 377930,
     "KE": 591958,
-    "KG": 199.95,
+    "KG": 199949,
     "KH": 181035,
     "KI": 726.34,
-    "KM": 2235,
+    "KM": 1861,
     "KN": 261,
     "KP": 120538,
-    "KR": 100459.87,
+    "KR": 100472.3966068,
     "KW": 17818,
     "KY": 264,
     "KZ": 2724910,
@@ -120,7 +120,7 @@
     "LB": 10452,
     "LC": 616,
     "LI": 160,
-    "LK": 65610,
+    "LK": 67240,
     "LR": 111369,
     "LS": 30355,
     "LT": 65286,
@@ -137,7 +137,7 @@
     "ML": 1240192,
     "MM": 676577,
     "MN": 1564116,
-    "MO": 33,
+    "MO": 33.4,
     "MP": 457,
     "MQ": 1090.47,
     "MR": 1030700,
@@ -149,7 +149,7 @@
     "MX": 1964375,
     "MY": 330621,
     "MZ": 799380,
-    "NA": 825228.73,
+    "NA": 825228.73113747,
     "NC": 18576,
     "NE": 1267000,
     "NF": 36,
@@ -160,10 +160,10 @@
     "NP": 147181,
     "NR": 21,
     "NU": 260,
-    "NZ": 268164.31,
+    "NZ": 268170,
     "OM": 309980,
     "PA": 75320,
-    "PE": 1285215.6,
+    "PE": 1285216,
     "PF": 3687,
     "PG": 462840,
     "PH": 300000,
@@ -175,7 +175,7 @@
     "PT": 92225.2,
     "PW": 459,
     "PY": 406752,
-    "QA": 11636.81,
+    "QA": 11682,
     "RE": 2510.2,
     "RO": 238398,
     "RS": 88444,
@@ -185,7 +185,7 @@
     "SB": 28896,
     "SC": 457,
     "SE": 438574,
-    "SG": 735.6,
+    "SG": 736.3,
     "SI": 20273,
     "SJ": 62422,
     "SK": 49035,
@@ -272,6 +272,11 @@
       "source": "https://jncc.gov.uk/our-work/uk-overseas-territory-protected-area-statistics/",
       "landOnly": true
     },
+    "HM": {
+      "km2": 412,
+      "source": "https://github.com/factbook/cache.factbook.json/blob/d81154954b8bd62cb72473f9aa1e1a499945f836/antarctica/hm.json",
+      "landOnly": true
+    },
     "IO": {
       "km2": 50.2,
       "source": "https://jncc.gov.uk/our-work/uk-overseas-territory-protected-area-statistics/",
@@ -305,6 +310,12 @@
       "source": "https://www.bas.ntpc.gov.tw/uploaddowndoc?dis=bas21&file=bas21%2F202611121154210.pdf&filedisplay=%E6%96%B0%E5%8C%97%E5%B8%82%E9%87%8D%E8%A6%81%E7%B5%B1%E8%A8%88%E9%80%9F%E5%A0%B111510.pdf&flag=doc",
       "landOnly": true
     },
+    "UM": {
+      "km2": 41.4,
+      "source": "https://www2.census.gov/programs-surveys/decennial/2000/data/phc/phc-3-01-pt1.pdf#page=43",
+      "landOnly": true,
+      "year": 2000
+    },
     "VA": {
       "km2": 0.44,
       "source": "https://www.vaticanstate.va/en/state-and-government/general-informations/geography.html"
@@ -314,8 +325,5 @@
       "source": "https://askapi.rks-gov.net/Custom/ad576c29-10f6-44e3-89e3-652bd6cd2a39.pdf"
     }
   },
-  "unavailable": [
-    "HM",
-    "UM"
-  ]
+  "unavailable": []
 }

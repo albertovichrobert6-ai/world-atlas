@@ -281,6 +281,40 @@
 }
 .country-facts dt { color: var(--card-muted); flex: none; }
 .country-facts dd { margin: 0; color: var(--card-subtle); font-weight: 600; overflow-wrap: anywhere; }
+.country-facts > .country-languages-fact { max-width: min(100%, 240px); white-space: nowrap; }
+.country-languages-fact dd { min-width: 0; }
+.country-languages-fact button {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 100%;
+  padding: 0;
+  font-weight: inherit;
+}
+.country-languages-fact button:hover { color: var(--card-accent); }
+.country-language-preview { overflow: hidden; text-overflow: ellipsis; }
+.country-language-more { flex: none; color: var(--card-accent); }
+.country-languages-popover {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: normal;
+  border: 1px solid var(--card-line);
+  border-radius: 9px;
+  background: var(--card-bg);
+  color: var(--card-text);
+  box-shadow: 0 5px 16px #0004;
+  font-size: 12px;
+}
+.country-languages-popover:focus-visible { outline: 1px solid var(--card-accent); }
+.country-languages-popover ul { margin: 0; padding: 0; list-style: none; }
+.country-languages-popover li { display: grid; gap: 2px; padding: 6px 0; }
+.country-languages-popover li + li { border-top: 1px solid var(--card-line); }
+.country-languages-popover small { color: var(--card-muted); font-weight: 400; }
 
 .country-summary { margin-top: 15px; color: var(--card-subtle); line-height: 1.65; }
 .country-summary p { margin: 0; }
@@ -297,9 +331,9 @@
 .country-sources { display: grid; gap: 5px; margin-top: 8px; }
 .country-sources a { display: flex; align-items: center; gap: 5px; color: var(--card-subtle); font-size: 11px; text-decoration: none; }
 .country-sources a:hover { text-decoration: underline; }
-.country-profile-loading, .country-facts-unavailable { color: var(--card-muted); font-size: 11px; }
-.country-facts-unavailable { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
-.country-facts-unavailable button { padding: 1px 0; color: var(--card-accent); }
+.country-sources small { color: var(--card-muted); font-size: 11px; }
+.country-sources a svg { flex: none; }
+.country-article-unavailable button { padding: 1px 0; color: var(--card-accent); }
 
 .country-mode-menu {
   position: fixed;

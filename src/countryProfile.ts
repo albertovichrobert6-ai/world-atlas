@@ -9,5 +9,6 @@ export type CountryProfile = {
   areaSource?: string
   population?: { value: number; year: number; url: string }
   entityUrl?: string
+  factsRevision?: string
   partial: boolean
 }

@@ -2,6 +2,7 @@ node_modules/
 dist/
 desktop/generated/
 release/
+/World Atlas.lnk
 data/postgresql/
 data/postgresql.log
 data/pgpass.tmp

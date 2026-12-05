@@ -67,7 +67,6 @@ export default function CountryConstellation({ places, categories, categoryCount
   const transformRef=useRef<ZoomTransform>(initialCamera)
   const hoveredRef=useRef<AtlasGraphNode|null>(null)
   const drawRef=useRef<()=>void>(()=>{})
-  const mapMoveRef=useRef<()=>void>(()=>{})
   const lastMapMotionRef=useRef(-Infinity)
   const openingClockRef=useRef<{time:number;paintedAt:number}|null>(null)
   const callbacksRef=useRef({onSelect,onToggleFavorite,onSelectionChange,onOpenNote})
@@ -97,7 +96,6 @@ export default function CountryConstellation({ places, categories, categoryCount
     const onMove = (event: object) => {
       if ('atlasViewportResize' in event || stageRef.current?.closest('.dock-maximized')) return
       lastMapMotionRef.current = performance.now()
-      mapMoveRef.current()
     }
     map.on('move', onMove)
     return () => { map.off('move', onMove) }
@@ -222,7 +220,6 @@ export default function CountryConstellation({ places, categories, categoryCount
     if(draggedNodeRef.current&&(!liveIds.has(draggedNodeRef.current.id)||arrivals.has(draggedNodeRef.current.id)))draggedNodeRef.current=null
     const physics=constellationForce<AtlasGraphNode,AtlasGraphLink>(nodes,graphSettings,layoutView,()=>draggedNodeRef.current,footprint,!ambientMotion)
     let graphFrame: number | null = null
-    let mapTimer = 0
     let overGraph = stage.matches(':hover')
     let stageVisible = false
     let previousFrameAt = 0
@@ -242,22 +239,7 @@ export default function CountryConstellation({ places, categories, categoryCount
     const previousPositions = new Map<string, {x: number; y: number}>()
     const scheduleFrame = () => {
       if (!stageVisible || document.hidden || graphFrame !== null) return
-      const waiting = 125 - (performance.now() - lastMapMotionRef.current)
-      if (openingUntil === -Infinity && waiting > 0 && !departures.size && !overGraph && !draggedNodeRef.current && !panning && !graphSelectionRef.current) {
-        if (!mapTimer) mapTimer = window.setTimeout(() => { mapTimer = 0; scheduleFrame() }, waiting)
-        return
-      }
       graphFrame = requestAnimationFrame(frame)
-    }
-    mapMoveRef.current = () => {
-      // Map movement can defer idle drift. The entrance clock keeps running,
-      // so cancelling its frames here would skip visible steps on startup.
-      if (openingUntil !== -Infinity || overGraph || draggedNodeRef.current || panning || graphSelectionRef.current) return
-      if (graphFrame !== null) cancelAnimationFrame(graphFrame)
-      graphFrame = null
-      previousFrameAt = 0
-      accumulated = 0
-      scheduleFrame()
     }
     const frame = (now: number) => {
       graphFrame = null
@@ -268,7 +250,9 @@ export default function CountryConstellation({ places, categories, categoryCount
         Math.hypot(targetCamera.x - current.x, targetCamera.y - current.y) > .06
       const openingFrame = openingUntil !== -Infinity
       const responsive = openingFrame || overGraph || interacting || departures.size > 0 || now < animateUntil
-      if (!responsive && !warmupTicks && previousFrameAt && now - previousFrameAt < 29) {
+      // Draw idle motion less often while the map is moving, without postponing it until the gesture ends.
+      const idleFrameInterval = now - lastMapMotionRef.current < 125 ? 45 : 29
+      if (!responsive && !warmupTicks && previousFrameAt && now - previousFrameAt < idleFrameInterval) {
         if (ambientMotion) scheduleFrame()
         return
       }
@@ -527,12 +511,6 @@ export default function CountryConstellation({ places, categories, categoryCount
         const isSelected=selectedIdsRef.current.includes(node.id)
         context.strokeStyle=isSelected?'#ffffff':node===activeNode||node.place.favorite?colorForCategory(node.place.category,categoryColors):'rgba(229,238,242,.72)'
         context.lineWidth=(isSelected?2.8:node===activeNode?2:1.2)/transform.k;context.beginPath();context.arc(x,y,r+(isSelected?2:0),0,Math.PI*2);context.stroke()
-        if (node === pulled) {
-          context.lineWidth = 1 / transform.k
-          context.beginPath()
-          context.arc(x, y, r + 3 / transform.k, 0, Math.PI * 2)
-          context.stroke()
-        }
         if(node.place.favorite){
           const sx=x+r*.82,sy=y-r*.82,size=11
           context.globalAlpha=opacity;context.font=`${size/transform.k}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.lineWidth=3/transform.k;context.strokeStyle='#11151b';context.strokeText('★',sx,sy);context.fillStyle=colorForCategory(node.place.category,categoryColors);context.fillText('★',sx,sy)
@@ -746,7 +724,6 @@ export default function CountryConstellation({ places, categories, categoryCount
     return () => {
       stageVisible = false
       drawRef.current = () => {}
-      mapMoveRef.current = () => {}
       lastGraphFrame.current = {
         nodes: lastRendered,
         links: links.map(link => ({
@@ -758,7 +735,6 @@ export default function CountryConstellation({ places, categories, categoryCount
       observer.disconnect()
       document.removeEventListener('visibilitychange', resize)
       if (graphFrame !== null) cancelAnimationFrame(graphFrame)
-      window.clearTimeout(mapTimer)
       if (lastRendered.size || !nodes.length) {
         layoutPositions.clear()
         for (const node of nodes) layoutPositions.set(node.id, {

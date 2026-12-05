@@ -2,6 +2,8 @@
 setlocal
 pushd "%~dp0" || exit /b 1
 
+if not exist "World Atlas.lnk" powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\create-launcher-shortcut.ps1"
+
 if exist ".tools\node-v24.22.0-win-x64\node.exe" (
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start-atlas.ps1"
     if errorlevel 1 goto failed

@@ -121,7 +121,8 @@
 .rating-control{display:flex;align-items:center;gap:6px;min-width:0;margin-top:5px}.rating-stars{display:flex;align-items:center;gap:0}.rating-star-button{width:18px;height:24px;padding:0;border:0;background:transparent;color:#f3bd62;display:grid;place-items:center}.rating-star-button:hover{transform:scale(1.12)}.rating-star{position:relative;display:block;line-height:0;color:#f3bd62}.rating-star>svg:first-child{fill:transparent;stroke:currentColor;opacity:.72}.rating-star .rating-star-fill{position:absolute;left:0;top:0;fill:currentColor;stroke:currentColor;opacity:1}.rating-number{display:flex!important;align-items:center;gap:2px!important;margin:0!important;color:var(--muted)!important;font-size:9px!important;white-space:nowrap}.rating-number input{box-sizing:border-box;width:44px!important;height:26px!important;margin:0!important;padding:0 4px!important;border:1px solid var(--line)!important;border-radius:6px!important;background:var(--panel2)!important;color:var(--text)!important;text-align:center;font-size:10px!important;appearance:textfield}.rating-number input::-webkit-inner-spin-button,.rating-number input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.score-row .rating-control{margin:0 0 0 auto;gap:4px}.score-row .rating-star-button{width:16px;height:22px}.score-row .rating-star svg{width:13px;height:13px}.score-row .rating-number input{width:39px!important;height:22px!important;font-size:9px!important}.rating-field{display:block;min-width:0;margin-top:10px;font-size:10px;color:var(--subtle)}.rating-field>.rating-control{margin-top:5px}.edit-modal .rating-number input{height:30px!important;width:44px!important}
 
 /* Tighter atlas navigation with favorites as a first-class tab. */
-.dock-head{gap:14px}
+.dock{--dock-tools-right:8px;--dock-tool-width:27px}
+.dock-head{gap:14px;padding-right:var(--dock-tools-right)}
 .dock-heading{min-width:150px}
 .dock-tabs{gap:3px}
 .dock-tabs button{padding-inline:9px}
@@ -135,10 +136,10 @@
 .constellation-heading>span i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
 .constellation-stage{position:relative;flex:1;min-height:0;isolation:isolate;touch-action:none;overflow:hidden;background-image:radial-gradient(circle at 18% 22%,#d9f7ed18 0 1px,transparent 1.5px),radial-gradient(circle at 73% 68%,#d9f7ed12 0 1px,transparent 1.5px),radial-gradient(circle at 46% 83%,#d9f7ed12 0 1px,transparent 1.5px);background-size:173px 131px,211px 163px,277px 181px}
 .constellation-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:default}
-.constellation-stat-rail{position:absolute;z-index:2;top:17px;right:31px;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none;color:var(--muted)}
+.constellation-stat-rail{position:absolute;z-index:2;top:17px;right:calc(var(--dock-tools-right) + (var(--dock-tool-width) - 15px)/2);display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none;color:var(--muted)}
 .constellation-stat-rail>div{display:flex;align-items:center;gap:6px;min-height:17px;font:600 12px Manrope,sans-serif;white-space:nowrap}
 .constellation-stat-rail>div>svg{flex:none;color:var(--muted)}
-.constellation-stat-rail>div>b{color:var(--text);font:600 12px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.constellation-stat-rail>div>b,.constellation-stat-rail .count-tooltip-anchor>b{color:var(--text);font:600 12px Manrope,sans-serif;font-variant-numeric:tabular-nums}
 .constellation-stat-rail em{font:400 9px Manrope,sans-serif;color:var(--muted);font-style:normal}
 .constellation-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--muted);text-align:center;pointer-events:none}
 .constellation-empty>svg{color:var(--green)}
@@ -157,8 +158,8 @@
 .graph-settings select,.graph-settings-reset{display:block;width:100%;margin-top:4px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--subtle);font:inherit;font-size:9px}
 .graph-settings-reset{margin-top:9px;color:var(--green);cursor:pointer}
 .dock-actions{flex:0 0 auto;gap:2px}
-.dock-actions button{flex:0 0 27px;width:27px}
-@media(max-width:1100px){.dock-body:has(.atlas-constellation){display:flex;overflow:hidden}.constellation-heading{align-items:center;min-height:35px;flex-wrap:nowrap}.dock-head{gap:8px;padding:0 10px}.dock-heading{min-width:130px}.dock-tabs button{padding-inline:6px;gap:4px}.dock-tabs button span{font-size:9px}.dock-actions{gap:0}.dock-actions button{flex-basis:25px;width:25px}}
+.dock-actions button{flex:0 0 var(--dock-tool-width);width:var(--dock-tool-width)}
+@media(max-width:1100px){.dock{--dock-tools-right:6px;--dock-tool-width:25px}.dock-body:has(.atlas-constellation){display:flex;overflow:hidden}.constellation-heading{align-items:center;min-height:35px;flex-wrap:nowrap}.dock-head{gap:8px;padding-left:10px;padding-right:var(--dock-tools-right)}.dock-heading{min-width:130px}.dock-tabs button{padding-inline:6px;gap:4px}.dock-tabs button span{font-size:9px}.dock-actions{gap:0}}
 @media(max-width:700px){.constellation-heading{gap:6px;padding:2px 0}.constellation-heading>span{gap:5px;font-size:7px;letter-spacing:.9px}.constellation-add{height:23px;margin-left:2px;padding:0 6px;font-size:8px}.constellation-stat-rail{right:5px;gap:8px}.constellation-stat-rail>div{font-size:10px}.constellation-stat-rail>div>b{font-size:10px}.graph-settings{right:58px;width:min(250px,calc(100vw - 70px))}.dock-heading{min-width:36px}.dock-heading>div{display:none}.dock-head{gap:4px;padding:0 5px}.dock-tabs button{padding-inline:5px;gap:3px}.dock-tabs button span{font-size:8px}.dock-actions button{flex-basis:23px;width:23px}}
 @media(max-height:760px){.constellation-heading{min-height:35px}.constellation-stage{min-height:0}}
 .modal-head>.edit-favorite-toggle{width:34px;height:34px;flex:0 0 34px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--muted);display:grid;place-items:center}
@@ -211,7 +212,6 @@
 
 .legend-manager{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:start;align-items:start;gap:12px}.legend-manager .legend-category-grid{grid-column:1;grid-row:1}.legend-manager .legend-manager-head{grid-column:2;grid-row:1;justify-content:flex-end}.legend-manager .legend-manager-note{grid-column:1 / -1;grid-row:2}
 
-.constellation-stat-rail .count-tooltip-anchor>b{color:var(--text);font:600 12px Manrope,sans-serif;font-variant-numeric:tabular-nums}
 
 .dock-actions button[data-dock-action="country-size"]{padding:0}
 .country-size-mark{

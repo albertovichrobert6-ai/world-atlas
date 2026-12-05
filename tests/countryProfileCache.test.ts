@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cachedCountryProfile, refreshCountryProfile } from '../src/countryProfileCache.ts'
+import { getCountryFacts } from '../src/countryFacts.ts'
 
 test('profile requests share in-flight work and retain verified values after malformed or failed updates', async () => {
   const original=globalThis.fetch
@@ -10,6 +11,8 @@ test('profile requests share in-flight work and retain verified values after mal
   try {
     const [a,b]=await Promise.all([refreshCountryProfile('US','en'),refreshCountryProfile('US','en')])
     assert.equal(count,1);assert.deepEqual(a,b)
+    assert.deepEqual(a.capitals, getCountryFacts('US','en')!.profile.capitals)
+    assert.equal(a.factsRevision, getCountryFacts('US','en')!.profile.factsRevision)
     assert.equal(cachedCountryProfile('US','en')?.summary,'Verified')
     assert.equal(cachedCountryProfile('US','ru'),null)
     globalThis.fetch=async()=>new Response(JSON.stringify({code:'US',partial:true,capitals:[],languages:[],currencies:[]}))

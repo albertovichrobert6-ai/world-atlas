@@ -257,6 +257,12 @@
     "pt": "Tempos de adição",
     "de": "Additionszeiten"
   },
+  "Administrative centre": {
+    "fr": "Centre administratif",
+    "es": "Centro administrativo",
+    "pt": "Centro administrativo",
+    "de": "Verwaltungssitz"
+  },
   "Air and nutrition": {
     "fr": "Air et nutrition",
     "es": "Aire y nutrición",
@@ -797,12 +803,6 @@
     "pt": "Feche as configurações do gráfico",
     "de": "Schließen Sie die Diagrammeinstellungen"
   },
-  "Close country actions": {
-    "fr": "Fermer les actions du pays",
-    "es": "Acciones cercanas al país",
-    "pt": "Ações próximas do país",
-    "de": "Länderaktionen schließen"
-  },
   "Close country details": {
     "fr": "Fermer la fiche du pays",
     "es": "Cerrar la ficha del país",
@@ -1043,12 +1043,6 @@
     "pt": "Não foi possível salvar o áudio. Faça o download para manter uma cópia.",
     "de": "Audio konnte nicht gespeichert werden. Laden Sie es herunter, um eine Kopie zu behalten."
   },
-  "Could not save the change": {
-    "fr": "Impossible d'enregistrer la modification",
-    "es": "No se pudo guardar el cambio",
-    "pt": "Não foi possível salvar a alteração",
-    "de": "Die Änderung konnte nicht gespeichert werden"
-  },
   "Could not save the note": {
     "fr": "Impossible d'enregistrer la note",
     "es": "No se pudo guardar la nota",
@@ -1150,18 +1144,6 @@
     "es": "Indicadores de país y sus calificaciones.",
     "pt": "Indicadores de país e suas classificações.",
     "de": "Länderindikatoren und Ihre Bewertungen."
-  },
-  "Country information could not be loaded.": {
-    "fr": "Les informations de pays n'ont pas pu être chargées.",
-    "es": "No se pudo cargar la información del país.",
-    "pt": "As informações do país não puderam ser carregadas.",
-    "de": "Länderinformationen konnten nicht geladen werden."
-  },
-  "Country not identified": {
-    "fr": "Pays non identifié",
-    "es": "País no identificado",
-    "pt": "País não identificado",
-    "de": "Land nicht identifiziert"
   },
   "Country note": {
     "fr": "Note de pays",
@@ -1330,6 +1312,12 @@
     "es": "Fecha no disponible",
     "pt": "Data indisponível",
     "de": "Datum nicht verfügbar"
+  },
+  "Declared capital": {
+    "fr": "Capitale déclarée",
+    "es": "Capital declarada",
+    "pt": "Capital declarada",
+    "de": "Erklärte Hauptstadt"
   },
   "Delete": {
     "fr": "Supprimer",
@@ -1595,6 +1583,12 @@
     "pt": "País duplicado",
     "de": "Doppeltes Land"
   },
+  "Economic capital": {
+    "fr": "Capitale économique",
+    "es": "Capital económica",
+    "pt": "Capital econômica",
+    "de": "Wirtschaftshauptstadt"
+  },
   "Edit": {
     "fr": "Éditer",
     "es": "Editar",
@@ -1744,6 +1738,12 @@
     "es": "Tabla de exportación a CSV",
     "pt": "Exportar tabela para csv",
     "de": "Tabelle in CSV exportieren"
+  },
+  "Facts reviewed {0}": {
+    "fr": "Données vérifiées le {0}",
+    "es": "Datos verificados el {0}",
+    "pt": "Dados verificados em {0}",
+    "de": "Daten geprüft am {0}"
   },
   "FAO · % of population · reporting floor 2.5%": {
     "fr": "FAO · % de la population · Déclaration 2,5 %",
@@ -2159,6 +2159,12 @@
     "pt": "Itálico",
     "de": "Kursiv"
   },
+  "Judicial capital": {
+    "fr": "Capitale judiciaire",
+    "es": "Capital judicial",
+    "pt": "Capital judiciária",
+    "de": "Justizhauptstadt"
+  },
   "Justify": {
     "fr": "Justifier",
     "es": "Justificar",
@@ -2236,6 +2242,12 @@
     "es": "Sistema jurídico",
     "pt": "Sistema legal",
     "de": "Rechtssystem"
+  },
+  "Legislative capital": {
+    "fr": "Capitale législative",
+    "es": "Capital legislativa",
+    "pt": "Capital legislativa",
+    "de": "Sitz des Parlaments"
   },
   "Less": {
     "fr": "Moins",
@@ -2315,17 +2327,17 @@
     "pt": "Morava aqui",
     "de": "Lebte hier"
   },
+  "Loading article…": {
+    "fr": "Chargement de l’article…",
+    "es": "Cargando el artículo…",
+    "pt": "Carregando o artigo…",
+    "de": "Artikel wird geladen…"
+  },
   "Loading audio…": {
     "fr": "Chargement audio…",
     "es": "Cargando audio…",
     "pt": "Carregando áudio…",
     "de": "Audio laden…"
-  },
-  "Loading country facts…": {
-    "fr": "Chargement de la fiche du pays…",
-    "es": "Cargando datos del país…",
-    "pt": "Carregando dados do país…",
-    "de": "Länderdaten werden geladen…"
   },
   "Loading data…": {
     "fr": "Chargement des données…",
@@ -2380,6 +2392,12 @@
     "es": "Calificaciones más bajas",
     "pt": "Avaliações mais baixas",
     "de": "Niedrigste Bewertungen"
+  },
+  "Main language": {
+    "fr": "Langue principale",
+    "es": "Idioma principal",
+    "pt": "Idioma principal",
+    "de": "Hauptsprache"
   },
   "MAP THEME": {
     "fr": "THÈME DE LA CARTE",
@@ -2590,18 +2608,6 @@
     "es": "Mover sección hacia arriba",
     "pt": "Mova a seção para cima",
     "de": "Abschnitt nach oben bewegen"
-  },
-  "Move to": {
-    "fr": "Déménager à",
-    "es": "Mover a",
-    "pt": "Mover para",
-    "de": "Ziehen nach"
-  },
-  "Move to category": {
-    "fr": "Passer à la catégorie",
-    "es": "Mover a la categoría",
-    "pt": "Mover para a categoria",
-    "de": "In die Kategorie wechseln"
   },
   "Music equalizer": {
     "fr": "Égaliseur de musique",
@@ -2926,6 +2932,12 @@
     "es": "De",
     "pt": "Fora",
     "de": "Aus"
+  },
+  "Official language": {
+    "fr": "Langue officielle",
+    "es": "Idioma oficial",
+    "pt": "Idioma oficial",
+    "de": "Amtssprache"
   },
   "Offline map": {
     "fr": "Carte hors ligne",
@@ -3341,6 +3353,12 @@
     "pt": "Atualizando dados…",
     "de": "Daten erneuern…"
   },
+  "Regional official language": {
+    "fr": "Langue officielle régionale",
+    "es": "Idioma oficial regional",
+    "pt": "Idioma oficial regional",
+    "de": "Regionale Amtssprache"
+  },
   "Regions": {
     "fr": "Régions",
     "es": "Regiones",
@@ -3545,6 +3563,12 @@
     "pt": "Repita o carregamento",
     "de": "Wiederholen Sie das Laden"
   },
+  "Retry loading article": {
+    "fr": "Réessayer de charger l’article",
+    "es": "Volver a cargar el artículo",
+    "pt": "Tentar carregar o artigo novamente",
+    "de": "Artikel erneut laden"
+  },
   "Ridge": {
     "fr": "Crêtes",
     "es": "Curvas superpuestas",
@@ -3574,6 +3598,12 @@
     "es": "Filas",
     "pt": "Linhas",
     "de": "Reihen"
+  },
+  "Royal capital": {
+    "fr": "Capitale royale",
+    "es": "Capital real",
+    "pt": "Capital real",
+    "de": "Königliche Hauptstadt"
   },
   "Rule of law": {
     "fr": "Règle de loi",
@@ -3725,6 +3755,12 @@
     "pt": "Procurando lugares…",
     "de": "Orte suchen…"
   },
+  "Seat of government": {
+    "fr": "Siège du gouvernement",
+    "es": "Sede del Gobierno",
+    "pt": "Sede do governo",
+    "de": "Regierungssitz"
+  },
   "Section": {
     "fr": "Section",
     "es": "Sección",
@@ -3839,6 +3875,12 @@
     "pt": "Mostrar país no mapa",
     "de": "Land auf der Karte anzeigen"
   },
+  "Show language list: {0}": {
+    "fr": "Afficher la liste des langues : {0}",
+    "es": "Mostrar la lista de idiomas: {0}",
+    "pt": "Mostrar a lista de idiomas: {0}",
+    "de": "Sprachliste anzeigen: {0}"
+  },
   "Show the whole world": {
     "fr": "Montrez le monde entier",
     "es": "Mostrar el mundo entero",
@@ -3886,12 +3928,6 @@
     "es": "Algunas fuentes no se pudieron cargar. Las publicaciones en caché exitosas siguen disponibles.",
     "pt": "Algumas fontes não puderam ser carregadas. Publicações em cache bem-sucedidas permanecem disponíveis.",
     "de": "Einige Quellen konnten nicht geladen werden. Erfolgreiche zwischengespeicherte Publikationen bleiben verfügbar."
-  },
-  "Some sources could not be refreshed.": {
-    "fr": "Certaines sources n'ont pas pu être rafraîchies.",
-    "es": "Algunas fuentes no se pudieron actualizar.",
-    "pt": "Algumas fontes não puderam ser atualizadas.",
-    "de": "Einige Quellen konnten nicht aktualisiert werden."
   },
   "Sort": {
     "fr": "Sorte",
@@ -4474,6 +4510,12 @@
     "es": "Trabajo / Negocio",
     "pt": "Trabalho/Negócios",
     "de": "Arbeit / Geschäft"
+  },
+  "Working language": {
+    "fr": "Langue de travail",
+    "es": "Idioma de trabajo",
+    "pt": "Idioma de trabalho",
+    "de": "Arbeitssprache"
   },
   "Workspace name": {
     "fr": "Nom de l'espace de travail",

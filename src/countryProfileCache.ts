@@ -1,5 +1,6 @@
 import type { CountryProfile } from './countryProfile'
 import { withCountryArea } from './countryArea'
+import { isLanguage } from './language'
 
 const profiles = new Map<string, CountryProfile>()
 const requests = new Map<string, Promise<CountryProfile>>()
@@ -26,6 +27,15 @@ function validProfile(value: unknown, code: string): value is CountryProfile {
 export function cachedCountryProfile(code: string, language: string) {
   return profiles.get(`${code}:${language}`) ?? null
 }
+
+async function applyReviewedFacts(profile: CountryProfile, language: string) {
+  if (!isLanguage(language)) return withCountryArea(profile)
+  const { getCountryFacts } = await import('./countryFacts')
+  const facts = getCountryFacts(profile.code, language)
+  if (!facts) return withCountryArea(profile)
+  return { ...profile, ...facts.profile, partial: profile.partial }
+}
+
 export async function restoreCountryProfile(code: string, language: string) {
   const key = `${code}:${language}`
   if (profiles.has(key)) return profiles.get(key)!
@@ -36,48 +46,37 @@ export async function restoreCountryProfile(code: string, language: string) {
     request.onsuccess = () => {
       const entry = request.result
       if (entry?.version === 1 && validProfile(entry.profile, code)) {
-        if (!profiles.has(key)) profiles.set(key, withCountryArea(entry.profile))
-        resolve(profiles.get(key)!)
+        void applyReviewedFacts(entry.profile, language).then(profile => {
+          if (!profiles.has(key)) profiles.set(key, profile)
+          resolve(profiles.get(key)!)
+        }).catch(() => resolve(null))
       } else resolve(null)
     }
     request.onerror = () => resolve(null)
   })
 }
 
-async function requestProfile(url: string, code: string) {
+async function requestProfile(url: string, code: string, language: string) {
   const response = await fetch(url)
   if (!response.ok) throw new Error('Profile unavailable')
   const value: unknown = await response.json()
   if (!validProfile(value, code)) throw new Error('Invalid country profile')
-  return withCountryArea(value)
-}
-
-export function fetchCountryFacts(code: string, language: string) {
-  const key = `${code}:${language}:facts`
-  const running = requests.get(key)
-  if (running) return running
-  const request = requestProfile(`/api/country/${code}?lang=${language}&stage=facts`, code)
-    .finally(() => requests.delete(key))
-  requests.set(key, request)
-  return request
+  return applyReviewedFacts(value, language)
 }
 
 export function refreshCountryProfile(code: string, language: string, refresh = false) {
   const key = `${code}:${language}`
   const running = requests.get(key)
   if (running) return running
-  const request = requestProfile(`/api/country/${code}?lang=${language}${refresh ? '&refresh=1' : ''}`, code)
+  const request = requestProfile(`/api/country/${code}?lang=${language}${refresh ? '&refresh=1' : ''}`, code, language)
     .then(async value => {
       const previous = cachedCountryProfile(code, language) ?? (value.partial ? await restoreCountryProfile(code, language) : null)
-      const profile: CountryProfile = previous && value.partial ? {
-        ...previous, ...value,
-        summary: value.summary || previous.summary,
-        article: value.article || previous.article,
+      const keepPreviousArticle = value.partial && previous?.summary && (!value.summary || previous.article)
+      const profile: CountryProfile = keepPreviousArticle ? {
+        ...value,
+        summary: previous.summary,
+        article: previous.article,
         entityUrl: value.entityUrl || previous.entityUrl,
-        capitals: value.capitals.length ? value.capitals : previous.capitals,
-        languages: value.languages.length ? value.languages : previous.languages,
-        currencies: value.currencies.length ? value.currencies : previous.currencies,
-        population: value.population ?? previous.population,
       } : value
       profiles.set(key, profile)
       void openDatabase().then(db => {

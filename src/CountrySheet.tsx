@@ -1,4 +1,4 @@
-import { translate, translator } from './translate'
+import { translator } from './translate'
 import { type Language, localeFor } from './language'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ChevronDown, ExternalLink, X } from 'lucide-react'
@@ -6,12 +6,14 @@ import { CompareIcon } from './CompareIcon'
 import { CountryCategoryPalette, type CategoryMotion, type CardMotionPreference } from './CountryCategoryPalette'
 import { CountryCardTooltip, useCountryCardTooltip } from './CountryCardTooltip'
 import { CountryRating } from './CountryRating'
+import { CountryLanguagesFact } from './CountryLanguagesFact'
 import { savedPlaceRating } from './favoritePlaces'
 import { FlagImage } from './FlagImage'
 import type { CountryProfile } from './countryProfile'
+import type { CapitalRole, CountryFactsView } from './countryFacts'
 import { countryArea, countryAreaLabel, formatCountryArea } from './countryArea'
 import { compactCountryFactOrder } from './countryFactLayout'
-import { cachedCountryProfile, fetchCountryFacts, restoreCountryProfile, refreshCountryProfile } from './countryProfileCache'
+import { cachedCountryProfile, restoreCountryProfile, refreshCountryProfile } from './countryProfileCache'
 import { useCountrySheetLayout } from './useCountrySheetLayout'
 import './country-sheet.css'
 
@@ -27,9 +29,15 @@ export type CountryMark = {
 
 export const emptyCountryMark: CountryMark = { category: '', score: 0, scoreExplicit: false, note: '', favorite: false }
 
-function hasCountryDetails(profile: CountryProfile | null) {
-  return Boolean(profile && (profile.summary || profile.population ||
-    profile.capitals.length || profile.languages.length || profile.currencies.length))
+const capitalRoleLabels: Record<CapitalRole, [string, string]> = {
+  capital: ['Столица', 'Capital'],
+  administrative: ['Административный центр', 'Administrative centre'],
+  legislative: ['Законодательная столица', 'Legislative capital'],
+  judicial: ['Судебная столица', 'Judicial capital'],
+  royal: ['Королевская столица', 'Royal capital'],
+  seat: ['Местонахождение правительства', 'Seat of government'],
+  declared: ['Провозглашённая столица', 'Declared capital'],
+  economic: ['Экономическая столица', 'Economic capital'],
 }
 
 type Props = {
@@ -62,9 +70,10 @@ export default function CountrySheet({
   const mark = saved ?? emptyCountryMark
   const rating = savedPlaceRating(saved)
   const area = countryArea(code)
+  const [facts, setFacts] = useState<CountryFactsView | null>(null)
+  const countryFacts = facts?.profile.code === code && facts.language === language ? facts : null
   const [profile, setProfile] = useState<CountryProfile | null>(() => cachedCountryProfile(code, language))
   const [loading, setLoading] = useState(true)
-  const hasDetails = hasCountryDetails(profile)
   const [retry, setRetry] = useState(0)
   const [sourceOpen, setSourceOpen] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
@@ -91,24 +100,28 @@ export default function CountrySheet({
 
   useEffect(() => {
     if (!code || mode === 'mini') return
+    let active = true
+    void import('./countryFacts').then(({ getCountryFacts }) => {
+      if (active) setFacts(getCountryFacts(code, language))
+    }).catch(() => {})
+    return () => { active = false }
+  }, [code, language, mode === 'mini'])
+
+  useEffect(() => {
+    if (!code || mode !== 'full') return
     let active = true, received = false
     const cached = cachedCountryProfile(code, language)
     setProfile(cached)
     setLoading(true)
     void restoreCountryProfile(code, language).then(value => {
-      if (active && !received && hasCountryDetails(value)) setProfile(value)
+      if (active && !received && value?.summary) setProfile(value)
     }).catch(() => {})
-    if (!hasCountryDetails(cached) && !retry) {
-      void fetchCountryFacts(code, language).then(value => {
-        if (active && !received) setProfile(current => hasCountryDetails(current) ? current : value)
-      }).catch(() => {})
-    }
     void refreshCountryProfile(code, language, Boolean(retry)).then(value => {
       received = true
       if (active) setProfile(value)
     }).catch(() => {}).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [code, language, mode === 'mini', retry])
+  }, [code, language, mode === 'full', retry])
 
   useLayoutEffect(() => {
     const list = factsNode.current
@@ -132,7 +145,7 @@ export default function CountrySheet({
     items.forEach(item => observer.observe(item))
     arrange()
     return () => observer.disconnect()
-  }, [profile, mode, loading, language])
+  }, [countryFacts, mode, language])
 
   const number = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 1 })
   const compactNumber = (value: number) => value.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 })
@@ -142,6 +155,19 @@ export default function CountrySheet({
   const tipLabel = tipCategory && categories.includes(tipCategory) ? categoryLabel(tipCategory) : ''
   const resizeLabel = text('Изменить размер карточки', 'Resize country card')
   const modeLabel = text('Вид карточки', 'Card view')
+  const factsProfile = countryFacts?.profile
+  const factLabels = {
+    area: countryAreaLabel(area, language),
+    languages: text('Языки', 'Languages'),
+    currencies: text('Валюта', 'Currency'),
+    capitals: text('Столица', 'Capital'),
+    population: text('Население', 'Population'),
+  }
+  const capitalTitle = countryFacts?.capitals.map(({ name, role }) =>
+    role === 'capital' ? name : `${name} · ${text(...capitalRoleLabels[role])}`).join('\n')
+  const reviewedDate = sourceOpen && countryFacts && new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium', timeZone: 'UTC',
+  }).format(new Date(countryFacts.reviewedOn))
   const modes = [
     { id: 'mini', label: text('Мини', 'Mini') },
     { id: 'compact', label: text('Компактная', 'Compact') },
@@ -244,38 +270,29 @@ export default function CountrySheet({
             placeholder={text('Что для вас важно в этой стране?', 'What matters to you about this country?')}
             onChange={event => reportSave(onCommit({ note: event.target.value }))}/>
         </label>
-        {code && <section className="country-sheet-about" aria-label={text('О стране', 'About the country')} aria-busy={loading && !hasDetails}>
+        {code && <section className="country-sheet-about" aria-label={text('О стране', 'About the country')}>
             <dl ref={factsNode} className="country-facts">
-              <div data-country-area={code} title={formatCountryArea(area, language)}>
-                <dt>{countryAreaLabel(area, language)}</dt><dd>{formatCountryArea(area, language, true)}</dd>
+              <div data-country-area={code} title={formatCountryArea(area, language) + (area?.year ? ` · ${area.year}` : '')}>
+                <dt>{factLabels.area}</dt><dd>{formatCountryArea(area, language, true)}</dd>
               </div>
-              {!!profile?.languages?.length && <div title={profile.languages.join(', ')}>
-                <dt>{text('Языки', 'Languages')}</dt><dd>{profile.languages.join(', ')}</dd>
+              {countryFacts && <CountryLanguagesFact items={countryFacts.languages} language={language}/>}
+              {!!factsProfile?.currencies.length && <div title={factsProfile.currencies.join(', ')}>
+                <dt>{factLabels.currencies}</dt><dd>{factsProfile.currencies.join(', ')}</dd>
               </div>}
-              {!!profile?.currencies?.length && <div title={profile.currencies.join(', ')}>
-                <dt>{text('Валюта', 'Currency')}</dt><dd>{profile.currencies.join(', ')}</dd>
+              {mode === 'full' && !!factsProfile?.capitals.length && <div title={capitalTitle}>
+                <dt>{factLabels.capitals}</dt><dd>{factsProfile.capitals.join(', ')}</dd>
               </div>}
-              {mode === 'full' && !!profile?.capitals?.length && <div title={profile.capitals.join(', ')}>
-                <dt>{text('Столица', 'Capital')}</dt><dd>{profile.capitals.join(', ')}</dd>
-              </div>}
-              {mode === 'full' && profile?.population && <div title={number(profile.population.value) + ' · ' + profile.population.year}>
-                <dt>{text('Население', 'Population')}</dt><dd>{compactNumber(profile.population.value)}</dd>
+              {mode === 'full' && factsProfile?.population && <div title={number(factsProfile.population.value) + ' · ' + factsProfile.population.year}>
+                <dt>{factLabels.population}</dt><dd>{compactNumber(factsProfile.population.value)}</dd>
               </div>}
             </dl>
-            {loading && !hasDetails && <div className="country-profile-loading" role="status">{text('Загружаю справку…', 'Loading country facts…')}</div>}
-            {!loading && (!profile || profile.partial) && <small className="country-facts-unavailable">
-              {hasDetails
-                ? text('Не удалось обновить часть источников.', 'Some sources could not be refreshed.')
-                : text('Не удалось загрузить справку о стране.', 'Country information could not be loaded.')}
-              <button type="button" onClick={() => setRetry(value => value + 1)}>{text('Повторить', 'Retry')}</button>
-            </small>}
         {mode==='full'&&profile?.summary&&<div className={'country-summary'+(summaryOpen?' is-expanded':'')}>
           <p ref={summaryNode} lang={profile.article?.language}>{profile.summary}</p>
           {(summaryOpen||summaryClipped)&&<button type="button" aria-expanded={summaryOpen} onClick={()=>setSummaryOpen(open=>!open)}>
             {summaryOpen?text('Свернуть текст','Less'):text('Ещё','More')}
           </button>}
         </div>}
-        {mode === 'full' && (area || profile?.article || profile?.entityUrl || profile?.population) && <div className="country-source-controls">
+        {mode === 'full' && <div className="country-source-controls">
             <button
               type="button"
               className="country-source-toggle"
@@ -284,13 +301,22 @@ export default function CountrySheet({
             >{text('Источники', 'Sources')}<ChevronDown size={10}/></button>
         </div>}
         {mode === 'full' && sourceOpen && <div className="country-sources">
-            {area && <a href={area.source} target="_blank" rel="noreferrer">{countryAreaLabel(area, language)}<ExternalLink size={10}/></a>}
+            {reviewedDate && <small>{text('Данные проверены {0}', 'Facts reviewed {0}', reviewedDate)}</small>}
+            {countryFacts && (Object.keys(factLabels) as (keyof typeof factLabels)[]).flatMap(key =>
+              countryFacts.sources[key].map(source => <a key={`${key}:${source.url}`} href={source.url} target="_blank" rel="noreferrer">
+                {factLabels[key]}{key === 'population' && factsProfile?.population ? ` (${factsProfile.population.year})` : ''} · {source.name}<ExternalLink size={10}/>
+              </a>))}
             {profile?.article && <>
-              <a href={profile.article.url} target="_blank" rel="noreferrer">{translate(language, "Wikipedia ·", "Wikipedia ·")}{profile.article.title}<ExternalLink size={10}/></a>
+              <a href={profile.article.url} target="_blank" rel="noreferrer">Wikipedia · {profile.article.title}<ExternalLink size={10}/></a>
               <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0 · {text('сокращённый текст', 'abridged text')}</a>
             </>}
             {profile?.entityUrl && <a href={profile.entityUrl} target="_blank" rel="noreferrer">Wikidata · CC0<ExternalLink size={10}/></a>}
-            {profile?.population && <a href={profile.population.url} target="_blank" rel="noreferrer">{translate(language, "World Bank ·", "World Bank ·")}{profile.population.year}<ExternalLink size={10}/></a>}
+            {loading && !profile?.summary && <small role="status">{text('Загружаю статью…', 'Loading article…')}</small>}
+            {!loading && (!profile?.summary || profile.partial) && <small className="country-article-unavailable">
+              <button type="button" onClick={() => setRetry(value => value + 1)}>
+                {text('Повторить загрузку статьи', 'Retry loading article')}
+              </button>
+            </small>}
         </div>}
       </section>}
       </>}

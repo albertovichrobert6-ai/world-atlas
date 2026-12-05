@@ -1,16 +1,17 @@
 .records-rich-editor{position:relative;min-width:0;min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden}
-.record-format-bar{display:flex;align-items:center;gap:5px;flex:none;min-width:0;min-height:41px;padding:4px 8px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 75%,var(--panel2))}
+.record-format-bar{display:flex;align-items:center;gap:5px;flex:none;min-width:0;min-height:41px;padding:4px var(--dock-tools-right) 4px 8px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 75%,var(--panel2))}
 .record-editor-modes,.record-editor-layout,.record-tool-group{display:flex;align-items:center;gap:2px;flex:none}
 .record-editor-modes{padding-right:5px;border-right:1px solid var(--line)}
-.record-editor-layout{padding-left:5px;border-left:1px solid var(--line)}
 .record-format-scroll{display:flex;align-items:center;min-width:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:6px;overscroll-behavior-x:contain}
 .record-format-scroll::-webkit-scrollbar{display:none;width:0;height:0}
 .record-tool-group{border-right:1px solid var(--line);padding-right:6px}
 .record-tool-group:last-child{border:0;padding-right:0}
 .records-panel .record-format-bar button{height:28px;width:27px;min-width:27px;flex:none;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--subtle);font-size:12px}
+.record-editor-layout{padding-left:5px;border-left:1px solid var(--line)}
+.records-panel .record-format-bar .record-editor-layout button{width:var(--dock-tool-width);min-width:var(--dock-tool-width)}
 .record-format-bar button>svg{width:15px;height:15px;flex:none}
-.records-panel .record-format-bar button:hover:not(:disabled){background:var(--panel2);border-color:var(--line);color:var(--text)}
-.records-panel .record-format-bar button[aria-pressed=true]{color:var(--record-note);background:color-mix(in srgb,var(--record-note) 12%,transparent);border-color:color-mix(in srgb,var(--record-note) 25%,transparent)}
+.records-panel .record-format-bar button:hover:not(:disabled){color:var(--text)}
+.records-panel .record-format-bar button[aria-pressed=true]{color:var(--record-note)}
 .record-format-bar select{height:28px;max-width:68px;min-width:0;border:0;border-radius:4px;padding:0 3px;background:var(--panel);color:var(--subtle);font-size:10px;cursor:pointer}
 .record-format-bar .record-font-size{width:51px}
 .record-format-bar select:disabled{opacity:.35;cursor:default}
@@ -111,7 +112,7 @@
 .record-microphone-settings small{font-size:10px;line-height:1.5;color:var(--rp-muted)}
 .record-audio-playback-error{margin:8px 0 0;color:var(--muted);font-size:11px}
 @keyframes record-mic-pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.record-voice-status>i{animation:none}}
-@media(max-width:1150px){.records-document .record-edit-surface{padding:16px 20px}.record-format-bar{padding-inline:5px;gap:3px}.records-panel .record-format-bar button{width:26px;min-width:26px}}
+@media(max-width:1150px){.records-document .record-edit-surface{padding:16px 20px}.record-format-bar{padding-left:5px;gap:3px}.records-panel .record-format-bar button{width:26px;min-width:26px}}
 
 .record-current-country{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;flex:none}.record-editor-content,.record-editor-prose{width:100%;max-width:100%}.record-edit-surface :is(img,svg,video,audio,canvas){max-width:100%}.record-edit-surface .tableWrapper{width:100%;overflow-x:auto}
 
