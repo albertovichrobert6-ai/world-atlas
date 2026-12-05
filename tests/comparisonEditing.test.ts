@@ -2,7 +2,46 @@
 import assert from 'node:assert/strict'
 import { comparisonRatingActions, moveById, replaceComparisonCountries, resetComparisonRatings, restoreComparisonRatings, transferCriterion, updateComparisonRating, type RatingReset } from '../src/comparisonEditing.ts'
 import { MAX_COMPARISON_COUNTRIES } from '../src/comparisonLimits.ts'
-import { calculateTotals, CRITERION_GROUPS, type CompareScore, type CompareCountry, type UserScore } from '../src/comparisonModel.ts'
+import { calculateTotals, CRITERION_GROUPS, summarizeUserRatings, type CompareScore, type CompareCountry, type UserScore } from '../src/comparisonModel.ts'
+
+test('rating insights include zero, follow the current criteria, and survive reset and restore', () => {
+  const [crime, law, stability] = CRITERION_GROUPS[0].criteria
+  const groups = [
+    { ...CRITERION_GROUPS[0], criteria: [crime, law] },
+    { ...CRITERION_GROUPS[1], criteria: [] },
+  ]
+  const state = {
+    groups,
+    countries: [{code:'US',name:'United States',category:'',experience:'never' as const}],
+    users: {US:{[crime.id]:0,[law.id]:{value:10,updatedAt:''},[stability.id]:{value:null,note:'Later',updatedAt:''}}},
+  }
+  assert.deepEqual(summarizeUserRatings([], state.users.US), {
+    rated:0,total:0,remaining:0,fraction:0,status:'not-rated',average:null,
+  })
+  assert.deepEqual(summarizeUserRatings(groups[0].criteria), {
+    rated:0,total:2,remaining:2,fraction:0,status:'not-rated',average:null,
+  })
+  assert.deepEqual(summarizeUserRatings(groups[0].criteria, state.users.US), {
+    rated:2,total:2,remaining:0,fraction:1,status:'complete',average:5,
+  })
+  const expandedCriteria = [...groups[0].criteria, stability]
+  assert.deepEqual(summarizeUserRatings(expandedCriteria, state.users.US), {
+    rated:2,total:3,remaining:1,fraction:2/3,status:'provisional',average:5,
+  })
+
+  const moved = transferCriterion(groups, groups[0].id, groups[1].id, law.id)
+  assert.equal(summarizeUserRatings(moved[0].criteria, state.users.US).average, 0)
+  assert.equal(summarizeUserRatings(moved[1].criteria, state.users.US).average, 10)
+  assert.equal(summarizeUserRatings(moved.flatMap(group => group.criteria), state.users.US).fraction, 1)
+
+  const deleted = [{ ...moved[0], criteria: [] }, moved[1]]
+  assert.equal(summarizeUserRatings(deleted.flatMap(group => group.criteria), state.users.US).average, 10)
+  const reset = resetComparisonRatings({...state,groups:moved}, null, 'reset')
+  assert.equal(summarizeUserRatings(moved[0].criteria, reset.users.US).status, 'not-rated')
+  const restored = restoreComparisonRatings(reset, null, 'restored')
+  assert.equal(summarizeUserRatings(moved[0].criteria, restored.users.US).average, 0)
+  assert.equal(summarizeUserRatings(moved[1].criteria, restored.users.US).status, 'complete')
+})
 
 test('section and full resets are reversible independently, preserving notes and zero ratings',()=>{
   const countries:CompareCountry[]=['AT','US'].map(code=>({code,name:code,category:'',experience:'never'}))

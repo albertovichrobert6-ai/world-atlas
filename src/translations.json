@@ -587,6 +587,12 @@
     "pt": "Categoria",
     "de": "Kategorie"
   },
+  "Category average": {
+    "fr": "Moyenne de la catégorie",
+    "es": "Media de la categoría",
+    "pt": "Média da categoria",
+    "de": "Kategoriedurchschnitt"
+  },
   "Category color": {
     "fr": "Catégorie Couleur",
     "es": "Categoría Color",
@@ -1097,6 +1103,12 @@
     "pt": "Área ao passar o cursor",
     "de": "Fläche beim Zeigen"
   },
+  "Could not load the country outline. Select the country again to retry.": {
+    "fr": "Impossible de charger le contour du pays. Sélectionnez de nouveau le pays pour réessayer.",
+    "es": "No se pudo cargar el contorno del país. Selecciónalo de nuevo para reintentar.",
+    "pt": "Não foi possível carregar o contorno do país. Selecione o país novamente para tentar de novo.",
+    "de": "Der Länderumriss konnte nicht geladen werden. Wählen Sie das Land erneut aus."
+  },
   "Country borders": {
     "fr": "Frontières nationales",
     "es": "Fronteras nacionales",
@@ -1252,6 +1264,12 @@
     "es": "Criterios actuales {0} de {1} . Secciones suficientemente cubiertas {2} de {3} .",
     "pt": "Critérios atuais {0} de {1} . Seções suficientemente cobertas {2} de {3} .",
     "de": "Aktuelle Kriterien {0} von {1}. Ausreichend abgedeckte Abschnitte {2} von {3}."
+  },
+  "Complete": {
+    "fr": "Terminée",
+    "es": "Completa",
+    "pt": "Concluída",
+    "de": "Abgeschlossen"
   },
   "Current data": {
     "fr": "Données actuelles",
@@ -3059,6 +3077,12 @@
     "pt": "Período",
     "de": "Periode"
   },
+  "Personal country rating": {
+    "fr": "Note personnelle du pays",
+    "es": "Valoración personal del país",
+    "pt": "Avaliação pessoal do país",
+    "de": "Persönliche Länderbewertung"
+  },
   "Personal comparison name": {
     "fr": "Nom de la comparaison personnelle",
     "es": "Nombre de comparación personal",
@@ -3221,6 +3245,12 @@
     "pt": "Conclusão Primária / 10, limitada a 10. A relação bruta pode exceder 100%; É um proxy de conclusão, não de qualidade de aprendizagem.",
     "de": "Primärer Abschluss / 10, begrenzt auf 10. Die Bruttoquote kann 100% überschreiten; Es ist ein Abschluss-Proxy, nicht Lernqualität."
   },
+  "Provisional": {
+    "fr": "Provisoire",
+    "es": "Provisional",
+    "pt": "Provisória",
+    "de": "Vorläufig"
+  },
   "Prospects": {
     "fr": "Perspectives",
     "es": "Perspectivas",
@@ -3262,6 +3292,12 @@
     "es": "Valoración",
     "pt": "Avaliação",
     "de": "Bewertung"
+  },
+  "Rating completion": {
+    "fr": "Progression de l’évaluation",
+    "es": "Progreso de la evaluación",
+    "pt": "Progresso da avaliação",
+    "de": "Bewertungsfortschritt"
   },
   "Rating ring": {
     "fr": "Anneau d'évaluation",
@@ -4834,6 +4870,18 @@
     "es": "{0} es {1} veces más grande",
     "pt": "{0} é {1} vezes maior",
     "de": "{0} ist {1} mal größer"
+  },
+  "{0} of {1} criteria rated": {
+    "fr": "{0} critères évalués sur {1}",
+    "es": "{0} de {1} criterios evaluados",
+    "pt": "{0} de {1} critérios avaliados",
+    "de": "{0} von {1} Kriterien bewertet"
+  },
+  "{0} remaining": {
+    "fr": "{0} à évaluer",
+    "es": "{0} por evaluar",
+    "pt": "{0} por avaliar",
+    "de": "{0} verbleibend"
   },
   "{0} out of 10": {
     "fr": "{0} sur 10",

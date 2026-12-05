@@ -2,13 +2,16 @@ import { createRequire } from 'node:module'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 import { geoArea, geoContains } from 'd3'
 import { buildCoastalCover, refineCountryCoasts } from './country-coasts.mjs'
 import { writeCountryTiles } from './country-tiles.mjs'
 
-const [mapshaperPath, inputDirectory] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const [mapshaperPath, inputDirectory] = args.filter(arg => arg !== '--size-only')
+const sizeOnly = args.includes('--size-only')
 if (!mapshaperPath || !isAbsolute(mapshaperPath)) {
-  throw new Error('Usage: node scripts/build-country-map.mjs <absolute path to mapshaper> [local source directory]')
+  throw new Error('Usage: node scripts/build-country-map.mjs <absolute path to mapshaper> [local source directory] [--size-only]')
 }
 const mapshaper = createRequire(import.meta.url)(mapshaperPath)
 const sourceUrl = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/'
@@ -86,8 +89,8 @@ const output = await mapshaper.applyCommands([
 const naturalEarthDetail = JSON.parse(output['detail.geojson'])
 const detail = await refineCountryCoasts(mapshaper, naturalEarthDetail, ocean, codes,
   inputDirectory && join(inputDirectory, 'terrae-2026.10'))
-const anchors = JSON.parse(output['anchors.geojson'])
 const isArea = feature => feature.geometry?.type === 'Polygon' || feature.geometry?.type === 'MultiPolygon'
+const anchors = JSON.parse(output['anchors.geojson'])
 const splitCountries = world => world.features.filter(isArea).flatMap(feature => {
   const parts = polygons(feature.geometry).map(coordinates => {
     const area = geoArea({ type: 'Polygon', coordinates: coordinates.map(ring => ring.slice().reverse()) }) * 6371 ** 2
@@ -114,9 +117,32 @@ async function simplifyWorld(world, countryParts, minimumArea, tolerance, precis
   return JSON.parse(result['tier.geojson'])
 }
 const countryParts = splitCountries(detail)
+const regional = await simplifyWorld(detail, countryParts, 0.8, ['dp', 'interval=650m'], 0.00001)
+const countryShapes = world => new Map(world.features.filter(isArea)
+  .map(feature => [feature.properties.iso_a2, feature.geometry]))
+const outlines = countryShapes(detail)
+const previews = countryShapes(regional)
+const outlineIndex = {}
+const outlineBlocks = []
+let outlineOffset = 0
+for (const code of codes) {
+  const geometry = outlines.get(code)
+  if (!geometry) throw new Error(`Missing detailed outline for ${code}`)
+  const vertices = polygons(geometry).reduce((total, polygon) => total + polygon.reduce((sum, ring) => sum + ring.length, 0), 0)
+  // Store each country separately so selecting it only reads and decodes that shape.
+  const block = gzipSync(JSON.stringify({ geometry, preview: vertices > 15_000 ? previews.get(code) : undefined }))
+  outlineIndex[code] = [outlineOffset, block.length]
+  outlineBlocks.push(block)
+  outlineOffset += block.length
+}
+await Promise.all([
+  writeFile(new URL('country-size-outlines.bin', countryDirectory), Buffer.concat(outlineBlocks)),
+  writeFile(new URL('country-size-outlines-index.json', countryDirectory), JSON.stringify(outlineIndex) + '\n'),
+])
+if (sizeOnly) process.exit(0)
+
 const bootstrap = await simplifyWorld(naturalEarthDetail, splitCountries(naturalEarthDetail), 150, ['weighted', '0.6%'], 0.0001)
 const overview = await simplifyWorld(detail, countryParts, 64, ['dp', 'interval=6km'], 0.0001)
-const regional = await simplifyWorld(detail, countryParts, 0.8, ['dp', 'interval=650m'], 0.00001)
 const lineParts = geometry => geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates
 const edgeKey = (a, b) => {
   const start = vertexKey(a), end = vertexKey(b)

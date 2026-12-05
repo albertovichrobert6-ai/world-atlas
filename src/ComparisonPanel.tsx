@@ -3,7 +3,7 @@ import { languages, localeFor, type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { ComparisonObservationDetails } from './ComparisonObservationDetails'
 import { ComparisonCoverageDetails } from './ComparisonCoverageDetails'
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { BookOpen, ChevronDown, ChevronRight, Eraser, Medal, Plus, Settings2, Star, Undo2, X } from 'lucide-react'
 import { buildCountryCandidates, normalizeCountryCode, type CountryCandidate } from './countryCatalog'
@@ -11,6 +11,8 @@ import ComparisonManager from './ComparisonManager'
 
 import InlineName from './InlineName'
 import { comparisonRatingActions, moveById, replaceComparisonCountries, resetComparisonRatings, restoreComparisonRatings, transferCriterion, updateComparisonRating } from './comparisonEditing'
+import { getRatingColor } from './comparisonRatingColor'
+import { CategoryAverage, DataCoverage, RatingCompletion } from './ComparisonRatingInsights'
 import { MAX_COMPARISON_COUNTRIES } from './comparisonLimits'
 import './comparison.css'
 import { useWorkspace } from './WorkspaceContext'
@@ -18,7 +20,7 @@ import { useComparisonData } from './useComparisonData'
 import type { SavedComparison, WorkspaceComparison } from './useWorkspaceComparison'
 import {
   calculateComparisonTotals, comparisonBasis, comparisonScoreFormatter, COMPARISON_CATALOG_VERSION, DEMO_COUNTRIES,
-  displayedComparisonPlaces, resolveComparisonScores, topGaps,
+  displayedComparisonPlaces, ratingCompletion, resolveComparisonScores, summarizeUserRatings, topGaps,
   type CompareCountry, type CountryTotals, type CriterionGroup, type DataSource, type Experience, type InternetScore, type UserScore,
 } from './comparisonModel'
 
@@ -47,7 +49,7 @@ function formatScore(value:number|null|undefined,language:Language) { return val
 function scoreCoverage(total: CountryTotals | undefined) {
   const current=total?.scoredCount??0
   return {
-    current:`${current}/${total?.eligibleCount??0}`,
+    completion:ratingCompletion(current,total?.eligibleCount??0),
     inScore:total?.dataBasis==='shared'?total.indexCount:current,
   }
 }
@@ -154,8 +156,9 @@ function observationValue(source:DataSource,language:Language,fullPrecision=fals
   return `${source.qualifier ? source.qualifier + ' ' : ''}${formats[language].format(source.value)}`
 }
 
-function CompareCell({ country, criterionId, criterionLabel, entry, user, language, onSave, onHoverCountry, personalOnly }: {
-  personalOnly?:boolean; country:CompareCountry; criterionId:string; criterionLabel:string; entry?:InternetScore; user:UserScore|number|null; language:Language; onSave:(value:number|null,note:string)=>void; onHoverCountry?:(code:string|null)=>void
+function CompareCell({ country, criterionId, criterionLabel, entry, user, language, onSave, onPreviewRating, onHoverCountry, personalOnly }: {
+  personalOnly?:boolean; country:CompareCountry; criterionId:string; criterionLabel:string; entry?:InternetScore; user:UserScore|number|null; language:Language; onSave:(value:number|null,note:string)=>void
+  onPreviewRating:(code:string,criterionId:string,value:number|null)=>void; onHoverCountry?:(code:string|null)=>void
 }) {
   const userValue = typeof user === 'number' ? user : user?.value ?? null
   const userNote = typeof user === 'object' && user ? user.note || '' : ''
@@ -166,8 +169,20 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
   const ratingButton = useRef<HTMLInputElement>(null)
   useEffect(()=>()=>dragCleanup.current?.(),[])
   const text = translator(language)
-  const displayedRating=sliderDraft??userValue
-  const sliderValue = displayedRating ?? 5
+  const typedRating = ratingDraft === null ? null : parseRatingDraft(ratingDraft)
+  const draftRating = sliderDraft === null ? typedRating : Math.round(sliderDraft * 2) / 2
+  const displayedRating = draftRating ?? userValue
+  useLayoutEffect(()=>{
+    if(draftRating===null)return
+    onPreviewRating(country.code,criterionId,draftRating)
+    return ()=>onPreviewRating(country.code,criterionId,null)
+  },[country.code,criterionId,draftRating,onPreviewRating])
+  const previewRating = sliderDraft ?? displayedRating
+  const sliderValue = previewRating ?? 5
+  const ratingStyle = {
+    '--rating-color': getRatingColor(previewRating),
+    '--rating-progress': `${(previewRating ?? 0) * 10}%`,
+  } as CSSProperties
   const data = entry?.value ?? null
   const gap = data!=null&&displayedRating!=null ? displayedRating-data : null
   const tone = gap===null?'neutral':gap>.04?'higher':gap<-.04?'lower':'equal'
@@ -184,7 +199,6 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
     const pointerId=event.pointerId
     const preview={value:sliderValue}
     drag.current=preview
-    setSliderDraft(preview.value)
     let frame=0
     const cleanup=()=>{
       cancelAnimationFrame(frame)
@@ -215,7 +229,7 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
   function editRatingDirectly() {
     setRatingDraft(userValue===null?'':formatScore(userValue,language))
   }
-  return <div className="compare-cell" data-criterion={criterionId} data-country={country.code} data-tone={tone}
+  return <div className="compare-cell" data-criterion={criterionId} data-country={country.code} data-tone={tone} style={ratingStyle}
     onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
     <div className="compare-cell-top">
       {observation?<span className="compare-raw-observation" title={`${observationValue(observation,language,true)} ${observationUnit(observation,language)}`}>
@@ -225,9 +239,14 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
         {year ? <time>{year}</time> : null}
         {context && <small title={context.definitionNote}>{text('Справочно', 'Context')}</small>}
       </span>
-      {userValue!=null&&<button type="button" className="compare-rating-pill"
+      {displayedRating!=null&&<button type="button" className="compare-rating-pill"
         aria-label={`${text('Сбросить мою оценку','Reset my rating')} · ${formatScore(displayedRating,language)}`}
-        title={text('Сбросить мою оценку','Reset my rating')} onClick={()=>{onSave(null,userNote);focusRatingButton()}}>
+        title={text('Сбросить мою оценку','Reset my rating')} onClick={()=>{
+          setRatingDraft(null)
+          if(userValue!==null)onSave(null,userNote)
+          focusRatingButton()
+        }}
+        onMouseDown={event=>{if(ratingDraft!==null)event.preventDefault()}}>
         {formatScore(displayedRating,language)} <span aria-hidden="true">×</span>
       </button>}
       {gap!==null&&<span className="compare-delta" aria-label={`${deltaLabel} · ${formatScore(tone==='equal'?0:Math.abs(gap),language)}`} title={deltaLabel}>
@@ -238,10 +257,7 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
     <div className="compare-cell-bottom">
       <div className="compare-score-control">
         <div className="compare-score-track" aria-hidden="true">
-          {data!=null&&<span className="compare-data-bar" style={{width:`${data*10}%`}}/>}
-          {gap!==null&&tone!=='equal'&&<span className="compare-score-difference"
-            style={{left:`${Math.min(data!,sliderValue)*10}%`,width:`${Math.abs(gap)*10}%`}}/>}
-          {displayedRating!=null&&<span className="compare-user-diamond" style={{left:`${sliderValue*10}%`}}/>}
+          <span className="compare-rating-fill"/>
         </div>
         <input ref={ratingButton} className="compare-direct-rating" type="range" min="0" max="10" step="any" value={sliderValue}
           aria-label={`${country.name} · ${criterionLabel} · ${text('Ваша оценка','Your rating')}`}
@@ -249,9 +265,12 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
           title={text('Шаг 0,5 · ПКМ или F2 для ввода · Enter или Delete для сброса','Step 0.5 · right-click or F2 to type · Enter or Delete to clear')}
           onPointerDown={startSlide}
           onChange={event=>{
-            const value=Math.round(Number(event.currentTarget.value)*2)/2
-            if(drag.current){drag.current.value=value;setSliderDraft(value)}
-            else if(value!==userValue)onSave(value,userNote)
+            const value=Number(event.currentTarget.value)
+            const snapped=Math.round(value*2)/2
+            if(drag.current){
+              drag.current.value=snapped
+              setSliderDraft(value)
+            } else if(snapped!==userValue)onSave(snapped,userNote)
           }}
           onContextMenu={event=>{event.preventDefault();editRatingDirectly()}}
           onKeyDown={event=>{
@@ -371,6 +390,20 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
     return { ...country, name:candidate?.name||country.name||country.code, category:candidate?.category??(country.category||demo?.category||''), favorite:candidate?Boolean(candidate.favorite):Boolean(country.favorite), experience:country.experience||demo?.experience||'never' }
   }),[saved.countries,candidateByCode])
   const groups=saved.groups
+  const [ratingPreview,setRatingPreview]=useState<{code:string;criterionId:string;value:number}|null>(null)
+  const previewRating=useCallback((code:string,criterionId:string,value:number|null)=>{
+    setRatingPreview(current=>value!==null ? {code,criterionId,value}
+      : current?.code===code&&current.criterionId===criterionId ? null : current)
+  },[])
+  const allCriteria=useMemo(()=>groups.flatMap(group=>group.criteria),[groups])
+  const userInsights=useMemo(()=>new Map(countries.map(({code})=>{
+    const ratings=ratingPreview?.code===code
+      ? {...saved.users[code],[ratingPreview.criterionId]:ratingPreview.value}
+      : saved.users[code]
+    const sections=new Map(groups.map(group=>[group.id,summarizeUserRatings(group.criteria,ratings)]))
+    const rated=[...sections.values()].reduce((count,section)=>count+section.rated,0)
+    return [code,{completion:ratingCompletion(rated,allCriteria.length),sections}]
+  })),[allCriteria,countries,groups,ratingPreview,saved.users])
   const ratingActions=useMemo(()=>new Map([null,...saved.groups.map(group=>group.id)].map(groupId=>
     [groupId,comparisonRatingActions(saved,groupId)] as const)),[saved])
   const scoreList=useMemo(()=>resolveComparisonScores(countries,personal?[]:rawScores,groups),[countries,personal,rawScores,groups])
@@ -395,7 +428,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
     'Two places show the position among all scores and the position by data coverage.')
   const showPlaceLegend=dataTotals.some(total=>displayedComparisonPlaces(total).overall!=null)
     || finalTotals.some(total=>displayedComparisonPlaces(total).overall!=null)
-  const gaps=topGaps(countries,scoreList,saved.users,3,groups)
+  const gaps=useMemo(()=>topGaps(countries,scoreList,saved.users,3,groups),[countries,scoreList,saved.users,groups])
   const selectedCategories=categories.filter(category=>candidates.some(country=>country.category===category))
   const locale=localeFor(language)
   const formatDataScore=comparisonScoreFormatter(dataTotals,locale)
@@ -404,8 +437,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   const youRanking=[...countries].sort((a,b)=>(youByCode.get(a.code)?.rank??Infinity)-(youByCode.get(b.code)?.rank??Infinity))
   const headerScoreLabel=(country:CompareCountry,mode:string,score:string,total:CountryTotals|undefined)=>
     [country.name,mode,total?.final==null?text('нет оценки','no score'):`${score}/10`,placeDescription(total,language)].filter(Boolean).join(' · ')
-  const criteriaCount=groups.reduce((sum,group)=>sum+group.criteria.length,0)
-  const publishedCriteria=groups.flatMap(group=>group.criteria).filter(criterion=>!criterion.personalOnly).length
+  const publishedCriteria=allCriteria.filter(criterion=>!criterion.personalOnly).length
   function showSources(criterionId:string,code:string,button:HTMLButtonElement) {
     const pane=workspaceRoot.current?.closest<HTMLElement>('.dock-body')
     const panel=sourcePanel.current
@@ -437,14 +469,6 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
         if(pane)pane.scrollTo({top:pane.scrollTop+target.getBoundingClientRect().top-pane.getBoundingClientRect().top-16,behavior:'smooth'})
       }
     })
-  }
-  const coverageWarningLabel=(warning:CountryTotals['warning']|undefined)=>
-    warning==='low-data'?text('Мало данных','Limited data'):warning==='low-shared-data'?text('Мало общих данных','Limited shared data'):warning==='no-current-data'?text('Нет актуальных данных','No current data'):null
-  const warningLabel=(code:string)=>{
-    if(trust===trustModes.you.value)return null
-    if(restoring&&!scoreList.some(row=>row.countryCode===code))return text('Восстановление данных…','Restoring data…')
-    if(loading&&!scoreList.some(row=>row.countryCode===code))return text('Загрузка данных…','Loading data…')
-    return coverageWarningLabel(totalByCode.get(code)?.warning)
   }
   const patch=(value:Partial<SavedComparison>)=>setSaved(current=>({...current,...value}))
   const showNotice=(message:string)=>{setNotice(message);window.setTimeout(()=>setNotice(''),3500)}
@@ -557,7 +581,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   const ratingCell=(country:CompareCountry,criterionId:string,criterionLabel:string,personalOnly:boolean)=>{
     const user=saved.users[country.code]?.[criterionId]??null
     const entry=personalOnly?null:scoreByKey[`${country.code}:${criterionId}`]
-    return <CompareCell key={`${profileId}:${country.code}:${criterionId}`} country={country} criterionId={criterionId} criterionLabel={criterionLabel} entry={entry} personalOnly={personalOnly} user={user} language={language} onSave={(value,note)=>updateUser(country.code,criterionId,value,note)} onHoverCountry={onHoverCountry}/>
+    return <CompareCell key={`${profileId}:${country.code}:${criterionId}`} country={country} criterionId={criterionId} criterionLabel={criterionLabel} entry={entry} personalOnly={personalOnly} user={user} language={language} onSave={(value,note)=>updateUser(country.code,criterionId,value,note)} onPreviewRating={previewRating} onHoverCountry={onHoverCountry}/>
   }
   const renderMatrix=(shown:CompareCountry[],mobile=false)=><div className={`compare-matrix${mobile?' is-mobile':''}`} style={{'--compare-cols':shown.length} as React.CSSProperties}>
     <div className="compare-country-row">
@@ -571,20 +595,16 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
         const coverage=scoreCoverage(total)
         return <div className="compare-summary-value" key={country.code} data-warning={total?.warning||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
           <strong>{formatDataScore(total)}</strong>
-          {!mobile&&<dl className="compare-score-coverage">
-            <div title={text('Критерии с актуальными данными из всех расчётных критериев','Criteria with current data out of all scoring criteria')}>
-              <dt>{text('Актуально','Current')}</dt><dd>{coverage.current}</dd>
-            </div>
-            <div title={text('Критерии, вошедшие в оценку по данным','Criteria used in the data score')}>
-              <dt>{text('В расчёте','In score')}</dt><dd>{coverage.inScore}</dd>
-            </div>
-          </dl>}
+          <DataCoverage completion={coverage.completion} inScore={coverage.inScore} language={language}/>
         </div>
       })}
     </div>
     }<div className="compare-summary-row is-user-summary">
       <div className="compare-summary-label"><b>{text('Ваши оценки','Your ratings')}</b></div>
-      {shown.map(country=><div className="compare-summary-value" key={country.code} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}><strong>{formatYouScore(youByCode.get(country.code))}</strong><small>{youByCode.get(country.code)?.userCount||0}/{criteriaCount} {text('оценено','rated')}</small></div>)}
+      {shown.map(country=><div className="compare-summary-value" key={country.code} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
+        <strong>{formatYouScore(youByCode.get(country.code))}</strong>
+        <RatingCompletion completion={userInsights.get(country.code)!.completion} language={language}/>
+      </div>)}
     </div>
     <div className="compare-final-row">
       <div className="compare-final-controls">
@@ -597,18 +617,15 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
       </div>
       {shown.map(country=>{
         const total=totalByCode.get(country.code)
-        const warning=warningLabel(country.code)
-        const coverageBelowScore=total?.warning==='low-data'||total?.warning==='low-shared-data'
-        const coverageButton=!personal&&warning&&<button type="button" className={`compare-coverage-warning${coverageBelowScore?' is-below-score':''}`} onClick={()=>showCoverage(country.code)}>{warning}</button>
-        const missingUserRating=total?.userTotal==null&&(trust===trustModes.you.value||(trust===trustModes.equal.value&&total?.dataTotal!=null))
+        const limitedData=trust!==trustModes.you.value&&(total?.warning==='low-data'||total?.warning==='low-shared-data')
         return <div className="compare-final-score" key={country.code} data-country={country.code} data-rank={total?.rank??undefined} data-warning={total?.warning||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
-          {!coverageBelowScore&&coverageButton}
           <div className="compare-final-result">
             <strong>{formatFinalScore(total)}</strong>
             <ComparisonPlace total={total} language={language} badge title={rankExplanation}/>
-            {missingUserRating&&<small className="compare-final-missing">{text('Нет личной оценки','No personal rating')}</small>}
           </div>
-          {coverageBelowScore&&coverageButton}
+          {limitedData&&<button type="button" className="compare-coverage-warning" onClick={()=>showCoverage(country.code)}>
+            {text('Мало данных','Limited data')}
+          </button>}
         </div>
       })}
       {showPlaceLegend&&<small className="compare-place-legend">{placeLegend}</small>}
@@ -620,10 +637,15 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
           <button type="button" className="compare-group-toggle" aria-expanded={open}
             aria-label={text((open?'Свернуть раздел ':'Раскрыть раздел ')+group.title,(open?'Collapse section ':'Expand section ')+group.titleEn)}
             onClick={()=>openGroup(group.id)}/>
-          <span className="compare-group-title"><ChevronRight className={open?'is-open':''} size={15}/>
-            <b>{groupName(group)}</b><small>{group.criteria.length} {text('критериев','criteria')}</small>
+          <span className="compare-group-title"><ChevronRight className={open?'is-open':''} size={15} aria-hidden="true"/>
+            <b title={groupName(group)}>{groupName(group)}</b>
             {!mobile&&renderRatingActions(group)}
           </span>
+          {shown.map(country=>{
+            const summary=userInsights.get(country.code)!.sections.get(group.id)!
+            return <CategoryAverage key={country.code} summary={summary} formatted={formatScore(summary.average,language)}
+              country={country.name} language={language}/>
+          })}
         </div>
         {open&&group.criteria.map(criterion=><div className="compare-criterion-row" key={criterion.id}>
           <div className="compare-criterion-label">
@@ -667,7 +689,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
           return <tr key={country.code}>
             <th scope="row"><button type="button" className="compare-coverage-link" onClick={()=>setCoverageDetail({code:country.code})}>{country.name}</button></th>
             <td>{total?.dataCount??0}/{publishedCriteria}</td>
-            <td>{coverage.current}</td>
+            <td>{coverage.completion.rated}/{coverage.completion.total}</td>
             <td>{coverage.inScore}</td>
             <td>{total?.coveredGroups??0}/{total?.groupCount??0}</td>
             <td>{total?.indexCount??0}</td>

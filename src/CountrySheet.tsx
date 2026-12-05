@@ -192,6 +192,56 @@ export default function CountrySheet({
     onLostPointerCapture: (event: React.PointerEvent<HTMLElement>) => layout.stop(event, false),
   }
 
+  const mini = mode === 'mini'
+  const actions = <div className="country-sheet-actions">
+    <button ref={modeTrigger} type="button" className="country-head-action country-mode-trigger"
+      aria-label={modeLabel} title={modeLabel} popoverTarget={modeMenuId}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path d="M2 9h9v2.6H7.8V20H5.2v-8.4H2zM9 3h13v2.8h-5.1V20h-2.8V5.8H9z"/>
+      </svg>
+    </button>
+    <div ref={modeMenu} id={modeMenuId} popover="auto" className="country-mode-menu"
+      role="group" aria-label={modeLabel} onPointerDown={event => event.stopPropagation()}
+      onBeforeToggle={event => {
+        if (event.newState !== 'open' || !modeTrigger.current) return
+        const box = modeTrigger.current.getBoundingClientRect()
+        const width = Math.min(216, window.innerWidth - 16)
+        const menu = event.currentTarget
+        menu.style.width = width + 'px'
+        menu.style.left = Math.max(8, Math.min(box.left, window.innerWidth - width - 8)) + 'px'
+        menu.style.top = Math.min(box.bottom + 5, window.innerHeight - 50) + 'px'
+      }} onToggle={event => {
+        if (event.newState === 'open') event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true })
+      }}>
+      {modes.map(option => <button key={option.id} type="button" aria-pressed={mode === option.id} onClick={() => {
+        reportSave(layout.changeMode(option.id))
+        closeModeMenu()
+        requestAnimationFrame(() => modeTrigger.current?.focus({ preventScroll: true }))
+      }}>{option.label}</button>)}
+    </div>
+    {code && <button type="button" className="country-head-action country-compare" aria-pressed={inComparison}
+      aria-label={comparisonLabel} title={comparisonLabel} onClick={onToggleComparison}>
+      <CompareIcon size={19}/>
+    </button>}
+    <button type="button" className="country-head-action country-favorite" aria-pressed={Boolean(mark.favorite)}
+      aria-label={favoriteLabel} onClick={() => {
+        if (reportSave(onCommit({ favorite: !mark.favorite }))) setMotion({ category: mark.category, jump: false })
+      }}>
+      <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+        <path d="M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z"/>
+      </svg>
+    </button>
+    <button type="button" className="country-head-action" onClick={onClose} aria-label={text('Закрыть карточку страны', 'Close country details')}>
+      <X size={21} strokeWidth={1.7}/>
+    </button>
+  </div>
+  const palette = categories.length > 0 && <CountryCategoryPalette categories={categories}
+    selected={mark.category} favorite={Boolean(mark.favorite)} label={categoryLabel} color={getCategoryColor}
+    ariaLabel={text('Категория отметки', 'Mark category')} motion={motion} motionPreference={motionPreference}
+    tooltipHandlers={tooltip.handlers} onSelect={category => {
+      if (reportSave(onCommit({ category }))) setMotion({ category, jump: true })
+    }}/>
+
   return <aside ref={sheetRef} className="country-sheet" data-mode={mode} data-motion={motionPreference} style={layout.style}
     aria-label={text('Карточка страны', 'Country details')}
     onKeyDown={event => {
@@ -210,60 +260,19 @@ export default function CountrySheet({
         if (!(event.target as Element).closest('button')) tooltip.hide()
         layout.start('move', event)
       }}>
-        {code && <FlagImage code={code} alt="" width={30} hideTooltip/>}
-        <h2 title={name}>{name}</h2>
-        <button ref={modeTrigger} type="button" className="country-head-action country-mode-trigger"
-          aria-label={modeLabel} title={modeLabel} popoverTarget={modeMenuId}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-            <path d="M2 9h9v2.6H7.8V20H5.2v-8.4H2zM9 3h13v2.8h-5.1V20h-2.8V5.8H9z"/>
-          </svg>
-        </button>
-        <div ref={modeMenu} id={modeMenuId} popover="auto" className="country-mode-menu"
-          role="group" aria-label={modeLabel} onPointerDown={event => event.stopPropagation()}
-          onBeforeToggle={event => {
-            if (event.newState !== 'open' || !modeTrigger.current) return
-            const box = modeTrigger.current.getBoundingClientRect()
-            const width = Math.min(216, window.innerWidth - 16)
-            const menu = event.currentTarget
-            menu.style.width = width + 'px'
-            menu.style.left = Math.max(8, Math.min(box.left, window.innerWidth - width - 8)) + 'px'
-            menu.style.top = Math.min(box.bottom + 5, window.innerHeight - 50) + 'px'
-          }} onToggle={event => {
-            if (event.newState === 'open') event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true })
-          }}>
-          {modes.map(option => <button key={option.id} type="button" aria-pressed={mode === option.id} onClick={() => {
-            reportSave(layout.changeMode(option.id))
-            closeModeMenu()
-            modeTrigger.current?.focus({ preventScroll: true })
-          }}>{option.label}</button>)}
+        <div className="country-sheet-identity">
+          {code && <FlagImage code={code} alt="" width={30} hideTooltip/>}
+          <h2 title={name}>{name}</h2>
         </div>
-        {code && <button type="button" className="country-head-action country-compare" aria-pressed={inComparison}
-          aria-label={comparisonLabel} title={comparisonLabel} onClick={onToggleComparison}>
-          <CompareIcon size={19}/>
-        </button>}
-        <button type="button" className="country-head-action country-favorite" aria-pressed={Boolean(mark.favorite)}
-          aria-label={favoriteLabel} onClick={() => {
-            if (reportSave(onCommit({ favorite: !mark.favorite }))) setMotion({ category: mark.category, jump: false })
-          }}>
-          <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
-            <path d="M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z"/>
-          </svg>
-        </button>
-        <button type="button" className="country-head-action" onClick={onClose} aria-label={text('Закрыть карточку страны', 'Close country details')}>
-          <X size={21} strokeWidth={1.7}/>
-        </button>
+        {mini ? palette : actions}
       </header>
 
       <div className="country-rating-row">
         <CountryRating value={rating ?? 0} unrated={rating === null} language={language} onCommit={score => reportSave(onCommit({ score }))}/>
-        {categories.length > 0 && <CountryCategoryPalette categories={categories} selected={mark.category} favorite={Boolean(mark.favorite)}
-          label={categoryLabel} color={getCategoryColor} ariaLabel={text('Категория отметки', 'Mark category')}
-          motion={motion} motionPreference={motionPreference} tooltipHandlers={tooltip.handlers} onSelect={category => {
-            if (reportSave(onCommit({ category }))) setMotion({ category, jump: true })
-          }}/>}
+        {mini ? actions : palette}
       </div>
 
-      {mode !== 'mini' && <>
+      {!mini && <>
         <label className="country-note-widget">
           <span className="sr-only">{text('Заметка о стране', 'Country note')}</span>
           <textarea rows={1} value={mark.note} maxLength={5000}

@@ -13,7 +13,6 @@
   --card-subtle: #b8c1c9;
   --card-accent: #87d5b5;
   --card-gold: #eac17a;
-  --card-gold-line: #c8a362;
   position: absolute;
   z-index: 6;
   display: flex;
@@ -37,7 +36,6 @@
   --card-muted: var(--muted);
   --card-subtle: var(--subtle);
   --card-accent: var(--green);
-  --card-gold-line: #936621;
 }
 
 .country-sheet button {
@@ -74,7 +72,17 @@
 }
 
 .country-sheet-head:active { cursor: grabbing; }
-.country-sheet-head > .flag-thumbnail { border-radius: 3px; }
+.country-sheet-identity {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+}
+
+.country-sheet-identity > .flag-thumbnail { border-radius: 3px; flex: none; }
+
+.country-sheet-actions { display: flex; flex: none; align-items: center; gap: inherit; }
 
 .country-sheet-head h2 {
   flex: 1;
@@ -118,27 +126,60 @@
   margin: 17px 0 12px;
 }
 
-.country-rating { display: flex; align-items: center; gap: 5px; flex: none; }
-.country-rating-stars {
+@property --country-rating-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #667684;
+}
+
+.country-rating {
+  --rating-ink: var(--country-rating-color);
+  display: flex; align-items: center; gap: 5px; flex: none;
+  transition: --country-rating-color 130ms ease-out;
+}
+.app.light .country-rating { --rating-ink: color-mix(in srgb, var(--country-rating-color) 38%, var(--card-text)); }
+.country-rating-bars {
   display: flex;
-  align-items: center;
-  gap: 3px;
+  align-items: flex-end;
+  gap: clamp(2px, .75cqw, 3px);
+  width: clamp(94px, 36cqw, 127px);
+  height: 27px;
   cursor: pointer;
   touch-action: none;
   user-select: none;
 }
 
-.country-rating-stars > span {
-  display: grid;
-  place-items: center;
-  width: 23px;
-  height: 27px;
+.country-rating-bars > span {
+  position: relative;
+  flex: 1;
+  height: var(--bar-height);
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--card-text) 14%, var(--card-bg));
   pointer-events: none;
+  transition: transform 165ms ease-out;
+}
+.country-rating-bars > span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--rating-ink);
+  transform: scaleX(var(--bar-fill));
+  transform-origin: left center;
+  transition: transform 100ms ease-out;
+}
+.country-rating-bars > span[data-active=true] { transform: translateY(-2px); transition-duration: 140ms; }
+.country-rating-bars:has(> span[data-active=true]) > span::before { transition-duration: 45ms; }
+.country-rating-bars[data-dragging=true] { cursor: ew-resize; }
+.country-rating-bars[data-dragging=true] > span::before { transition: none; }
+.country-rating[data-unrated=true] .country-rating-number { color: var(--card-subtle); }
+
+.country-sheet[data-motion=off] .country-rating-bars > span::before { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .country-rating, .country-rating-bars > span, .country-rating-bars > span::before { transition: none; }
+  .country-rating-bars > span[data-active=true] { transform: none; }
 }
 
-.country-rating-stars svg { width: 23px; height: 23px; overflow: visible; }
-.country-rating-fill { fill: var(--card-gold); }
-.country-rating-outline { fill: none; stroke: var(--card-gold-line); stroke-width: 1.6; stroke-linejoin: round; }
 .country-rating-limit { color: var(--card-muted); font-size: 11px; user-select: none; }
 
 .country-rating-number {
@@ -146,17 +187,16 @@
   height: 30px;
   margin-left: 6px;
   padding: 0;
-  appearance: textfield;
   border: 1px solid var(--card-line);
   border-radius: 7px;
   background: var(--card-input);
-  color: var(--card-text);
+  color: var(--rating-ink);
   font: inherit;
+  font-variant-numeric: tabular-nums;
   text-align: center;
   outline: none;
 }
 
-.country-rating-number::-webkit-inner-spin-button { appearance: none; }
 .country-rating-number:focus, .country-note-widget textarea:focus { border-color: var(--card-accent); }
 
 .country-category-palette {
@@ -367,6 +407,13 @@
   touch-action: none;
 }
 .country-sheet .country-sheet-resize:hover { color: var(--card-accent); }
+
+.country-sheet[data-mode=mini] .country-sheet-scroll { padding-block: 13px 16px; }
+.country-sheet[data-mode=mini] .country-sheet-head { flex-wrap: wrap; }
+.country-sheet[data-mode=mini] .country-sheet-identity { flex: 1 1 130px; }
+.country-sheet[data-mode=mini] .country-category-palette { margin-top: 0; }
+.country-sheet[data-mode=mini] .country-rating-row { align-items: center; margin: 9px 0 0; }
+.country-sheet[data-mode=mini] .country-sheet-actions { margin-inline-start: auto; }
 
 @container (max-width: 350px) {
   .country-sheet-scroll { padding-inline: 11px; }

@@ -129,6 +129,25 @@ export function blendComparisonScore(data: number | null, user: number | null, t
 type ComparisonRatings = Record<string, Record<string, UserScore | number | null>>
 type CountryScoreInputs = Omit<CountryTotals, 'final' | 'rank' | 'inclusiveRank' | 'provisionalRank' | 'rankEligible' | 'rankProvisional'>
 
+function userScoreValue(score: UserScore | number | undefined) {
+  return typeof score === 'number' ? score : score?.value ?? null
+}
+
+export function ratingCompletion(rated: number, total: number) {
+  return {
+    rated,
+    total,
+    remaining: total - rated,
+    fraction: total > 0 ? rated / total : 0,
+    status: rated === 0 ? 'not-rated' as const : rated === total ? 'complete' as const : 'provisional' as const,
+  }
+}
+
+export function summarizeUserRatings(criteria: readonly Criterion[], ratings?: ComparisonRatings[string]) {
+  const values = criteria.map(criterion => userScoreValue(ratings?.[criterion.id])).filter(validScore)
+  return { ...ratingCompletion(values.length, criteria.length), average: average(values) }
+}
+
 function calculateScoreInputs(countries: CompareCountry[], dataScores: CompareScore[], users: ComparisonRatings, groups: CriterionGroup[]): CountryScoreInputs[] {
   const criteria = groups.flatMap(group => group.criteria)
   const resolved=resolveComparisonScores(countries,dataScores,groups)
@@ -138,10 +157,7 @@ function calculateScoreInputs(countries: CompareCountry[], dataScores: CompareSc
     const coverage=countryCoverage(country.code,resolved,groups)
     const shared=basis.sufficient&&basis.countryCodes.has(country.code)
     const groupData=groups.map(group=>average(indexCriteria(group).filter(criterion=>!shared||basis.indexCriterionIds.has(criterion.id)).map(criterion=>lookup.get(`${country.code}:${criterion.id}`))))
-    const userValues = criteria.map(criterion => {
-      const score = users[country.code]?.[criterion.id]
-      return typeof score === 'number' ? score : score?.value ?? null
-    })
+    const userValues = criteria.map(criterion => userScoreValue(users[country.code]?.[criterion.id]))
     const dataTotal = average(groupData), userTotal = average(userValues)
     const dataCount=criteria.filter(criterion=>{const data=dataScores.find(score=>score.countryCode===country.code&&score.criterionId===criterion.id)?.data;return data&&(data.value!=null||data.sources.length>0||data.latestObservation||data.contextObservations?.length)}).length
     const indexCount=shared?basis.indexCriterionIds.size:0
@@ -241,9 +257,6 @@ export function groupAverages(country: CompareCountry, group: CriterionGroup, da
   const displayed=shared.length?shared:available
   const dataTotal=average(displayed.map(criterion=>data.get(criterion.id)))
   const dataBasis=shared.length?'shared' as const:available.length?'available' as const:'none' as const
-  const userTotal = average(group.criteria.map(criterion => {
-    const score = users[country.code]?.[criterion.id]
-    return typeof score === 'number' ? score : score?.value ?? null
-  }))
+  const userTotal = average(group.criteria.map(criterion => userScoreValue(users[country.code]?.[criterion.id])))
   return { dataTotal, userTotal, dataCount:displayed.length, availableCount:available.length, eligibleCount:eligible.length, dataBasis, lowCoverage:dataTotal!=null&&!hasEnoughCriteria(displayed.length,eligible.length) }
 }

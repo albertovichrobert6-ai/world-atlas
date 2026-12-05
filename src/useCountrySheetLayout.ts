@@ -10,7 +10,7 @@ const modeKey = 'world-atlas-country-card-mode'
 const layoutKey = 'world-atlas-country-sheet-layout'
 const modes = ['mini', 'compact', 'full'] as const
 const minWidth = 260
-const minHeight = 140
+const defaultMinHeight = 140
 const edge = 8
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
@@ -44,8 +44,9 @@ export function useCountrySheetLayout(sheetRef: RefObject<HTMLElement | null>) {
   const [draft, setDraft] = useState<Layout | null>(null)
   const draftRef = useRef<Layout | null>(null)
   const gesture = useRef<Gesture | null>(null)
-  const [bounds, setBounds] = useState({ width: window.innerWidth, height: window.innerHeight, sheetHeight: minHeight })
+  const [bounds, setBounds] = useState({ width: window.innerWidth, height: window.innerHeight, sheetHeight: defaultMinHeight })
   const layout = draft ?? saved
+  const minHeight = mode === 'mini' ? 108 : defaultMinHeight
 
   useLayoutEffect(() => {
     const sheet = sheetRef.current
@@ -66,7 +67,8 @@ export function useCountrySheetLayout(sheetRef: RefObject<HTMLElement | null>) {
   }, [sheetRef])
 
   const size = layout.sizes[mode]
-  const width = Math.min(Math.max(minWidth, size?.width ?? 570), Math.max(1, bounds.width - edge * 2))
+  const defaultWidth = mode === 'mini' ? 414 : 570
+  const width = Math.min(Math.max(minWidth, size?.width ?? defaultWidth), Math.max(1, bounds.width - edge * 2))
   const visibleHeight = Math.max(0, bounds.height - edge)
   const desiredHeight = Math.max(minHeight, size?.height ?? bounds.sheetHeight)
   const left = clamp(layout.x, 0, bounds.width - width - edge)
