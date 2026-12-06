@@ -38,4 +38,4 @@ npm.cmd run dist:installer
 
 Packages are written to `release/`. Use `npm.cmd run desktop` to launch Electron from source. If Electron's binary is missing, install it with `npx install-electron`. The browser entry points are `npm.cmd start` and `npm.cmd run dev`.
 
-GitHub Actions builds test artifacts from `desktop/electron`. A tag such as `desktop-v0.1.0` starts the release workflow. The secrets `WINDOWS_CSC_LINK` and `WINDOWS_CSC_KEY_PASSWORD` supply the publisher certificate. The workflow verifies both signatures for signed releases. An unsigned build is prepared as a draft release. [Windows workflow](../.github/workflows/desktop-windows.yml)
+GitHub Actions checks both Windows packages on pushes to `desktop/electron`. Use **Run workflow** to keep a downloadable test archive for one day. A tag such as `desktop-v0.1.0` starts the release workflow and copies the packages to GitHub Releases. The secrets `WINDOWS_CSC_LINK` and `WINDOWS_CSC_KEY_PASSWORD` supply the publisher certificate. The workflow verifies both signatures for signed releases. An unsigned build is prepared as a draft release. [Windows workflow](../.github/workflows/desktop-windows.yml)

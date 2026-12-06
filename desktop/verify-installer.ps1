@@ -1,7 +1,9 @@
+param([string] $InstallerPath = 'release/WorldAtlas-Setup.exe')
+
 $ErrorActionPreference = 'Stop'
 $qaRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('world-atlas-installer-qa-' + [guid]::NewGuid())
 $installDir = Join-Path $qaRoot 'WorldAtlas'
-$installer = (Resolve-Path -LiteralPath 'release/WorldAtlas-Setup.exe').Path
+$installer = (Resolve-Path -LiteralPath $InstallerPath).Path
 New-Item -ItemType Directory -Path $qaRoot | Out-Null
 
 function Invoke-Installer {

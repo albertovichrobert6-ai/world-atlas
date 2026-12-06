@@ -14,11 +14,12 @@ const savedCountryRow = `[...document.querySelectorAll('.table-scroll tbody tr')
 
 async function waitFor(read, label) {
   const limit = Date.now() + 45_000
+  let cause
   while (Date.now() < limit) {
-    try { const current = await read(); if (current) return current } catch {}
+    try { const current = await read(); if (current) return current } catch (error) { cause = error }
     await new Promise(resolve => setTimeout(resolve, 200))
   }
-  throw new Error('Timed out: ' + label)
+  throw new Error('Timed out: ' + label, { cause })
 }
 async function allocatePort() {
   const server = createServer().listen(0, '127.0.0.1')
@@ -31,7 +32,8 @@ async function launch(restore) {
   const port = await allocatePort()
   const child = spawn(resolve(executable), [...appArgs, '--user-data-dir=' + profile,
     '--remote-debugging-port=' + port, '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
-    '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    '--disable-backgrounding-occluded-windows',
   ], { cwd: appArgs.length ? process.cwd() : profile, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
   const closed = once(child, 'close')
   let output = ''
@@ -39,6 +41,7 @@ async function launch(restore) {
   child.stderr.on('data', data => { output += data })
   let socket
   let send
+  const rendererErrors = []
   try {
     const base = 'http://127.0.0.1:' + port
     const target = await waitFor(async () => {
@@ -51,19 +54,56 @@ async function launch(restore) {
     const waiting = new Map()
     socket.onmessage = ({data}) => {
       const response = JSON.parse(data)
+      const message = response.method === 'Runtime.exceptionThrown'
+        ? response.params.exceptionDetails.exception?.description || response.params.exceptionDetails.text
+        : response.method === 'Log.entryAdded' && response.params.entry.level === 'error'
+          ? response.params.entry.text : null
+      if (message) {
+        rendererErrors.push(message)
+        if (rendererErrors.length > 10) rendererErrors.shift()
+      }
       const handler = waiting.get(response.id)
       if (handler) { waiting.delete(response.id); handler(response) }
     }
     send = (method, params) => new Promise((resolve,reject) => {
-      waiting.set(++sequence, response => response.error ? reject(Error(JSON.stringify(response.error))) : resolve(response))
-      socket.send(JSON.stringify({ id: sequence, method, params }))
+      const id = ++sequence
+      const timer = setTimeout(() => {
+        waiting.delete(id)
+        reject(new Error('DevTools did not respond to ' + method))
+      }, 10_000)
+      waiting.set(id, response => {
+        clearTimeout(timer)
+        if (response.error) reject(new Error(JSON.stringify(response.error)))
+        else resolve(response)
+      })
+      socket.send(JSON.stringify({ id, method, params }))
     })
     const evaluate = async expression => {
       const response = await send('Runtime.evaluate', { expression, awaitPromise:true, returnByValue:true })
       if (response.result?.exceptionDetails) throw Error(JSON.stringify(response.result.exceptionDetails))
       return response.result?.result.value
     }
-    await waitFor(() => evaluate("!!document.querySelector('.maplibregl-canvas') && !!document.querySelector('.dock-actions')"), 'map and atlas UI')
+    await send('Page.enable')
+    await send('Runtime.enable')
+    await send('Log.enable')
+    const uiReady = () => evaluate("!!document.querySelector('.maplibregl-canvas') && !!document.querySelector('.dock-actions')")
+    const rendererState = () => evaluate(`({
+      ready: document.readyState,
+      map: !!document.querySelector('.maplibregl-canvas'),
+      toolbar: !!document.querySelector('.dock-actions'),
+      text: document.querySelector('#root')?.innerText.slice(0, 180)
+    })`).catch(error => ({ error: error.message }))
+    try {
+      await waitFor(uiReady, 'map and atlas UI')
+    } catch (error) {
+      // Reload the initial renderer once if the VM missed its first graphics startup.
+      // All UI and persistence checks still have to pass after the reload.
+      console.warn('Desktop smoke startup retry:', error.message, await rendererState(), rendererErrors)
+      await send('Page.reload', { ignoreCache: true })
+      await waitFor(uiReady, 'map and atlas UI after reload').catch(async retryError => {
+        throw new Error(retryError.message + ' ' + JSON.stringify(await rendererState()), { cause: retryError })
+      })
+    }
     const speech = await evaluate("fetch('/api/speech/status').then(response=>response.json())")
     assert.equal(speech.ready, false)
     assert.equal(await evaluate("fetch('/api/compare?countries=CA,US&format=snapshot').then(response=>response.status)"), 200)
@@ -73,7 +113,6 @@ async function launch(restore) {
     if (!restore) {
       assert.equal(await evaluate("JSON.parse(localStorage.getItem('world-atlas-v1') || '{}').places?.length || 0"),0)
       await evaluate(`new Promise((resolve,reject)=>{ const request=indexedDB.open('desktop-smoke',1);request.onupgradeneeded=()=>request.result.createObjectStore('scores');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result;const tx=db.transaction('scores','readwrite');tx.objectStore('scores').put(9,'CA');tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error)} })`)
-      await send('Page.enable')
       await send('Page.addScriptToEvaluateOnNewDocument', {source:`
         localStorage.setItem('world-atlas-v1',JSON.stringify({places:[{id:'qa-atlas',name:${JSON.stringify(savedCountry)},country:${JSON.stringify(savedCountry)},lon:-100,lat:52,category:'Рассматриваю',note:'Saved note',score:9}],dockTab:'Таблица',language:'en'}));
         localStorage.setItem('world-atlas-comparison-v1',JSON.stringify({countries:[{code:'CA',name:'Canada',category:'',experience:'never'}],users:{CA:{qa:8}}}));
@@ -100,7 +139,7 @@ async function launch(restore) {
     exitSocket.close()
     await closed
   } catch(error) {
-    throw new Error(error.message + '\n' + output, {cause:error})
+    throw new Error([error.message, ...rendererErrors, output].join('\n'), {cause:error})
   } finally {
     socket?.close()
     if (child.exitCode === null) child.kill()

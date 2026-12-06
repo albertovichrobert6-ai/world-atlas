@@ -65,6 +65,7 @@ jobs:
           $checksums | Set-Content -Encoding utf8 release/SHA256SUMS.txt
           "signed=$($isSigned.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/desktop-v')
         with:
           name: World-Atlas-Windows-x64
           path: |
@@ -73,6 +74,7 @@ jobs:
             release/SHA256SUMS.txt
           if-no-files-found: error
           compression-level: 0
+          retention-days: 1
 
   release:
     if: startsWith(github.ref, 'refs/tags/desktop-v')
