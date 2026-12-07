@@ -21,6 +21,8 @@ Both packages use **%APPDATA%\WorldAtlas** by default. Local Storage and Indexed
 
 The Electron renderer uses context isolation and sandboxing. The shell opens external HTTPS links in the system browser and stops the embedded API on exit.
 
+The portable source launcher creates a token for the local frontend proxy when single-user PostgreSQL sync is enabled. For a manually started development frontend and API, set `ATLAS_SINGLE_USER_SYNC=1`, `DATABASE_URL` and the same random 64-character hexadecimal `ATLAS_SYNC_TOKEN` in both processes. Open the frontend on its loopback address so its local proxy can authorize private API requests.
+
 ## Build and release
 
 On Windows x64 with Node.js 24:

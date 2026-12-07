@@ -12,7 +12,18 @@ export default function WorkspaceApp(){
   const current=registry.items.find(item=>item.id===registry.activeId)!
   const layouts=useRef(new Map<string,Map<string,{x:number;y:number}>>())
   if(!layouts.current.has(current.id))layouts.current.set(current.id,new Map())
-  const storage=useMemo(()=>createWorkspaceStorage(localStorage,current.id),[current.id])
+  const storage=useMemo(()=>createWorkspaceStorage(localStorage,current.id,{registeredOnly:true}),[current.id])
+  useEffect(()=>{
+    const followReplacement=(event:StorageEvent)=>{
+      if(event.storageArea!==localStorage||event.key!==WORKSPACES_KEY)return
+      const next=readWorkspaceRegistry(localStorage)
+      if(next.items.some(item=>item.id===registryRef.current.activeId))return
+      registryRef.current=next
+      setRegistry(next)
+    }
+    window.addEventListener('storage',followReplacement)
+    return ()=>window.removeEventListener('storage',followReplacement)
+  },[])
   useEffect(()=>{
     // Retry removals that were made while the local API was unavailable.
     for(const id of registry.deletedIds)void deleteWorkspacePlaces(id).catch(()=>{})

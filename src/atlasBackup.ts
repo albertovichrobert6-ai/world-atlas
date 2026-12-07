@@ -57,6 +57,8 @@ export function readAtlasBackup(text: string) {
 }
 
 export async function importAtlasBackup(storage: Storage, backup: ReturnType<typeof readAtlasBackup>) {
+  const previousRegistry = storage.getItem(WORKSPACES_KEY)
+  const previous = readWorkspaceRegistry(storage)
   // Write into new storage keys. The old registry stays valid until every
   // workspace and its recordings are ready, including on quota failures.
   const items = backup.workspaces.map(item => ({ id: `ws-${crypto.randomUUID()}`, name: item.name, createdAt: new Date().toISOString() }))
@@ -66,10 +68,13 @@ export async function importAtlasBackup(storage: Storage, backup: ReturnType<typ
       for (const [key, value] of Object.entries(item.entries)) destinations[index].setItem(key, value)
     })
     await importNoteAudio(backup.recordings, backup.workspaces.flatMap(item => placesFrom(item.entries)), { preserveExisting: true })
-    const next: WorkspaceRegistry = { version: 1, activeId: items[backup.active].id, items, deletedIds: readWorkspaceRegistry(storage).deletedIds }
+    if (storage.getItem(WORKSPACES_KEY) !== previousRegistry) throw new Error('Workspaces changed during restore')
+    const next: WorkspaceRegistry = { version: 1, activeId: items[backup.active].id, items, deletedIds: previous.deletedIds }
     storage.setItem(WORKSPACES_KEY, JSON.stringify(next))
   } catch (error) {
     destinations.forEach(destination => destination.clear())
     throw error
   }
+
+  for (const { id } of previous.items) createWorkspaceStorage(storage, id).clear()
 }

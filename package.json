@@ -56,7 +56,7 @@
     "@vitejs/plugin-react": "latest",
     "concurrently": "latest",
     "d3": "^7.9.0",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "electron": "45.4.1",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
@@ -73,6 +73,10 @@
     "typescript": "latest",
     "vite": "latest",
     "zustand": "latest"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.1",
+    "tar": "8.1.5"
   },
   "allowScripts": {
     "esbuild@0.28.2": true

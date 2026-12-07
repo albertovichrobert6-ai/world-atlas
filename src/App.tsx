@@ -1706,9 +1706,10 @@ async function findPlaceSuggestions(query: string, language: Language, location:
     const response=await fetch(`/api/geosearch?${params}`,{signal:requestSignal})
     if(!response.ok) throw new Error(`Place search HTTP ${response.status}`)
     const body=await response.json()
-    remote=(body.features||[]) as GeoSuggestion[]
+    if(!Array.isArray(body?.features)) throw new Error('Invalid place search response')
+    remote=body.features
   } catch(error) {
-    if(signal?.aborted) throw error
+    if(signal?.aborted||!(await localPromise).length) throw error
   }
   const local=await localPromise
   const merged=new Map<string,GeoSuggestion>()

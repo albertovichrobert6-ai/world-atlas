@@ -1,4 +1,5 @@
 import { once } from 'node:events'
+import { randomBytes } from 'node:crypto'
 import { register } from 'tsx/esm/api'
 import { build, preview } from 'vite'
 
@@ -8,6 +9,9 @@ import { build, preview } from 'vite'
 const portable = process.argv.includes('--portable')
 const atlasPort = portable ? 5173 : 39173
 if (!portable) Object.assign(process.env, { PORT: '39174', ATLAS_API_PORT: '39174', ATLAS_SINGLE_USER_SYNC: '0' })
+if (portable && process.env.ATLAS_SINGLE_USER_SYNC === '1' && process.env.DATABASE_URL) {
+  process.env.ATLAS_SYNC_TOKEN = randomBytes(32).toString('hex')
+}
 
 let api
 try {

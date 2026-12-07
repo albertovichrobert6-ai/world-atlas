@@ -2,8 +2,7 @@ import express from 'express'
 import { registerNoteAudio } from './noteAudio.ts'
 import { registerWorkspaces, workspaceSchema } from './workspaces.ts'
 import { Pool } from 'pg'
-import { inflateRawSync } from 'node:zlib'
-import { timingSafeEqual } from 'node:crypto'
+import { readSyncToken, registerPrivateSyncAccess, requireApiToken } from './localApiAccess.ts'
 import { comparisonMeta, comparisonScores, comparisonSnapshot } from './comparisonData.ts'
 import { countryProfile } from './countryProfile.ts'
 import { normalizeCountryCode } from '../src/countryCatalog.ts'
@@ -13,7 +12,11 @@ import { readPlaceAddedAt } from '../src/placeAddedAt.ts'
 
 // The legacy database is a single-user store. Never discover or mount it
 // automatically when a source checkout is used in another browser.
-const privateDatabaseUrl = process.env.ATLAS_SINGLE_USER_SYNC === '1' ? process.env.DATABASE_URL : undefined
+const syncToken = readSyncToken(process.env)
+const privateDatabaseUrl = syncToken ? process.env.DATABASE_URL : undefined
+if (process.env.ATLAS_SINGLE_USER_SYNC === '1' && process.env.DATABASE_URL && !syncToken) {
+  console.warn('PostgreSQL sync requires ATLAS_SYNC_TOKEN with 64 hexadecimal characters.')
+}
 const pool = new Pool({ connectionString: privateDatabaseUrl })
 if (privateDatabaseUrl) try {
 await pool.query(`
@@ -59,23 +62,8 @@ await pool.query(workspaceSchema)
 const app = express()
 app.disable('x-powered-by')
 const desktopToken = process.env.ATLAS_DESKTOP_TOKEN
-if (desktopToken) {
-  const expected = Buffer.from(desktopToken)
-  app.use((req, res, next) => {
-    const supplied = Buffer.from(req.get('X-Atlas-Desktop-Token') ?? '')
-    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-      res.status(403).end()
-      return
-    }
-    next()
-  })
-}
-if (!privateDatabaseUrl) {
-  app.use(['/api/places', '/api/workspaces', '/api/search', '/api/note-audio', '/api/status'], (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store')
-    res.status(503).json({ error: 'Private PostgreSQL sync is disabled. Atlas data stays in this browser.' })
-  })
-}
+if (desktopToken) app.use(requireApiToken('X-Atlas-Desktop-Token', desktopToken))
+registerPrivateSyncAccess(app, syncToken)
 app.use(express.json({ limit: '5mb' }))
 registerNoteAudio(app,pool)
 registerWorkspaces(app,pool)
@@ -85,10 +73,6 @@ app.get('/api/country/:code', async (req, res) => {
   try { res.json(await countryProfile(code, isLanguage(req.query.lang) ? req.query.lang : 'ru', req.query.refresh === '1', req.query.stage === 'facts')) }
   catch { res.status(503).json({ error: 'Country information is temporarily unavailable' }) }
 })
-type ConflictFeature = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: Record<string, unknown> }
-let conflictCache: { updatedAt: string; features: ConflictFeature[] } | null = null
-let conflictRefresh: Promise<{ updatedAt: string; features: ConflictFeature[] }> | null = null
-
 app.get('/api/compare', async (req, res) => {
   const codes=[...new Set(String(req.query.countries||'').split(',').map(code=>code.trim().toUpperCase()).filter(code=>/^[A-Z]{2}$/.test(code)))].slice(0,MAX_COMPARISON_COUNTRIES)
   res.setHeader('Cache-Control','no-store')
@@ -100,72 +84,9 @@ app.get('/api/meta', (_req, res) => {
   res.setHeader('Cache-Control','no-store')
   res.json(comparisonMeta())
 })
-function unzipFirstEntry(zip: Uint8Array) {
-  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
-  if (view.getUint32(0, true) !== 0x04034b50) throw new Error('GDELT zip архив имеет неизвестный формат')
-  const method = view.getUint16(8, true)
-  const compressedSize = view.getUint32(18, true)
-  const nameLength = view.getUint16(26, true)
-  const extraLength = view.getUint16(28, true)
-  const start = 30 + nameLength + extraLength
-  const payload = zip.subarray(start, start + compressedSize)
-  if (method === 0) return new TextDecoder().decode(payload)
-  if (method !== 8) throw new Error(`Неподдерживаемое сжатие ZIP: ${method}`)
-  return inflateRawSync(payload).toString('utf8')
-}
-function gdeltDate(value: string) {
-  const m = value.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/)
-  return m ? new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`) : null
-}
-async function getConflictSignals() {
-  if (conflictCache && Date.now() - Date.parse(conflictCache.updatedAt) < 15 * 60_000) return conflictCache
-  if (conflictRefresh) return conflictRefresh
-  conflictRefresh = (async () => {
-    const latest = await fetch('https://data.gdeltproject.org/gdeltv2/lastupdate.txt', { signal: AbortSignal.timeout(15_000) })
-    if (!latest.ok) throw new Error(`GDELT lastupdate HTTP ${latest.status}`)
-    const line = (await latest.text()).split(/\r?\n/).find(row => row.includes('.export.CSV.zip'))
-    const fileUrl = line?.match(/https?:\/\/\S+/)?.[0]?.replace(/^http:/, 'https:')
-    if (!fileUrl) throw new Error('В списке обновлений GDELT не найден файл событий')
-    const newestStamp = fileUrl.match(/(\d{14})\.export\.CSV\.zip/)?.[1]
-    if (!newestStamp) throw new Error('Не удалось определить дату пакета GDELT')
-    const newest = gdeltDate(newestStamp)!
-    const files = conflictCache ? [fileUrl] : Array.from({ length: 8 }, (_, i) => {
-      const stampDate = new Date(newest.getTime() - i * 15 * 60_000)
-      const stamp = `${stampDate.getUTCFullYear()}${String(stampDate.getUTCMonth()+1).padStart(2,'0')}${String(stampDate.getUTCDate()).padStart(2,'0')}${String(stampDate.getUTCHours()).padStart(2,'0')}${String(stampDate.getUTCMinutes()).padStart(2,'0')}00`
-      return fileUrl.replace(/\d{14}\.export\.CSV\.zip/, `${stamp}.export.CSV.zip`)
-    })
-    const csvFiles = await Promise.all(files.map(async url => {
-      const download = await fetch(url, { signal: AbortSignal.timeout(30_000) })
-      if (!download.ok) throw new Error(`GDELT data HTTP ${download.status}`)
-      return unzipFirstEntry(new Uint8Array(await download.arrayBuffer()))
-    }))
-    const keepFrom = Date.now() - 24 * 60 * 60_000
-    const features = new Map<string, ConflictFeature>((conflictCache?.features || []).map(f => [String(f.properties.id), f]))
-    for (const csv of csvFiles) for (const row of csv.split(/\r?\n/)) {
-      const cols = row.split('\t')
-      if (cols.length < 58 || cols[29] !== '4') continue // CAMEO QuadClass 4: material conflict
-      const lon = Number(cols[57]), lat = Number(cols[56]), occurred = gdeltDate(cols[59])
-      if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90 || (!lon && !lat) || !occurred || occurred.getTime() < keepFrom) continue
-      const id = cols[0]
-      const action = cols[52] || cols[36] || cols[44] || 'Место не определено'
-      const actors = [cols[6], cols[16]].filter(Boolean).join(' → ')
-      const sourceUrl = cols[60]
-      const mentions = Number(cols[31]) || 1
-      features.set(id, { type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { id, name: action, actors, eventCode: cols[26], quadClass: cols[29], count: mentions, mentions, occurredAt: occurred.toISOString(), articles: sourceUrl ? [{ url: sourceUrl, title: `${actors || action} · CAMEO ${cols[26]}` }] : [], source: 'GDELT Event Database' } })
-    }
-    const freshFeatures = [...features.values()].filter(f => Date.parse(String(f.properties.occurredAt)) >= keepFrom)
-    conflictCache = { updatedAt: new Date().toISOString(), features: freshFeatures }
-    return conflictCache
-  })().finally(() => { conflictRefresh = null })
-  return conflictRefresh
-}
 app.get('/api/status', async (_req, res) => {
   try { const { rows } = await pool.query('SELECT current_database() AS database, version() AS version'); res.json({ ok:true, database:rows[0].database, engine:'PostgreSQL', version:rows[0].version }) }
   catch { res.status(503).json({ ok:false, error:'PostgreSQL is not reachable' }) }
-})
-app.get('/api/conflicts', async (_req, res) => {
-  try { res.setHeader('Cache-Control', 'no-store'); res.json(await getConflictSignals()) }
-  catch (e) { res.status(502).json({ error: 'Не удалось обновить ленту геопривязанных упоминаний GDELT', detail: String(e), source: 'GDELT GEO 2.0' }) }
 })
 app.get('/api/places', async (_req, res) => {
   try { const { rows } = await pool.query('SELECT id,name,country,longitude AS lon,latitude AS lat,category,note,note_html AS "noteHtml",note_title AS "noteTitle",score,favorite,favorite_added_at AS "favoriteAddedAt",score_explicit AS "scoreExplicit",added_at AS "addedAt",added_at_estimated AS "addedAtEstimated" FROM places ORDER BY updated_at DESC'); res.json(rows) }

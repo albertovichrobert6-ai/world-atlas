@@ -37,7 +37,45 @@ test('a complete backup restores each workspace, its selected tab and its stored
   assert.equal(registry.activeId,registry.items[1].id)
   assert.equal(createWorkspaceStorage(storage,registry.items[0].id).getItem('world-atlas-v1'),places)
   assert.equal(createWorkspaceStorage(storage,registry.activeId).getItem('world-atlas-comparison-v1'),scores)
-  assert.equal(storage.getItem('world-atlas-v1'),previous)
+  assert.equal(storage.getItem('world-atlas-v1'),null)
+})
+
+test('three restores replace workspace keys without accumulating copies or reviving an old workspace',async()=>{
+  const storage=new MemoryStorage()
+  storage.setItem('world-atlas-v1',previous)
+  storage.setItem('unrelated','keep')
+  const detached=createWorkspaceStorage(storage,'ws-11111111-1111-4111-8111-111111111111')
+  detached.setItem('world-atlas-v1',previous)
+  const backup=readAtlasBackup(JSON.stringify(source))
+
+  for(let restore=0;restore<3;restore++){
+    const previousIds=readWorkspaceRegistry(storage).items.map(item=>item.id)
+    const oldTab=createWorkspaceStorage(storage,previousIds[0],{registeredOnly:true})
+    await importAtlasBackup(storage,backup)
+    oldTab.setItem('world-atlas-v1','late save')
+    assert.equal(oldTab.getItem('world-atlas-v1'),null)
+    const registry=readWorkspaceRegistry(storage)
+    const expectedKeys=[
+      'unrelated',WORKSPACES_KEY,`world-atlas-workspace:${detached.workspaceId}:world-atlas-v1`,
+      `world-atlas-workspace:${registry.items[0].id}:world-atlas-v1`,
+      `world-atlas-workspace:${registry.items[1].id}:world-atlas-comparison-v1`,
+    ]
+    assert.deepEqual([...storage.values.keys()].sort(),expectedKeys.sort())
+    assert.equal(storage.getItem('unrelated'),'keep')
+    assert.equal(detached.getItem('world-atlas-v1'),previous)
+  }
+})
+
+test('overlapping restores leave one complete atlas and remove the abandoned staged keys',async()=>{
+  const storage=new MemoryStorage()
+  storage.setItem('world-atlas-v1',previous)
+  const backup=readAtlasBackup(JSON.stringify(source))
+  const results=await Promise.allSettled([importAtlasBackup(storage,backup),importAtlasBackup(storage,backup)])
+  assert.deepEqual(results.map(result=>result.status),['fulfilled','rejected'])
+  const registry=readWorkspaceRegistry(storage)
+  assert.equal(storage.length,3)
+  assert.equal(createWorkspaceStorage(storage,registry.items[0].id).getItem('world-atlas-v1'),places)
+  assert.equal(createWorkspaceStorage(storage,registry.activeId).getItem('world-atlas-comparison-v1'),scores)
 })
 
 test('a failed registry write preserves the live atlas and removes the staged keys',async()=>{

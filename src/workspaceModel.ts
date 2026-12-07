@@ -62,14 +62,17 @@ export function readWorkspaceRegistry(storage:Pick<Storage,'getItem'>):Workspace
 }
 
 export function workspaceStorageKey(id:string,key:string){return id==='main'?key:`world-atlas-workspace:${id}:${key}`}
-export function createWorkspaceStorage(backend:Storage,id:string):WorkspaceStorage {
+export function createWorkspaceStorage(backend:Storage,id:string,{registeredOnly=false}={}):WorkspaceStorage {
   if(!validWorkspaceId(id))throw new Error('Invalid workspace')
   const prefix=`world-atlas-workspace:${id}:`
-  const deleted=()=>readWorkspaceRegistry(backend).deletedIds.includes(id)
+  const available=()=>{
+    const registry=readWorkspaceRegistry(backend)
+    return !registry.deletedIds.includes(id)&&(!registeredOnly||registry.items.some(item=>item.id===id))
+  }
   return {
     workspaceId:id,
-    getItem:key=>deleted()?null:backend.getItem(workspaceStorageKey(id,key)),
-    setItem:(key,value)=>{if(!deleted())backend.setItem(workspaceStorageKey(id,key),value)},
+    getItem:key=>available()?backend.getItem(workspaceStorageKey(id,key)):null,
+    setItem:(key,value)=>{if(available())backend.setItem(workspaceStorageKey(id,key),value)},
     removeItem:key=>backend.removeItem(workspaceStorageKey(id,key)),
     clear:()=>{
       const keys=id==='main'?WORKSPACE_STORAGE_KEYS:Array.from({length:backend.length},(_,index)=>backend.key(index)).filter((key):key is string=>Boolean(key?.startsWith(prefix)))
