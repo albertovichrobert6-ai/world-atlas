@@ -1181,8 +1181,7 @@ export default function App() {
     fly(lon, lat, isCountry ? 3.5 : 5)
   }
   function updatePlace(placeId: string, patch: Partial<Place>) {
-    // A transcription may finish after switching workspaces. Save it to the
-    // captured workspace, even when its editor has already unmounted.
+    // Save late editor updates to their original workspace after a switch.
     const current=alive.current?dataRef.current:load(storage)
     const next={...current,places:current.places.map(place=>place.id===placeId?{...place,...('note' in patch&&!('noteHtml' in patch)&&patch.note!==place.note?{noteHtml:''}:{}),...patch}:place)}
     storage.setItem('world-atlas-v1',JSON.stringify(next));dataRef.current=next

@@ -1,7 +1,5 @@
 import express from 'express'
 import { registerNoteAudio } from './noteAudio.ts'
-import { registerNoteSpeech } from './noteSpeech.ts'
-export { stopNoteSpeech } from './noteSpeech.ts'
 import { registerWorkspaces, workspaceSchema } from './workspaces.ts'
 import { Pool } from 'pg'
 import { inflateRawSync } from 'node:zlib'
@@ -80,7 +78,6 @@ if (!privateDatabaseUrl) {
 }
 app.use(express.json({ limit: '5mb' }))
 registerNoteAudio(app,pool)
-registerNoteSpeech(app)
 registerWorkspaces(app,pool)
 app.get('/api/country/:code', async (req, res) => {
   const code = normalizeCountryCode(String(req.params.code))

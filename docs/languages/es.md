@@ -32,7 +32,7 @@ Si la directiva de Windows impide ejecutar archivos por lotes, abre una terminal
 | **Gráficos** | Consulta gráficos de tus valoraciones, ordena y filtra los países guardados y explora el historial de altas y bajas por fecha. El contador mundial abarca los 193 Estados miembros de la ONU y los dos Estados observadores. |
 | **Comparación** | Compara hasta seis países con 30 criterios en siete secciones. Consulta el valor publicado, la unidad, el año y la cobertura. Alterna entre datos, ponderación equitativa y valoraciones personales. Con cobertura limitada se muestran posiciones provisionales y el formato permite distinguir las puntuaciones cercanas. |
 | **Etiquetas, tabla y favoritos** | Usa categorías de colores, consulta la tabla de países guardados y filtra u ordena los favoritos. Los favoritos y la comparación tienen controles separados. |
-| **Notas** | Elige un país en el mapa y escribe una nota con texto formateado, imágenes, tablas, dibujos o audio. El dictado usa el modelo local opcional Whisper Small. |
+| **Notas** | Elige un país en el mapa y escribe una nota con texto formateado, imágenes, tablas, dibujos o audio. |
 | **Espacios de trabajo** | Crea colecciones independientes para mudanzas, viajes o estudios. Exporta una copia completa del atlas con espacios de trabajo, notas de países, audio, comparaciones y ajustes. |
 
 ## Capturas de pantalla
@@ -78,7 +78,7 @@ El gráfico muestra la valoración media en el centro y las valoraciones de cada
 | Ruta | Contenido |
 | --- | --- |
 | `src/` | Interfaz en React, mapa MapLibre, visualizaciones con D3 y Recharts y editor de notas Tiptap |
-| `server/` | API en Node.js y Express, fuentes de comparación, datos de países y dictado local opcional |
+| `server/` | API en Node.js y Express, fuentes de comparación y datos de países |
 | `desktop/` | Aplicación Electron, empaquetado y comprobaciones en Windows |
 | `public/` y `country-data/` | Recursos gráficos, banderas, catálogo de países y datos cartográficos incluidos |
 | `scripts/` y `tests/` | Herramientas de arranque, auditorías de datos y pruebas automáticas |

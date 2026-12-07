@@ -18,9 +18,8 @@ Both packages use **%APPDATA%\WorldAtlas** by default. Local Storage and Indexed
 | Express | A local Node.js process serves the API | The bundled API listens on a loopback port and uses a per-run token. The frontend accesses it through the internal app protocol. |
 | Personal data | Browser storage, with optional PostgreSQL for explicit single-user sync | The Windows user profile |
 | Maps and statistics | Bundled country boundaries, flags and a fallback basemap. Detailed tiles, geocoding, some country facts and source refreshes use the network. | The same sources, with local caches under the Windows profile |
-| Dictation | Install the local engine and model with `npm.cmd run setup:speech` | Download the engine and model from the app. Files are verified with SHA-256. |
 
-The Electron renderer uses context isolation and sandboxing. The shell opens external HTTPS links in the system browser and stops the embedded API on exit. Voice dictation uses multilingual Whisper Small with `whisper.cpp`. The optional download keeps the regular package smaller. Windows policies for running the speech engine apply independently.
+The Electron renderer uses context isolation and sandboxing. The shell opens external HTTPS links in the system browser and stops the embedded API on exit.
 
 ## Build and release
 

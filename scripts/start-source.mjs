@@ -15,7 +15,6 @@ try {
   const backend = await import('../server/index.ts')
   api = backend.server
   if (!api.listening) await once(api, 'listening')
-  process.once('exit', backend.stopNoteSpeech)
 
   console.log('Building World Atlas…')
   await build({ logLevel: 'error' })

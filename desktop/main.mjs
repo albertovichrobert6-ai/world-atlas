@@ -6,7 +6,6 @@ import { access, mkdir } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { saveProfileBackup } from './profile-backup.mjs'
-import { setupSpeech } from '../scripts/setup-speech.mjs'
 
 const scheme = 'world-atlas'
 const startUrl = `${scheme}://app/`
@@ -22,9 +21,7 @@ protocol.registerSchemesAsPrivileged([{ scheme, privileges: {
 } }])
 
 let server
-let stopSpeech
 let window
-let speechInstall
 const local = (url) => {
   try {
     const parsed = new URL(url)
@@ -52,40 +49,11 @@ const policy = [
   "form-action 'none'",
 ].join('; ')
 
-async function installSpeech() {
-  if (speechInstall || !window || window.isDestroyed()) return
-  const owner = window
-  const choice = await dialog.showMessageBox(owner, {
-    type: 'question', title: 'World Atlas',
-    message: 'Установить локальную диктовку? / Install local dictation?',
-    detail: 'Модель и движок будут загружены из интернета. / The model and engine will be downloaded.',
-    buttons: ['Установить / Install', 'Отмена / Cancel'], defaultId: 1, cancelId: 1,
-  })
-  if (choice.response !== 0 || speechInstall || owner.isDestroyed()) return
-  const controller = new AbortController()
-  speechInstall = controller
-  const progress = (value) => { if (!owner.isDestroyed()) owner.setProgressBar(value) }
-  progress(2)
-  try {
-    await setupSpeech(join(profile, 'speech'), {
-      signal: controller.signal,
-      onProgress: (_file, fraction) => progress(fraction ?? 2),
-    })
-    if (!owner.isDestroyed()) await dialog.showMessageBox(owner, { message: 'Диктовка установлена / Dictation installed' })
-  } catch (error) {
-    if (!controller.signal.aborted) dialog.showErrorBox('World Atlas', `Не удалось установить диктовку / Dictation setup failed.\n\n${error.message}`)
-  } finally {
-    speechInstall = undefined
-    progress(-1)
-  }
-}
-
 async function initialize() {
   await mkdir(profile, { recursive: true })
   const dist = join(app.getAppPath(), 'dist')
   await access(join(dist, 'index.html'))
   const token = randomBytes(32).toString('hex')
-  const speech = join(profile, 'speech')
   const cache = join(profile, 'data')
   Object.assign(process.env, {
     PORT: '0',
@@ -93,12 +61,9 @@ async function initialize() {
     ATLAS_DESKTOP_TOKEN: token,
     WORLD_ATLAS_COUNTRY_CACHE_FILE: join(cache, 'country-profiles.json'),
     WORLD_ATLAS_COMPARISON_CACHE_FILE: join(cache, 'comparison-cache.json'),
-    ATLAS_WHISPER_BIN: join(speech, 'bin', 'Release', 'whisper-cli.exe'),
-    ATLAS_WHISPER_MODEL: join(speech, 'ggml-small-q5_1.bin'),
   })
   const backend = await import('./generated/api.mjs')
   server = backend.server
-  stopSpeech = backend.stopNoteSpeech
   if (!server.listening) await once(server, 'listening')
   const api = `http://127.0.0.1:${server.address().port}`
   const browser = session.defaultSession
@@ -163,8 +128,6 @@ async function initialize() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'World Atlas', submenu: [
       { label: 'Открыть папку данных / Open data folder', click: () => void shell.openPath(profile) },
-      { label: 'Установить диктовку / Install dictation', click: () => void installSpeech() },
-      { label: 'Отменить загрузку диктовки / Cancel dictation download', click: () => speechInstall?.abort() },
       { type: 'separator' },
       { role: 'quit' },
     ] },
@@ -195,8 +158,6 @@ else {
   })
   app.on('window-all-closed', () => app.quit())
   app.on('will-quit', () => {
-    speechInstall?.abort()
-    stopSpeech?.()
     server?.close()
     server?.closeAllConnections()
   })

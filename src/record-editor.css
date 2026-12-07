@@ -109,7 +109,6 @@
 .record-microphone-check .record-microphone-meter{width:100px}
 .record-microphone-settings select{width:100%;min-height:34px;padding:6px;border:1px solid var(--rp-line);border-radius:5px;color:var(--rp-text);background:var(--rp-surface);font:inherit;font-size:12px}
 .record-microphone-settings p{font-size:12px;line-height:1.6;margin:0;color:var(--rp-muted)}
-.record-microphone-settings small{font-size:10px;line-height:1.5;color:var(--rp-muted)}
 .record-audio-playback-error{margin:8px 0 0;color:var(--muted);font-size:11px}
 @keyframes record-mic-pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.record-voice-status>i{animation:none}}
 @media(max-width:1150px){.records-document .record-edit-surface{padding:16px 20px}.record-format-bar{padding-left:5px;gap:3px}.records-panel .record-format-bar button{width:26px;min-width:26px}}

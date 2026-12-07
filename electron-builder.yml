@@ -8,7 +8,6 @@ files:
   - desktop/main.mjs
   - desktop/profile-backup.mjs
   - desktop/generated/api.mjs
-  - scripts/setup-speech.mjs
 asar: true
 npmRebuild: false
 win:

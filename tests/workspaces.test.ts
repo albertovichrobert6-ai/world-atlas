@@ -107,7 +107,7 @@ test('deletion switches to a remaining workspace and late editor writes cannot r
   a.setItem('world-atlas-v1','A');b.setItem('world-atlas-v1','B');main.setItem('world-atlas-v1','Original')
   const next=removeWorkspace(registry,A);backend.setItem(WORKSPACES_KEY,JSON.stringify(next));a.clear()
   assert.equal(next.activeId,B);assert.equal(readWorkspaceRegistry(backend).items.length,2)
-  a.setItem('world-atlas-v1','late dictation');assert.equal(a.getItem('world-atlas-v1'),null)
+  a.setItem('world-atlas-v1','late audio save');assert.equal(a.getItem('world-atlas-v1'),null)
   assert.equal(b.getItem('world-atlas-v1'),'B');assert.equal(main.getItem('world-atlas-v1'),'Original')
   const withoutMain=removeWorkspace(next,'main');backend.setItem(WORKSPACES_KEY,JSON.stringify(withoutMain));main.clear()
   assert.equal(b.getItem('world-atlas-v1'),'B');assert.equal(backend.getItem(WORKSPACES_KEY),JSON.stringify(withoutMain))

@@ -23,7 +23,7 @@ The earlier totals come from the previous project report. The later totals come 
 | `gpt-6.2-astra` | 28,599,687 | 27,910,272 | 82,728 | 22,225 | 28,682,415 | $19.99 |
 | **Total** | **1,347,967,492** | **1,324,395,904** | **3,129,946** | **1,188,296** | **1,351,097,438** | **$351.00** |
 
-Cached input is included in input. Reasoning is included in output. The November 25–December 3 estimate uses Standard model rates checked on December 3, with published long-context pricing applied per request. There were 680 GPT-6.2 Sol requests above 272,000 input tokens. The earlier estimate retains the published historical calculation. Per-model dollar figures are rounded. The table estimates an API equivalent. Actual subscription and invoice amounts are unavailable. Local Whisper dictation and tool fees are outside the model-token estimate. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) · [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) · [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) · [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)
+Cached input is included in input. Reasoning is included in output. The November 25–December 3 estimate uses Standard model rates checked on December 3, with published long-context pricing applied per request. There were 680 GPT-6.2 Sol requests above 272,000 input tokens. The earlier estimate retains the published historical calculation. Per-model dollar figures are rounded. The table estimates an API equivalent. Actual subscription and invoice amounts are unavailable. Tool fees are outside the model-token estimate. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) · [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) · [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) · [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)
 
 ## Estimated cost to build the current scope
 
@@ -32,7 +32,7 @@ Cached input is included in input. Reasoning is included in output. The November
 | Map, globe, search, detailed borders and country size tools | 110–190 |
 | Compare statistics, source adapters, scoring and reproducible data audits | 150–250 |
 | Overview motion, graph layout and Charts visualizations | 95–165 |
-| Notes, local dictation, Workspaces and storage | 115–200 |
+| Notes, Workspaces and storage | 115–200 |
 | Interface localization, Windows packaging, documentation and testing | 95–175 |
 | **Total** | **565–980** |
 

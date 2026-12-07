@@ -104,12 +104,11 @@ async function launch(restore) {
         throw new Error(retryError.message + ' ' + JSON.stringify(await rendererState()), { cause: retryError })
       })
     }
-    const speech = await evaluate("fetch('/api/speech/status').then(response=>response.json())")
-    assert.equal(speech.ready, false)
+    assert.equal(await evaluate("fetch('/api/meta').then(response=>response.status)"), 200)
     assert.equal(await evaluate("fetch('/api/compare?countries=CA,US&format=snapshot').then(response=>response.status)"), 200)
     assert.equal(await evaluate("typeof require"), 'undefined')
     const apiPort = /API listening on http:\/\/127\.0\.0\.1:(\d+)/.exec(output)?.[1]
-    if (apiPort) assert.equal((await fetch('http://127.0.0.1:'+apiPort+'/api/speech/status')).status,403)
+    if (apiPort) assert.equal((await fetch('http://127.0.0.1:'+apiPort+'/api/meta')).status,403)
     if (!restore) {
       assert.equal(await evaluate("JSON.parse(localStorage.getItem('world-atlas-v1') || '{}').places?.length || 0"),0)
       await evaluate(`new Promise((resolve,reject)=>{ const request=indexedDB.open('desktop-smoke',1);request.onupgradeneeded=()=>request.result.createObjectStore('scores');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result;const tx=db.transaction('scores','readwrite');tx.objectStore('scores').put(9,'CA');tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error)} })`)

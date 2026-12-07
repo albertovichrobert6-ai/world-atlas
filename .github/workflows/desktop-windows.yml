@@ -10,7 +10,6 @@ on:
       - 'desktop/**'
       - 'src/**'
       - 'server/**'
-      - 'scripts/setup-speech.mjs'
       - 'package*.json'
       - 'electron-builder.yml'
       - '.github/workflows/desktop-windows.yml'

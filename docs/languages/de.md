@@ -32,7 +32,7 @@ Wenn deine Windows-Richtlinie Batchdateien blockiert, öffne ein Terminal im Ord
 | **Diagramme** | Zeige persönliche Bewertungen als Diagramm an, sortiere und filtere gespeicherte Länder und sieh dir den Verlauf der hinzugefügten und entfernten Länder nach Datum an. Der weltweite Zähler erfasst die 193 UN-Mitgliedstaaten und zwei Beobachterstaaten. |
 | **Vergleich** | Vergleiche bis zu sechs Länder anhand von 30 Kriterien in sieben Bereichen. Prüfe veröffentlichte Werte, Einheiten, Erhebungsjahre und Datenabdeckung. Wechsle zwischen Daten, gleicher Gewichtung und persönlichen Bewertungen. Bei begrenzter Datenabdeckung erscheinen vorläufige Platzierungen. Die Anzeige macht auch nahe beieinanderliegende Punktzahlen unterscheidbar. |
 | **Markierungen, Tabelle und Favoriten** | Verwende farbige Kategorien, öffne die Tabelle der gespeicherten Länder und filtere oder sortiere die Favoriten. Favoriten und Vergleich haben eigene Bedienelemente. |
-| **Notizen** | Wähle auf der Karte ein Land aus und schreibe eine Notiz mit formatiertem Text, Bildern, Tabellen, Zeichnungen oder Audio. Die Diktierfunktion nutzt optional das lokale Modell Whisper Small. |
+| **Notizen** | Wähle auf der Karte ein Land aus und schreibe eine Notiz mit formatiertem Text, Bildern, Tabellen, Zeichnungen oder Audio. |
 | **Arbeitsbereiche** | Pflege getrennte Sammlungen für einen Umzug, Reisen oder das Studium. Exportiere eine vollständige Sicherung des Atlas mit Arbeitsbereichen, Ländernotizen, Audio, Vergleichen und Einstellungen. |
 
 ## Screenshots
@@ -78,7 +78,7 @@ Das Ringdiagramm zeigt die Durchschnittsbewertung in der Mitte und die einzelnen
 | Pfad | Inhalt |
 | --- | --- |
 | `src/` | React-Oberfläche, MapLibre-Karte, Visualisierungen mit D3 und Recharts sowie der Notizeditor Tiptap |
-| `server/` | API mit Node.js und Express, Vergleichsquellen, Länderinformationen und optionale lokale Diktierfunktion |
+| `server/` | API mit Node.js und Express, Vergleichsquellen und Länderinformationen |
 | `desktop/` | Electron-Anwendung, Paketerstellung und Windows-Prüfungen |
 | `public/` und `country-data/` | Grafiken, Flaggen, Länderkatalog und mitgelieferte Kartendaten |
 | `scripts/` und `tests/` | Startwerkzeuge, Datenprüfungen und automatisierte Tests |

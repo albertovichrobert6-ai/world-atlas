@@ -1055,12 +1055,6 @@
     "pt": "Não foi possível salvar o espaço de trabalho. Verifique o espaço disponível no navegador.",
     "de": "Der Arbeitsbereich konnte nicht gespeichert werden. Prüfe den verfügbaren Browserspeicher."
   },
-  "Could not transcribe the phrase. Its audio was saved in the note.": {
-    "fr": "Impossible de transcrire la phrase. Son son a été enregistré dans la note.",
-    "es": "No se pudo transcribir la frase. Su audio se guardó en la nota.",
-    "pt": "Não foi possível transcrever a frase. Seu áudio foi salvo na nota.",
-    "de": "Konnte den Satz nicht transkribieren. Sein Audio wurde in der Notiz gespeichert."
-  },
   "Countries": {
     "fr": "Pays",
     "es": "Países",
@@ -1456,18 +1450,6 @@
     "es": "Diáspora",
     "pt": "Diáspora",
     "de": "Diaspora"
-  },
-  "Dictate text": {
-    "fr": "Dicter le texte",
-    "es": "Dictar texto",
-    "pt": "Ditar o texto",
-    "de": "Text diktieren"
-  },
-  "Dictate text · local speech recognition": {
-    "fr": "Dicter le texte · Reconnaissance locale",
-    "es": "Dictar texto · Reconocimiento de voz local",
-    "pt": "Ditar o texto · Reconhecimento de fala local",
-    "de": "Text diktieren · Lokale Spracherkennung"
   },
   "Differences from your ratings": {
     "fr": "Différences avec vos notes",
@@ -2795,23 +2777,11 @@
     "pt": "Sem favoritos correspondentes",
     "de": "Keine passenden Favoriten"
   },
-  "No microphone sound received. Choose another microphone next to the record button.": {
-    "fr": "Aucun son de microphone n'est reçu. Choisissez un autre microphone à côté du bouton d'enregistrement.",
-    "es": "No se ha recibido sonido de micrófono. Elija otro micrófono junto al botón de grabación.",
-    "pt": "Nenhum som de microfone recebido. Escolha outro microfone ao lado do botão Gravar.",
-    "de": "Kein Mikrofonton empfangen. Wählen Sie neben der Schaltfläche Aufnahme ein anderes Mikrofon."
-  },
   "No personal rating": {
     "fr": "Aucune note personnelle",
     "es": "Sin calificación personal",
     "pt": "Nenhuma classificação pessoal",
     "de": "Keine persönliche Bewertung"
-  },
-  "No phrase recognized. Check microphone level and try speaking clearly.": {
-    "fr": "Aucune phrase reconnue. Vérifiez le niveau du microphone et essayez de parler clairement.",
-    "es": "Ninguna frase reconocida. Compruebe el nivel del micrófono e intente hablar con claridad.",
-    "pt": "Nenhuma frase reconhecida. Verifique o nível do microfone e tente falar claramente.",
-    "de": "Kein Satz erkannt. Überprüfen Sie den Mikrofonpegel und versuchen Sie, klar zu sprechen."
   },
   "No places found": {
     "fr": "Aucun endroit trouvé",
@@ -3334,18 +3304,6 @@
     "es": "Añadidos recientemente",
     "pt": "Adicionados recentemente",
     "de": "Kürzlich hinzugefügt"
-  },
-  "Recognition unavailable. Check that the local atlas server is running.": {
-    "fr": "Reconnaissance non disponible. Vérifiez que le serveur Atlas local est en cours d'exécution.",
-    "es": "Reconocimiento no disponible. Compruebe que se esté ejecutando el servidor Atlas local.",
-    "pt": "Reconhecimento indisponível. Verifique se o servidor local do Atlas está em execução.",
-    "de": "Anerkennung nicht verfügbar. Überprüfen Sie, ob der lokale ATLAS-Server ausgeführt wird."
-  },
-  "Recognizing the phrase — you can keep speaking…": {
-    "fr": "Reconnaître la phrase – vous pouvez continuer à parler…",
-    "es": "Reconociendo la frase: puedes seguir hablando...",
-    "pt": "Reconhecendo a frase – você pode continuar falando...",
-    "de": "Erkennen des Satzes – Sie können weiter sprechen…"
   },
   "Record a voice note": {
     "fr": "Enregistrer une note vocale",
@@ -3994,12 +3952,6 @@
     "es": "Fuentes actualizadas ",
     "pt": "Fontes atualizadas ",
     "de": "Quellen aktualisiert "
-  },
-  "Speech is recognized on your computer.": {
-    "fr": "La parole est reconnue sur votre ordinateur.",
-    "es": "El habla se reconoce en su computadora.",
-    "pt": "A fala é reconhecida em seu computador.",
-    "de": "Sprache wird auf Ihrem Computer erkannt."
   },
   "Sports": {
     "fr": "Des sports",

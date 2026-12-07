@@ -32,7 +32,7 @@ Si votre stratégie Windows interdit l’exécution des fichiers batch, ouvrez u
 | **Graphiques** | Consultez les notes personnelles sous forme de graphiques, triez et filtrez les pays enregistrés et parcourez l’historique des ajouts et des retraits par date. Le compteur mondial couvre les 193 États membres de l’ONU et les deux États observateurs. |
 | **Comparaison** | Comparez jusqu’à six pays selon 30 critères répartis en sept sections. Consultez la valeur publiée, son unité, son année et la couverture des données. Choisissez entre données, pondération égale et notes personnelles. Les classements sont provisoires quand la couverture est limitée et l’affichage distingue les scores proches. |
 | **Étiquettes, tableau et favoris** | Utilisez des catégories de couleur, parcourez le tableau des pays enregistrés, filtrez ou triez les favoris. La comparaison et les favoris ont des commandes distinctes. |
-| **Notes** | Sélectionnez un pays sur la carte et rédigez une note avec du texte mis en forme, des images, des tableaux, des dessins ou de l’audio. La dictée repose sur le modèle local facultatif Whisper Small. |
+| **Notes** | Sélectionnez un pays sur la carte et rédigez une note avec du texte mis en forme, des images, des tableaux, des dessins ou de l’audio. |
 | **Espaces de travail** | Organisez des collections distinctes pour un déménagement, un voyage ou des études. Exportez une sauvegarde complète de l’atlas avec les espaces de travail, les notes sur les pays, l’audio, les comparaisons et les paramètres. |
 
 ## Captures d’écran
@@ -78,7 +78,7 @@ Le diagramme affiche la note moyenne au centre et les notes par pays à côté. 
 | Chemin | Contenu |
 | --- | --- |
 | `src/` | Interface React, carte MapLibre, visualisations D3 et Recharts et éditeur de notes Tiptap |
-| `server/` | API Node.js et Express, sources de comparaison, informations sur les pays et dictée locale facultative |
+| `server/` | API Node.js et Express, sources de comparaison et informations sur les pays |
 | `desktop/` | Application Electron, empaquetage et vérifications sous Windows |
 | `public/` et `country-data/` | Visuels, drapeaux, catalogue de pays et données cartographiques intégrées |
 | `scripts/` et `tests/` | Outils de lancement, audits de données et tests automatisés |

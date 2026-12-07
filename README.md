@@ -32,7 +32,7 @@ If your Windows policy prevents running batch files, open a terminal in the fold
 | **Charts** | View personal ratings as charts, sort and filter saved countries, and browse the addition and removal timeline by date. The world count tracks the 193 UN member states and two observer states. |
 | **Compare** | Compare up to six countries across 30 criteria in seven sections. Inspect the published value, unit, year and coverage. Switch between Data, Equal and You. Compare displays preliminary positions when coverage is limited and keeps distinct scores readable. |
 | **Tags, Table and Favorites** | Use color-coded categories, browse a table of saved countries, and filter or sort favorites. Favorites and Compare have separate controls. |
-| **Notes** | Pick a country on the map and write its note with formatted text, images, tables, drawings or audio. Dictation uses the optional local Whisper Small model. |
+| **Notes** | Pick a country on the map and write its note with formatted text, images, tables, drawings or audio. |
 | **Workspaces** | Keep independent collections for relocation, travel or study. Export a full atlas backup with workspaces, country notes, audio, comparisons and settings. |
 
 ## Screenshots
@@ -78,7 +78,7 @@ The ring chart shows the average rating alongside individual country ratings, wi
 | Path | Contents |
 | --- | --- |
 | `src/` | React interface, MapLibre map, D3 and Recharts visualizations, and Tiptap notes editor |
-| `server/` | Node.js and Express API, comparison sources, country facts and optional local dictation |
+| `server/` | Node.js and Express API, comparison sources and country facts |
 | `desktop/` | Electron shell, packaging and Windows checks |
 | `public/` and `country-data/` | Artwork, flags, country catalog and bundled map data |
 | `scripts/` and `tests/` | Launch tools, data audits and automated tests |

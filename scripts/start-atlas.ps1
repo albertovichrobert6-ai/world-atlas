@@ -19,11 +19,6 @@ if (-not (Test-Path (Join-Path $root 'node_modules\vite\bin\vite.js')) -or -not 
   if ($LASTEXITCODE -ne 0) { throw 'npm install завершился с ошибкой.' }
 }
 Write-Host 'Запускаю World Atlas…' -ForegroundColor Cyan
-if (-not (Test-Path (Join-Path $root '.tools\speech\ggml-small-q5_1.bin')) -or -not (Test-Path (Join-Path $root '.tools\speech\bin\Release\whisper-cli.exe'))) {
-  Write-Host 'Подготавливаю локальное распознавание речи (скачивание модели один раз)…' -ForegroundColor Cyan
-  & (Join-Path $nodeDir 'node.exe') (Join-Path $root 'scripts\setup-speech.mjs')
-  if ($LASTEXITCODE -ne 0) { Write-Warning 'Не удалось подготовить распознавание речи. Остальные функции атласа доступны.' }
-}
 try {
   & (Join-Path $nodeDir 'node.exe') (Join-Path $root 'scripts\start-source.mjs') --portable
   if ($LASTEXITCODE -ne 0) { throw "Сервер завершился с кодом $LASTEXITCODE. Проверьте зависимости и порты 4174/5173." }

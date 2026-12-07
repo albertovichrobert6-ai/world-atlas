@@ -32,7 +32,7 @@ Se a política do Windows impedir a execução de arquivos em lote, abra um term
 | **Gráficos** | Veja gráficos das suas avaliações, ordene e filtre países salvos e consulte a linha do tempo de adições e remoções por data. O contador mundial considera os 193 Estados-membros da ONU e os dois Estados observadores. |
 | **Comparação** | Compare até seis países por 30 critérios distribuídos em sete seções. Consulte o valor publicado, a unidade, o ano e a cobertura. Alterne entre dados, pesos iguais e avaliações pessoais. Quando a cobertura é limitada, as posições são provisórias e o formato diferencia pontuações próximas. |
 | **Etiquetas, tabela e favoritos** | Use categorias por cor, consulte a tabela de países salvos e filtre ou ordene os favoritos. Os favoritos e a comparação têm controles separados. |
-| **Notas** | Escolha um país no mapa e escreva uma nota com texto formatado, imagens, tabelas, desenhos ou áudio. O ditado usa o modelo local opcional Whisper Small. |
+| **Notas** | Escolha um país no mapa e escreva uma nota com texto formatado, imagens, tabelas, desenhos ou áudio. |
 | **Espaços de trabalho** | Organize coleções independentes para mudança, viagens ou estudos. Exporte uma cópia completa do atlas com espaços de trabalho, notas de países, áudio, comparações e configurações. |
 
 ## Capturas de tela
@@ -78,7 +78,7 @@ O gráfico mostra a nota média no centro e as avaliações de cada país ao lad
 | Caminho | Conteúdo |
 | --- | --- |
 | `src/` | Interface React, mapa MapLibre, visualizações com D3 e Recharts e editor de notas Tiptap |
-| `server/` | API em Node.js e Express, fontes de comparação, informações de países e ditado local opcional |
+| `server/` | API em Node.js e Express, fontes de comparação e informações de países |
 | `desktop/` | Aplicativo Electron, empacotamento e verificações no Windows |
 | `public/` e `country-data/` | Recursos gráficos, bandeiras, catálogo de países e dados cartográficos incluídos |
 | `scripts/` e `tests/` | Ferramentas de inicialização, auditorias de dados e testes automatizados |
