@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { getRatingColor } from './comparisonRatingColor'
-import type { ratingCompletion, summarizeUserRatings } from './comparisonModel'
+import type { CountryTotals, ratingCompletion, summarizeUserRatings } from './comparisonModel'
 import { CountTooltip } from './CountTooltip'
 import { languages, type Language } from './language'
 import { translator } from './translate'
@@ -53,21 +53,26 @@ export function RatingCompletion({ completion, language }: {
   </CountTooltip>
 }
 
-export function DataCoverage({ completion, inScore, language }: {
-  completion: Completion; inScore: number; language: Language
+export function DataCoverage({ completion, inScore, dataBasis, country, language, onOpenCoverage }: {
+  completion: Completion; inScore: number; dataBasis: CountryTotals['dataBasis']; country: string; language: Language; onOpenCoverage: () => void
 }) {
   const text = translator(language)
   const percent = percentage(completion, language)
   const currentLabel = text('Актуальные данные', 'Current data')
   const inScoreLabel = text('В расчёте', 'In score')
   const count = `${completion.rated}/${completion.total}`
+  const basisLabel = dataBasis === 'shared' ? text('Общие критерии', 'Shared criteria')
+    : dataBasis === 'available' ? text('Доступные критерии страны', 'Available criteria for this country') : ''
+  const details = [currentLabel, count, percent, `${inScoreLabel} ${inScore}`, basisLabel].filter(Boolean).join(' · ')
   return <div className="compare-data-coverage">
-    <CountTooltip text={`${currentLabel} · ${count} · ${percent} · ${inScoreLabel} ${inScore}`}
-      className="compare-completion is-data">
+    <CountTooltip text={details} className="compare-completion is-data">
       <CompletionSegments completion={completion}/>
       <span className="compare-completion-count"><b>{count}</b><span>{percent}</span></span>
     </CountTooltip>
-    <small className="compare-data-in-score">{inScoreLabel} <b>{inScore}</b></small>
+    <button className="compare-data-in-score" type="button" onClick={onOpenCoverage}
+      aria-label={`${inScoreLabel} ${inScore} · ${text('Покрытие данных ', 'Data coverage for ')}${country}`} title={basisLabel || undefined}>
+      {inScoreLabel} <b>{inScore}</b>
+    </button>
   </div>
 }
 

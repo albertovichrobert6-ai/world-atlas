@@ -20,7 +20,8 @@ import { useComparisonData } from './useComparisonData'
 import type { SavedComparison, WorkspaceComparison } from './useWorkspaceComparison'
 import {
   calculateComparisonTotals, comparisonBasis, comparisonScoreFormatter, COMPARISON_CATALOG_VERSION, DEMO_COUNTRIES,
-  displayedComparisonPlaces, ratingCompletion, resolveComparisonScores, summarizeUserRatings, topGaps,
+  displayedComparisonPlaces, hasLimitedIndividualData, minimumRankingCriteria, minimumRankingSections,
+  ratingCompletion, resolveComparisonScores, summarizeUserRatings, topGaps,
   type CompareCountry, type CountryTotals, type CriterionGroup, type DataSource, type Experience, type InternetScore, type UserScore,
 } from './comparisonModel'
 
@@ -164,7 +165,7 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
   const userNote = typeof user === 'object' && user ? user.note || '' : ''
   const [ratingDraft,setRatingDraft] = useState<string|null>(null)
   const [sliderDraft,setSliderDraft] = useState<number|null>(null)
-  const drag=useRef<{value:number}|null>(null)
+  const drag=useRef<{value:number|null}|null>(null)
   const dragCleanup=useRef<(()=>void)|null>(null)
   const ratingButton = useRef<HTMLInputElement>(null)
   useEffect(()=>()=>dragCleanup.current?.(),[])
@@ -177,13 +178,17 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
     onPreviewRating(country.code,criterionId,draftRating)
     return ()=>onPreviewRating(country.code,criterionId,null)
   },[country.code,criterionId,draftRating,onPreviewRating])
-  const previewRating = sliderDraft ?? displayedRating
-  const sliderValue = previewRating ?? 5
-  const ratingStyle = {
-    '--rating-color': getRatingColor(previewRating),
-    '--rating-progress': `${(previewRating ?? 0) * 10}%`,
-  } as CSSProperties
   const data = entry?.value ?? null
+  const previewRating = sliderDraft ?? displayedRating
+  const sliderValue = previewRating ?? data ?? 5
+  const reference = data ?? 0
+  const adjusted = previewRating ?? reference
+  const ratingStyle = {
+    '--rating-color': getRatingColor(previewRating ?? data),
+    '--rating-baseline': `${reference * 10}%`,
+    '--rating-start': `${Math.min(reference, adjusted) * 10}%`,
+    '--rating-progress': `${Math.abs(adjusted - reference) * 10}%`,
+  } as CSSProperties
   const gap = data!=null&&displayedRating!=null ? displayedRating-data : null
   const tone = gap===null?'neutral':gap>.04?'higher':gap<-.04?'lower':'equal'
   const deltaLabel = tone==='higher'?text('Выше оценки по данным','Above the data score')
@@ -193,11 +198,13 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
   const year = observation?.year || entry?.year
   const editRating = text('Ввести оценку от 0 до 10','Enter a rating from 0 to 10')
   const ratingLabel = `${country.name} · ${criterionLabel} · ${editRating}`
-  const focusRatingButton = () => requestAnimationFrame(()=>ratingButton.current?.focus({preventScroll:true}))
+  const focusRatingButton = () => requestAnimationFrame(()=>{
+    if(!document.activeElement?.classList.contains('compare-rating-entry'))ratingButton.current?.focus({preventScroll:true})
+  })
   function startSlide(event:React.PointerEvent<HTMLInputElement>) {
     if(!event.isPrimary||event.button!==0||drag.current)return
     const pointerId=event.pointerId
-    const preview={value:sliderValue}
+    const preview={value:data===null?sliderValue:null}
     drag.current=preview
     let frame=0
     const cleanup=()=>{
@@ -218,7 +225,7 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
       frame=requestAnimationFrame(()=>{
         cleanup()
         setSliderDraft(null)
-        if(preview.value!==userValue)onSave(preview.value,userNote)
+        if(preview.value!==null&&preview.value!==userValue)onSave(preview.value,userNote)
       })
     }
     dragCleanup.current=cleanup
@@ -257,11 +264,13 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
     <div className="compare-cell-bottom">
       <div className="compare-score-control">
         <div className="compare-score-track" aria-hidden="true">
+          {data!==null&&<span className="compare-data-bar"/>}
           <span className="compare-rating-fill"/>
         </div>
         <input ref={ratingButton} className="compare-direct-rating" type="range" min="0" max="10" step="any" value={sliderValue}
           aria-label={`${country.name} · ${criterionLabel} · ${text('Ваша оценка','Your rating')}`}
-          aria-valuetext={displayedRating==null?text('Нет оценки','Not rated'):formatScore(displayedRating,language)}
+          aria-valuetext={displayedRating!==null?formatScore(displayedRating,language):data!==null
+            ?text('Оценка по данным {0}', 'Data score {0}', formatScore(data,language)):text('Нет оценки','Not rated')}
           title={text('Шаг 0,5 · ПКМ или F2 для ввода · Enter или Delete для сброса','Step 0.5 · right-click or F2 to type · Enter or Delete to clear')}
           onPointerDown={startSlide}
           onChange={event=>{
@@ -347,7 +356,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   const switchProfile = (id: string) => {
     if (id === profileId) return
     setProfileId(id)
-    setCoverageDetail(null)
+    setCoverageCountryCode(null)
   }
   const createProfile=()=>{
     const name=window.prompt(translate(language, "Название личного сравнения", "Personal comparison name"))?.trim()
@@ -369,8 +378,9 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   const [query,setQuery]=useState('')
   const [notice,setNotice]=useState('')
   const [mobileCountry,setMobileCountry]=useState(saved.countries[0]?.code||'')
-  const [coverageDetail,setCoverageDetail]=useState<{code:string;groupId?:string}|null>(null)
+  const [coverageCountryCode,setCoverageCountryCode]=useState<string|null>(null)
   const [sourceSelection,setSourceSelection]=useState<{code:string;criterionId:string}|null>(null)
+  const methodologyPanel=useRef<HTMLDetailsElement>(null)
   const sourcePanel=useRef<HTMLDetailsElement>(null)
   const sourceReturn=useRef<{button:HTMLButtonElement;top:number}|null>(null)
   const {scores:rawScores,checkedAt,loading,restoring,sourceStatus,cacheError}=useComparisonData(personal?[]:saved.countries.map(country=>country.code),storage.workspaceId,active)
@@ -410,6 +420,10 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   const scoreByKey:Record<string,InternetScore>=useMemo(()=>Object.fromEntries(scoreList.map(row=>[`${row.countryCode}:${row.criterionId}`,row.data])),[scoreList])
   const basis=useMemo(()=>comparisonBasis(countries,scoreList,groups),[countries,scoreList,groups])
   const trust=personal?trustModes.you.value:saved.trust
+  const usesStatisticalFinal=trust!==trustModes.you.value
+  const showSharedCoverageNotice=usesStatisticalFinal&&basis.countryCodes.size>=2&&!basis.sufficient
+  const sharedCoverageLabel=text('{0}/{1} общих критериев · {2}/{3} разделов', '{0}/{1} shared criteria · {2}/{3} sections',
+    basis.indexCriterionIds.size,basis.eligibleCount,basis.coveredGroups,basis.groupCount)
   const trustLabel=trust===trustModes.data.value?text('100% данные','100% data')
     :trust===trustModes.you.value?text('100% вы','100% you')
     :text('50% данные · 50% вы','50% data · 50% you')
@@ -424,10 +438,6 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
     ?text('Места по среднему ваших заполненных оценок.','Places based on the mean of your entered ratings.')
     :text("Места среди стран с достаточным покрытием по {0} из {1} общих критериев.", "Places among countries with sufficient coverage across {0} of {1} shared criteria.", basis.indexCriterionIds.size, basis.eligibleCount)
   const rankingRules=text('Места определяются по баллам до округления. Если разные баллы выглядят одинаково, показывается больше знаков. При точной ничьей место общее, а следующее место учитывает число стран с более высоким баллом.','Places use scores before rounding. More digits appear when different scores would look the same. Exact ties share a place. The next distinct score takes the place after all the tied countries.')
-  const placeLegend=text('Два места показывают позицию среди всех баллов и позицию с учётом покрытия данных.',
-    'Two places show the position among all scores and the position by data coverage.')
-  const showPlaceLegend=dataTotals.some(total=>displayedComparisonPlaces(total).overall!=null)
-    || finalTotals.some(total=>displayedComparisonPlaces(total).overall!=null)
   const gaps=useMemo(()=>topGaps(countries,scoreList,saved.users,3,groups),[countries,scoreList,saved.users,groups])
   const selectedCategories=categories.filter(category=>candidates.some(country=>country.category===category))
   const locale=localeFor(language)
@@ -458,15 +468,20 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
     workspaceRoot.current?.closest<HTMLElement>('.dock-body')?.scrollTo({top:destination.top})
     if(sourcePanel.current)sourcePanel.current.open=false
   }
-  const showCoverage=(code:string,groupId?:string)=>{
-    setCoverageDetail({code,groupId})
+  const showCoverage=(code?:string)=>{
+    const details=methodologyPanel.current
+    if(!details)return
+    setCoverageCountryCode(code??null)
+    details.open=true
     window.requestAnimationFrame(()=>{
-      const details=document.querySelector<HTMLDetailsElement>('.compare-methodology')
-      if(details){
-        details.open=true
-        const target=details.querySelector('.compare-coverage-details')||details
-        const pane=details.closest('.dock-body')
-        if(pane)pane.scrollTo({top:pane.scrollTop+target.getBoundingClientRect().top-pane.getBoundingClientRect().top-16,behavior:'smooth'})
+      if(!details.isConnected)return
+      const target=details.querySelector<HTMLElement>(code?'.compare-coverage-details':'.compare-shared-coverage-details')
+        || details.querySelector('summary')
+      target?.focus({preventScroll:true})
+      const pane=details.closest('.dock-body')
+      if(pane&&target){
+        const offset=Number.parseFloat(getComputedStyle(pane).scrollPaddingTop)||16
+        pane.scrollTo({top:pane.scrollTop+target.getBoundingClientRect().top-pane.getBoundingClientRect().top-offset-8})
       }
     })
   }
@@ -552,7 +567,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
         <span className="compare-country-label">
           <span className="compare-country-marker" style={{color}} title={`${categoryLabel(country.category)||text('Без категории','No category')}${country.favorite?` · ${text('Избранное','Favorite')}`:''}`} aria-label={`${categoryLabel(country.category)||text('Без категории','No category')}${country.favorite?` · ${text('Избранное','Favorite')}`:''}`}>{country.favorite?<Star size={11} fill="currentColor" aria-hidden="true"/>:<i aria-hidden="true"/>}</span>
           <button type="button" className={`compare-country-title${data?.rank!=null?' compare-ranked-country':''}`} data-medal={rankMedal(data?.rank)} title={country.name} onClick={()=>onOpenCountry(country.code)}>{country.name}</button>
-          {data&&<span className="compare-country-score" data-warning={data.warning||undefined} title={dataLabel}>
+          {data&&<span className="compare-country-score" data-limited-data={hasLimitedIndividualData(data)||undefined} title={dataLabel}>
             <HeaderScore score={dataScore} total={data} language={language}/>
             <span className="sr-only">{dataLabel}</span>
           </span>}
@@ -593,9 +608,10 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
       {shown.map(country=>{
         const total=dataByCode.get(country.code)
         const coverage=scoreCoverage(total)
-        return <div className="compare-summary-value" key={country.code} data-warning={total?.warning||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
+        return <div className="compare-summary-value" key={country.code} data-limited-data={hasLimitedIndividualData(total)||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
           <strong>{formatDataScore(total)}</strong>
-          <DataCoverage completion={coverage.completion} inScore={coverage.inScore} language={language}/>
+          <DataCoverage completion={coverage.completion} inScore={coverage.inScore} dataBasis={total?.dataBasis??'none'}
+            country={country.name} language={language} onOpenCoverage={()=>showCoverage(country.code)}/>
         </div>
       })}
     </div>
@@ -617,8 +633,8 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
       </div>
       {shown.map(country=>{
         const total=totalByCode.get(country.code)
-        const limitedData=trust!==trustModes.you.value&&(total?.warning==='low-data'||total?.warning==='low-shared-data')
-        return <div className="compare-final-score" key={country.code} data-country={country.code} data-rank={total?.rank??undefined} data-warning={total?.warning||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
+        const limitedData=usesStatisticalFinal&&hasLimitedIndividualData(total)
+        return <div className="compare-final-score" key={country.code} data-country={country.code} data-rank={total?.rank??undefined} data-limited-data={limitedData||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
           <div className="compare-final-result">
             <strong>{formatFinalScore(total)}</strong>
             <ComparisonPlace total={total} language={language} badge title={rankExplanation}/>
@@ -628,7 +644,11 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
           </button>}
         </div>
       })}
-      {showPlaceLegend&&<small className="compare-place-legend">{placeLegend}</small>}
+      {showSharedCoverageNotice&&<div className="compare-place-legend">
+        <button type="button" className="compare-shared-coverage-link" onClick={()=>showCoverage()}>
+          {text('Предварительное сравнение','Provisional comparison')} · {sharedCoverageLabel}
+        </button>
+      </div>}
     </div>
     {groups.map(group=>{
       const open=Boolean(saved.openGroups[group.id])
@@ -663,17 +683,29 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
     })}
   </div>
 
-  const detailCountry=countries.find(country=>country.code===coverageDetail?.code)
+  const detailCountry=countries.find(country=>country.code===coverageCountryCode)
   const comparisonInformation = <div className="compare-footer-info">
     <span>{text('Индекс Atlos · 0–10, выше — лучше.','Atlos index · 0–10, higher is better.')} {checkedAt?text('Источники обновлены ','Sources refreshed ')+new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'}).format(new Date(checkedAt)):text('Полное обновление источников ещё не завершено.','Full source refresh has not completed yet.')} {(sourceStatus==='offline'||sourceStatus==='unavailable')?text('Обновление недоступно. Показан последний проверенный результат.','Refresh unavailable. Showing the last validated result.'):sourceStatus==='partial'?text('Часть источников недоступна. Сохранённые наблюдения продолжают использоваться с учётом их года.','Some sources are unavailable. Saved observations remain subject to their age limits.'):sourceStatus==='cached'?text('Показаны сохранённые наблюдения.','Showing saved observations.'):''} {cacheError&&text('Браузерный кеш недоступен. Сохранение между запусками временно ограничено.','Browser cache unavailable. Persistence between launches is temporarily limited.')}</span>
-    <details className="compare-methodology">
+    <details className="compare-methodology" ref={methodologyPanel}>
       <summary>{text('Как считаются баллы','How scores are calculated')}</summary>
       <p>{text('«Данным» учитывает только статистику. «Себе» считает среднее ваших выставленных оценок. «Поровну» даёт каждому из этих баллов вес 50% и требует оба балла.', 'Data uses the statistical score. You uses the mean of your entered ratings. Equal gives each score a 50% weight and requires both scores.')}</p>
       <p>{rankingRules}</p>
-      <p>{text('У стран с пометкой «Мало данных» первое число показывает место среди всех отображаемых баллов. Второе число показывает место после официальных участников. В этой группе страны отсортированы по баллу.','For countries marked Limited data, the first number is their place among all displayed scores. The second is their place after officially ranked countries. Within that group, countries are ranked by score.')}</p>
+      <p>{text('Два места показывают позицию среди всех баллов и позицию с учётом покрытия данных.',
+        'Two places show the position among all scores and the position by data coverage.')}</p>
       <p>{text('Баллы 0–10 рассчитываются по фиксированным шкалам Atlos. Исходные значения, единицы, годы и источники доступны в ячейках. Предел возраста наблюдений — 3 года для безопасности, экономики и связи, 5 лет для здоровья и бытовых условий, 8 лет для образования, воздуха и питания. Старые публикации сохраняются в справке.','Scores 0–10 use fixed Atlos scales. Raw values, units, years and sources are available in each cell. Observation age limits are 3 years for institutions, economy and connectivity, 5 years for health and basic services, and 8 years for education, air and nutrition. Older publications remain in the details.')}</p>
-      <p>{text('Для официального места требуется минимум 60% расчётных критериев и 75% разделов с заполнением хотя бы наполовину. Для стандартного каталога это 17 из 28 критериев и 6 из 7 разделов. Общая база участников проходит тот же порог, разница годов ограничена двумя годами. Разделы имеют равный вес. Предварительные баллы рассчитаны по доступным критериям страны. Места сначала получают страны с достаточной общей базой, затем страны с нехваткой общих данных и страны с нехваткой собственных данных. При заполнении 60% критериев показываются две позиции, если они различаются. Категория с заполнением менее 60% помечается «Мало данных». Инфляция и модельная безработица доступны справочно. Личные оценки смешиваются со статистикой в выбранной пропорции.','An official place requires at least 60% of scoring criteria and 75% of sections covered at least halfway. The standard catalog requires 17 of 28 criteria and 6 of 7 sections. The shared basis must meet the same threshold, with observation years at most two years apart. Sections have equal weight. Preliminary scores use the available criteria for each country. Official places come first, followed by countries with limited shared data and then countries with limited individual data. Two positions are shown if they differ and at least 60% of criteria have current data. Sections covered below 60% display “Limited data”. Inflation and modelled unemployment are context indicators. Personal ratings blend with statistics at the selected weight.')}</p>
-      {detailCountry&&<ComparisonCoverageDetails country={detailCountry} groupId={coverageDetail?.groupId} groups={groups} scores={scoreList} total={totalByCode.get(detailCountry.code)!} commonIds={basis.indexCriterionIds} language={language}/>}
+      <p>{text('Для официального места требуется минимум 60% расчётных критериев и 75% разделов с заполнением хотя бы наполовину. Для стандартного каталога это 17 из 28 критериев и 6 из 7 разделов. Общая база участников проходит тот же порог, разница годов ограничена двумя годами. Разделы имеют равный вес. Предварительные баллы рассчитаны по доступным критериям страны. Места сначала получают страны с достаточной общей базой, затем страны с нехваткой общих данных и страны с нехваткой собственных данных. Инфляция и модельная безработица доступны справочно. Личные оценки смешиваются со статистикой в выбранной пропорции.','An official place requires at least 60% of scoring criteria and 75% of sections covered at least halfway. The standard catalog requires 17 of 28 criteria and 6 of 7 sections. The shared basis must meet the same threshold, with observation years at most two years apart. Sections have equal weight. Preliminary scores use the available criteria for each country. Official places come first, followed by countries with limited shared data and then countries with limited individual data. Inflation and modelled unemployment are context indicators. Personal ratings blend with statistics at the selected weight.')}</p>
+      <p>{text('Пометка «Мало данных» появляется у стран с 1–14 актуальными критериями из 28. Для сокращённого каталога порог меняется пропорционально. Если у страны с этой пометкой места различаются, показываются оба.',
+        'Limited data marks countries with 1–14 current criteria out of 28. The threshold scales with a shorter catalog. Two different places are shown for countries with this label.')}</p>
+      {basis.countryCodes.size>=2&&<section className="compare-shared-coverage-details" tabIndex={-1}
+        aria-label={text('Общая база','Shared basis')}>
+        <h3>{text('Общая база','Shared basis')}</h3>
+        <p>{sharedCoverageLabel}</p>
+        {!basis.sufficient&&<p>{text('Для официальных мест нужно не менее {0} общих критериев и {1} разделов.',
+          'Official places require at least {0} shared criteria and {1} sections.',
+          minimumRankingCriteria(basis.eligibleCount),minimumRankingSections(basis.groupCount))}</p>}
+      </section>}
+      {detailCountry&&<ComparisonCoverageDetails country={detailCountry}
+        groups={groups} scores={scoreList} total={dataByCode.get(detailCountry.code)!} basis={basis} language={language}/>}
       <table className="compare-coverage-table">
         <thead><tr>
           <th scope="col">{text('Страна','Country')}</th>
@@ -684,10 +716,10 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
           <th scope="col">{text('Общая база','Shared basis')}</th>
         </tr></thead>
         <tbody>{countries.map(country=>{
-          const total=totalByCode.get(country.code)
+          const total=dataByCode.get(country.code)
           const coverage=scoreCoverage(total)
           return <tr key={country.code}>
-            <th scope="row"><button type="button" className="compare-coverage-link" onClick={()=>setCoverageDetail({code:country.code})}>{country.name}</button></th>
+            <th scope="row"><button type="button" className="compare-coverage-link" onClick={()=>showCoverage(country.code)}>{country.name}</button></th>
             <td>{total?.dataCount??0}/{publishedCriteria}</td>
             <td>{coverage.completion.rated}/{coverage.completion.total}</td>
             <td>{coverage.inScore}</td>

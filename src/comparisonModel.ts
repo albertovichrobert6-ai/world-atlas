@@ -47,7 +47,9 @@ export type ComparisonBasis = { criterionIds:Set<string>; indexCriterionIds:Set<
 
 const validScore = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 10
 const indexCriteria = (group: CriterionGroup) => group.criteria.filter(criterion => !criterion.personalOnly && criterion.indexEligible !== false)
-export const hasEnoughCriteria = (count: number, total: number) => total > 0 && count >= Math.ceil(total * .6)
+export const minimumRankingCriteria = (total: number) => Math.ceil(total * .6)
+export const minimumRankingSections = (total: number) => Math.ceil(total * .75)
+export const hasEnoughCriteria = (count: number, total: number) => total > 0 && count >= minimumRankingCriteria(total)
 
 // Snapshots store independent observations. Choose comparable years only after
 // countries with enough coverage have been identified for this comparison.
@@ -95,7 +97,7 @@ export function countryCoverage(code: string, scores: CompareScore[], groups: Cr
   const eligibleCount = sections.reduce((count, group) => count + group.criteria.length, 0)
   const scoredCount = sections.reduce((count, group) => count + group.criteria.filter(criterion => available.has(criterion.id)).length, 0)
   const coveredGroups = sections.filter(group => group.criteria.filter(criterion => available.has(criterion.id)).length >= Math.ceil(group.criteria.length / 2)).length
-  return { scoredCount, eligibleCount, coveredGroups, groupCount: sections.length, sufficient: hasEnoughCriteria(scoredCount, eligibleCount) && coveredGroups >= Math.ceil(sections.length * .75) }
+  return { scoredCount, eligibleCount, coveredGroups, groupCount: sections.length, sufficient: hasEnoughCriteria(scoredCount, eligibleCount) && coveredGroups >= minimumRankingSections(sections.length) }
 }
 
 export function comparisonBasis(countries:CompareCountry[],scores:CompareScore[],groups:CriterionGroup[]=CRITERION_GROUPS):ComparisonBasis {
@@ -113,12 +115,19 @@ export function comparisonBasis(countries:CompareCountry[],scores:CompareScore[]
   const scoredGroups=groups.map(group=>({group,criteria:group.criteria.filter(criterion=>!criterion.personalOnly&&criterion.indexEligible!==false)})).filter(group=>group.criteria.length>0)
   const covered=scoredGroups.filter(({criteria})=>criteria.filter(criterion=>criterionIds.has(criterion.id)).length>=Math.ceil(criteria.length/2))
   const indexCriterionIds=new Set(covered.flatMap(({criteria})=>criteria.filter(criterion=>criterionIds.has(criterion.id)).map(criterion=>criterion.id)))
-  const sufficient=eligible.length>0&&indexCriterionIds.size>=Math.ceil(eligible.length*.6)&&covered.length>=Math.ceil(scoredGroups.length*.75)
+  const sufficient=hasEnoughCriteria(indexCriterionIds.size,eligible.length)&&covered.length>=minimumRankingSections(scoredGroups.length)
   return {criterionIds,indexCriterionIds,countryCodes,eligibleCount:eligible.length,groupCount:scoredGroups.length,coveredGroups:covered.length,sufficient}
 }
 
 export type ScoreWarning = 'low-data' | 'low-shared-data' | 'no-current-data' | null
 export type CountryTotals = { code: string; dataTotal: number | null; dataCount: number; scoredCount:number; indexCount:number; eligibleCount:number; coveredGroups:number; groupCount:number; dataBasis:'shared'|'available'|'none'; warning:ScoreWarning; rankEligible:boolean; rankProvisional:boolean; userTotal: number | null; userCount: number; final: number | null; rank: number | null; inclusiveRank: number | null; provisionalRank: number | null }
+
+// The visible warning measures the country's own coverage independently of ranking eligibility.
+export function hasLimitedIndividualData(coverage?: Pick<CountryTotals, 'scoredCount' | 'eligibleCount'>) {
+  if (!coverage) return false
+  const minimum = Math.ceil(Math.min(coverage.eligibleCount, 28) * 15 / 28)
+  return coverage.scoredCount > 0 && coverage.scoredCount < minimum
+}
 
 export function blendComparisonScore(data: number | null, user: number | null, trust: number) {
   if (trust === 1) return data
@@ -199,7 +208,7 @@ function assignPlaces(ordered: CountryTotals[], field: 'rank' | 'inclusiveRank' 
 export function displayedComparisonPlaces(total: CountryTotals | undefined) {
   const primary = total?.rank ?? total?.provisionalRank ?? null
   const overall = total?.provisionalRank != null && total.inclusiveRank !== primary
-    && hasEnoughCriteria(total.scoredCount, total.eligibleCount) ? total.inclusiveRank : null
+    && hasLimitedIndividualData(total) ? total.inclusiveRank : null
   return { primary, overall }
 }
 

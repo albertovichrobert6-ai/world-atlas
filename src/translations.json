@@ -443,12 +443,6 @@
     "pt": "Slot de espaço de trabalho disponível",
     "de": "Verfügbarer Arbeitsbereich"
   },
-  "Available {0}/{1}. Section score uses {2}/{3}.": {
-    "fr": "Disponible {0} / {1} . Le score de section utilise {2} / {3} .",
-    "es": "Disponible {0} / {1} . La puntuación de la sección usa {2} / {3} .",
-    "pt": "Disponível {0} / {1} . A pontuação da seção usa {2} / {3} .",
-    "de": "Verfügbar {0} / {1}. Die Abschnittsbewertung verwendet {2} / {3}."
-  },
   "Average": {
     "fr": "Moyenne",
     "es": "Media",
@@ -1889,12 +1883,6 @@
     "pt": "Mapa plano",
     "de": "Flache Karte"
   },
-  "For countries marked Limited data, the first number is their place among all displayed scores. The second is their place after officially ranked countries. Within that group, countries are ranked by score.": {
-    "fr": "Pour les pays marqués de données limitées, le premier chiffre est leur place parmi tous les scores affichés. La seconde est leur place après les pays officiellement classés. Au sein de ce groupe, les pays sont classés par score.",
-    "es": "Para los países marcados con datos limitados, el primer número es su lugar entre todos los puntajes mostrados. El segundo es su lugar después de los países clasificados oficialmente. Dentro de ese grupo, los países se clasifican por puntuación.",
-    "pt": "Para os países com dados limitados, o primeiro número é o lugar deles entre todas as pontuações exibidas. O segundo é o seu lugar depois de países oficialmente classificados. Dentro desse grupo, os países são classificados por pontuação.",
-    "de": "Für Länder, die mit begrenzten Daten gekennzeichnet sind, ist die erste Zahl ihr Platz unter allen angezeigten Bewertungen. Der zweite ist ihr Platz nach offiziell eingestuften Ländern. Innerhalb dieser Gruppe werden die Länder nach Punktzahl eingestuft."
-  },
   "Full": {
     "fr": "Complet",
     "es": "Completa",
@@ -3281,11 +3269,11 @@
     "pt": "Radar",
     "de": "Radar"
   },
-  "An official place requires at least 60% of scoring criteria and 75% of sections covered at least halfway. The standard catalog requires 17 of 28 criteria and 6 of 7 sections. The shared basis must meet the same threshold, with observation years at most two years apart. Sections have equal weight. Preliminary scores use the available criteria for each country. Official places come first, followed by countries with limited shared data and then countries with limited individual data. Two positions are shown if they differ and at least 60% of criteria have current data. Sections covered below 60% display “Limited data”. Inflation and modelled unemployment are context indicators. Personal ratings blend with statistics at the selected weight.": {
-    "fr": "Une place officielle exige au moins 60 % des critères de notation et 75 % des sections couvertes au moins à la moitié. Le catalogue standard nécessite 17 critères sur 28 et 6 sections sur 7. La base partagée doit atteindre le même seuil, avec des années d'observation au plus deux ans. Les sections ont un poids égal. Les chiffres préliminaires utilisent les critères de pays disponibles. Le classement commence par les pays classés officiellement, puis viennent les pays dont les données communes sont limitées et ceux dont les données nationales sont limitées. Deux places s’affichent si elles diffèrent et si au moins 60 % des critères disposent de données récentes. Les sections couvertes en dessous de 60 % affichent « Données limitées ». L'inflation et le chômage modélisé sont des indicateurs de contexte. Les évaluations personnelles se fondent avec les statistiques au poids sélectionné.",
-    "es": "Un puesto oficial requiere al menos el 60% de los criterios de puntuación y el 75% de las secciones cubiertas al menos a la mitad. El catálogo estándar requiere 17 de 28 criterios y 6 de 7 secciones. La base compartida debe alcanzar el mismo umbral, con años de observación como máximo con dos años de diferencia. Las secciones tienen el mismo peso. Las cifras preliminares utilizan criterios de país disponibles. Primero figuran los países con un puesto oficial, seguidos de los países con pocos datos en común y de los países con pocos datos propios. Se muestran dos puestos si difieren y hay datos actuales para al menos el 60 % de los criterios. Las secciones cubiertas por debajo del 60% muestran \"Datos limitados\". La inflación y el desempleo modelado son indicadores de contexto. Las calificaciones personales se combinan con las estadísticas del peso seleccionado.",
-    "pt": "Uma posição oficial exige pelo menos 60% dos critérios de pontuação e 75% das seções cobertas pelo menos na metade. O catálogo padrão requer 17 dos 28 critérios e 6 das 7 seções. A base compartilhada deve atingir o mesmo limite, com anos de observação no máximo dois anos separados. As seções têm peso igual. Os números preliminares usam os critérios de país disponíveis. As posições oficiais vêm primeiro, seguidas pelos países com poucos dados em comum e pelos países com poucos dados próprios. São mostradas duas posições se forem diferentes e houver dados atuais para pelo menos 60 % dos critérios. As seções cobertas abaixo de 60% exibem “dados limitados”. A inflação e o desemprego modelado são indicadores de contexto. As classificações pessoais combinam-se com as estatísticas no peso selecionado.",
-    "de": "Ein offizieller Platz erfordert mindestens 60% der Bewertungskriterien und 75% der Abschnitte, die mindestens auf halber Strecke abgedeckt sind. Der Standardkatalog erfordert 17 von 28 Kriterien und 6 von 7 Abschnitten. Die gemeinsame Basis muss dieselbe Schwelle einhalten, wobei die Beobachtungsjahre höchstens zwei Jahre voneinander entfernt sind. Abschnitte haben das gleiche Gewicht. Vorläufige Zahlen verwenden verfügbare Länderkriterien. Zuerst kommen Länder mit einem offiziellen Platz, dann Länder mit wenigen gemeinsamen Daten und schließlich Länder mit wenigen eigenen Daten. Zwei Plätze werden angezeigt, wenn sie sich unterscheiden und für mindestens 60 % der Kriterien aktuelle Daten vorliegen. Unterhalb von 60 % abgedeckte Abschnitte werden „begrenzte Daten“ angezeigt. Inflation und modellierte Arbeitslosigkeit sind Kontextindikatoren. Persönliche Bewertungen verschmelzen mit Statistiken zum gewählten Gewicht."
+  "An official place requires at least 60% of scoring criteria and 75% of sections covered at least halfway. The standard catalog requires 17 of 28 criteria and 6 of 7 sections. The shared basis must meet the same threshold, with observation years at most two years apart. Sections have equal weight. Preliminary scores use the available criteria for each country. Official places come first, followed by countries with limited shared data and then countries with limited individual data. Inflation and modelled unemployment are context indicators. Personal ratings blend with statistics at the selected weight.": {
+    "fr": "Une place officielle exige au moins 60 % des critères de notation et 75 % des sections couvertes au moins à la moitié. Le catalogue standard nécessite 17 critères sur 28 et 6 sections sur 7. La base partagée doit atteindre le même seuil, avec des années d'observation au plus deux ans. Les sections ont un poids égal. Les chiffres préliminaires utilisent les critères de pays disponibles. Le classement commence par les pays classés officiellement, puis viennent les pays dont les données communes sont limitées et ceux dont les données nationales sont limitées. L'inflation et le chômage modélisé sont des indicateurs de contexte. Les évaluations personnelles se fondent avec les statistiques au poids sélectionné.",
+    "es": "Un puesto oficial requiere al menos el 60% de los criterios de puntuación y el 75% de las secciones cubiertas al menos a la mitad. El catálogo estándar requiere 17 de 28 criterios y 6 de 7 secciones. La base compartida debe alcanzar el mismo umbral, con años de observación como máximo con dos años de diferencia. Las secciones tienen el mismo peso. Las cifras preliminares utilizan criterios de país disponibles. Primero figuran los países con un puesto oficial, seguidos de los países con pocos datos en común y de los países con pocos datos propios. La inflación y el desempleo modelado son indicadores de contexto. Las calificaciones personales se combinan con las estadísticas del peso seleccionado.",
+    "pt": "Uma posição oficial exige pelo menos 60% dos critérios de pontuação e 75% das seções cobertas pelo menos na metade. O catálogo padrão requer 17 dos 28 critérios e 6 das 7 seções. A base compartilhada deve atingir o mesmo limite, com anos de observação no máximo dois anos separados. As seções têm peso igual. Os números preliminares usam os critérios de país disponíveis. As posições oficiais vêm primeiro, seguidas pelos países com poucos dados em comum e pelos países com poucos dados próprios. A inflação e o desemprego modelado são indicadores de contexto. As classificações pessoais combinam-se com as estatísticas no peso selecionado.",
+    "de": "Ein offizieller Platz erfordert mindestens 60% der Bewertungskriterien und 75% der Abschnitte, die mindestens auf halber Strecke abgedeckt sind. Der Standardkatalog erfordert 17 von 28 Kriterien und 6 von 7 Abschnitten. Die gemeinsame Basis muss dieselbe Schwelle einhalten, wobei die Beobachtungsjahre höchstens zwei Jahre voneinander entfernt sind. Abschnitte haben das gleiche Gewicht. Vorläufige Zahlen verwenden verfügbare Länderkriterien. Zuerst kommen Länder mit einem offiziellen Platz, dann Länder mit wenigen gemeinsamen Daten und schließlich Länder mit wenigen eigenen Daten. Inflation und modellierte Arbeitslosigkeit sind Kontextindikatoren. Persönliche Bewertungen verschmelzen mit Statistiken zum gewählten Gewicht."
   },
   "Rating": {
     "fr": "Note",
@@ -4181,12 +4169,6 @@
     "pt": "O mapa base detalhado não está disponível.",
     "de": "Die detaillierte Grundkarte ist nicht verfügbar."
   },
-  "The preliminary score uses this country’s available current criteria. An official place requires at least 60% of scoring criteria and 75% of sections covered at least halfway. Participants’ shared basis must meet the same threshold.": {
-    "fr": "Le score préliminaire utilise les critères actuels disponibles dans ce pays. Une place officielle exige au moins 60 % des critères de notation et 75 % des sections couvertes au moins à la moitié. La base partagée des participants doit atteindre le même seuil.",
-    "es": "El puntaje preliminar utiliza los criterios actuales disponibles de este país. Un puesto oficial requiere al menos el 60% de los criterios de puntuación y el 75% de las secciones cubiertas al menos a la mitad. La base compartida de los participantes debe alcanzar el mismo umbral.",
-    "pt": "A pontuação preliminar usa os critérios atuais disponíveis deste país. Uma posição oficial exige pelo menos 60% dos critérios de pontuação e 75% das seções cobertas pelo menos na metade. A base compartilhada dos participantes deve atingir o mesmo limite.",
-    "de": "Die vorläufige Punktzahl verwendet die verfügbaren aktuellen Kriterien dieses Landes. Ein offizieller Platz erfordert mindestens 60% der Bewertungskriterien und 75% der Abschnitte, die mindestens auf halber Strecke abgedeckt sind. Die gemeinsame Basis der Teilnehmer muss den gleichen Schwellenwert erfüllen."
-  },
   "The published definition or population coverage differs from this criterion.": {
     "fr": "La définition ou la couverture démographique publiée diffère de ce critère.",
     "es": "La definición publicada o la cobertura de la población difiere de este criterio.",
@@ -4198,12 +4180,6 @@
     "es": "El editor marca este indicador no es aplicable, o el territorio no tiene población de residente permanente.",
     "pt": "O editor marca esse indicador não aplicável ou o território não tem população residente permanente.",
     "de": "Der Herausgeber markiert diesen Indikator nicht oder das Gebiet hat keine ständige Wohnbevölkerung."
-  },
-  "The result shows your personal ratings.": {
-    "fr": "Le résultat montre vos notes personnelles.",
-    "es": "El resultado muestra sus calificaciones personales.",
-    "pt": "O resultado mostra suas classificações pessoais.",
-    "de": "Das Ergebnis zeigt Ihre persönlichen Bewertungen."
   },
   "Theme": {
     "fr": "Thème",
@@ -4901,11 +4877,11 @@
     "pt": "{0} lugar",
     "de": "{0} Platz"
   },
-  "{0} shared criteria contribute to the total.": {
-    "fr": "{0} Les critères partagés contribuent au total.",
-    "es": "{0} Los criterios compartidos contribuyen al total.",
-    "pt": "{0} Os critérios compartilhados contribuem para o total.",
-    "de": "{0} Gemeinsame Kriterien tragen zur Gesamtsumme bei."
+  "The data score uses {0} shared criteria.": {
+    "fr": "La note statistique utilise {0} critères communs.",
+    "es": "La puntuación por datos utiliza {0} criterios comunes.",
+    "pt": "A pontuação por dados usa {0} critérios em comum.",
+    "de": "In die Datenbewertung fließen {0} gemeinsame Kriterien ein."
   },
   "{0} tagged countries": {
     "fr": "{0} pays marqués",
@@ -4924,5 +4900,77 @@
     "es": "µg/m³",
     "pt": "µg/m³",
     "de": "µg/m³"
+  },
+  "Shared criteria": {
+    "fr": "Critères communs",
+    "es": "Criterios comunes",
+    "pt": "Critérios em comum",
+    "de": "Gemeinsame Kriterien"
+  },
+  "Available criteria for this country": {
+    "fr": "Critères disponibles pour ce pays",
+    "es": "Criterios disponibles para este país",
+    "pt": "Critérios disponíveis para este país",
+    "de": "Verfügbare Kriterien für dieses Land"
+  },
+  "Provisional comparison": {
+    "fr": "Comparaison provisoire",
+    "es": "Comparación provisional",
+    "pt": "Comparação provisória",
+    "de": "Vorläufiger Vergleich"
+  },
+  "{0}/{1} shared criteria · {2}/{3} sections": {
+    "fr": "{0}/{1} critères communs · {2}/{3} sections",
+    "es": "{0}/{1} criterios comunes · {2}/{3} secciones",
+    "pt": "{0}/{1} critérios em comum · {2}/{3} seções",
+    "de": "{0}/{1} gemeinsame Kriterien · {2}/{3} Abschnitte"
+  },
+  "Official places require at least {0} shared criteria and {1} sections.": {
+    "fr": "Le classement officiel exige au moins {0} critères communs et {1} sections.",
+    "es": "Los puestos oficiales requieren al menos {0} criterios comunes y {1} secciones.",
+    "pt": "As posições oficiais exigem pelo menos {0} critérios em comum e {1} seções.",
+    "de": "Für offizielle Plätze sind mindestens {0} gemeinsame Kriterien und {1} Abschnitte erforderlich."
+  },
+  "Limited data marks countries with 1–14 current criteria out of 28. The threshold scales with a shorter catalog. Two different places are shown for countries with this label.": {
+    "fr": "« Données limitées » signale les pays disposant de données récentes pour 1 à 14 critères sur 28. Le seuil est proportionnel pour un catalogue plus court. Pour ces pays, les deux places s’affichent lorsqu’elles diffèrent.",
+    "es": "La etiqueta «Datos limitados» identifica los países con datos actuales para entre 1 y 14 de los 28 criterios. El umbral es proporcional si el catálogo es más corto. Para estos países se muestran dos puestos cuando difieren.",
+    "pt": "O aviso “Dados limitados” identifica países com dados atuais para 1 a 14 dos 28 critérios. O limite é proporcional em um catálogo menor. Para esses países, são exibidas duas posições quando elas diferem.",
+    "de": "Der Hinweis „Begrenzte Daten“ kennzeichnet Länder mit aktuellen Daten zu 1 bis 14 von 28 Kriterien. Bei einem kürzeren Katalog wird der Schwellenwert proportional angepasst. Für diese Länder erscheinen zwei Plätze, wenn sie sich unterscheiden."
+  },
+  "The provisional score uses the available data for this country.": {
+    "fr": "La note provisoire utilise les données disponibles pour ce pays.",
+    "es": "La puntuación provisional utiliza los datos disponibles para este país.",
+    "pt": "A pontuação provisória usa os dados disponíveis para este país.",
+    "de": "Die vorläufige Bewertung verwendet die verfügbaren Daten dieses Landes."
+  },
+  "The place is provisional because of country coverage.": {
+    "fr": "Le classement est provisoire en raison de la couverture des données de ce pays.",
+    "es": "El puesto es provisional por la cobertura de datos del país.",
+    "pt": "A posição é provisória devido à cobertura dos dados do país.",
+    "de": "Der Platz ist wegen der Datenabdeckung des Landes vorläufig."
+  },
+  "An official place requires at least {0} current criteria.": {
+    "fr": "Le classement officiel exige des données récentes pour au moins {0} critères.",
+    "es": "Un puesto oficial requiere datos actuales para al menos {0} criterios.",
+    "pt": "Uma posição oficial exige dados atuais para pelo menos {0} critérios.",
+    "de": "Für einen offiziellen Platz müssen aktuelle Daten für mindestens {0} Kriterien vorliegen."
+  },
+  "At least {0} sections must be at least half covered.": {
+    "fr": "Au moins {0} sections doivent être couvertes à moitié ou davantage.",
+    "es": "Al menos {0} secciones deben estar cubiertas como mínimo a la mitad.",
+    "pt": "Pelo menos {0} seções devem ter cobertura de metade ou mais.",
+    "de": "Mindestens {0} Abschnitte müssen zur Hälfte oder mehr abgedeckt sein."
+  },
+  "The place is provisional. The shared basis has {0} criteria and {1} sections. An official place requires at least {2} criteria and {3} sections.": {
+    "fr": "Le classement est provisoire. La base commune comprend {0} critères et {1} sections. Le classement officiel exige au moins {2} critères et {3} sections.",
+    "es": "El puesto es provisional. La base común incluye {0} criterios y {1} secciones. Un puesto oficial requiere al menos {2} criterios y {3} secciones.",
+    "pt": "A posição é provisória. A base comum tem {0} critérios e {1} seções. Uma posição oficial exige pelo menos {2} critérios e {3} seções.",
+    "de": "Der Platz ist vorläufig. Die gemeinsame Basis umfasst {0} Kriterien und {1} Abschnitte. Für einen offiziellen Platz sind mindestens {2} Kriterien und {3} Abschnitte erforderlich."
+  },
+  "Available {0}/{1}. The data score uses {2}/{1}.": {
+    "fr": "{0}/{1} disponibles. La note statistique en utilise {2}/{1}.",
+    "es": "Disponibles {0}/{1}. La puntuación por datos utiliza {2}/{1}.",
+    "pt": "Disponíveis {0}/{1}. A pontuação por dados usa {2}/{1}.",
+    "de": "Verfügbar sind {0}/{1}. In die Datenbewertung fließen {2}/{1} ein."
   }
 }

@@ -1,0 +1,102 @@
+{
+  "012c7358a6062c0a677ea18f42696ef72d5a69df0ab2fb3f44f52b3e37882373": {
+    "url": "https://www.abs.gov.au/census/find-census-data/quickstats/2021/90101",
+    "sha256": "7552d4cba28049446c05328a96a3bf506c788b7ef3d6498a07bdba541a970025",
+    "fetchedAt": "2026-12-05T19:44:37.943Z",
+    "etag": "W/\"0345ff38853de7a93a63df8f566dab72d\""
+  },
+  "354cdf7144614ab98d89cf051b6c54602b372cb9bc08a04b050c7c100c44a467": {
+    "url": "https://api.uis.unesco.org/api/public/data/indicators?indicator=ROFST.1.CP&geoUnitType=NATIONAL&start=2000&end=2026&footnotes=true&version=20261125-0771d5ca",
+    "sha256": "41e3b1cdebe1f5cb555157ede4dfcba4bbc5bb65eb8ba36a221729eb464601e1",
+    "fetchedAt": "2026-12-05T19:44:41.628Z"
+  },
+  "3e0a061beac56b17d421ac6840a5f474a293a89fff9a1380665a157fce811928": {
+    "url": "https://api.uis.unesco.org/api/public/data/indicators?indicator=AIR.1.GLAST&geoUnitType=NATIONAL&start=2000&end=2026&footnotes=true&version=20261125-0771d5ca",
+    "sha256": "bd03802fdd238444266dd09b75d1efaaa2bb3205b0532f34f1113f1ed8406bba",
+    "fetchedAt": "2026-12-05T19:44:41.527Z"
+  },
+  "481af2a646a6c7afb64efccac18a63eeb67bea6bc9026cd25bb323940ec49aeb": {
+    "url": "https://api.worldbank.org/v2/country/all/indicator/SH.STA.STNT.ME.ZS?format=json&per_page=20000&date=1960%3A2026",
+    "sha256": "00c59e6e776a7da1e86440bcfd08c654ccf489aa55652f3c732d2b81c019f9f0",
+    "fetchedAt": "2026-12-05T19:44:43.041Z",
+    "lastModified": "Sat, 05 Dec 2026 11:04:34 GMT"
+  },
+  "59d73c16f04ab4bbeaf4fe1acdf9f3151dc755e2003384f224a744005d8ef7cc": {
+    "url": "https://www.abs.gov.au/census/find-census-data/quickstats/2021/90102",
+    "sha256": "2d5c3bc46cb7099625b436e0124eb14a0842ec7e6904c62bca564b37eae36441",
+    "fetchedAt": "2026-12-05T19:44:37.927Z",
+    "etag": "W/\"04c118624cf6bab89a27aa40e4cea0c78\""
+  },
+  "5d102b8e9ea3532788c5cb0e6d3e4c4a0570c16f3a2aafdd9af65d067b830ac4": {
+    "url": "https://rplumber.ilo.org/metadata/dic?var=note_classif&lang=en&format=.csv",
+    "sha256": "e510e848254433136c5ccbf42bef97e9b08ea346a65941bd9aea4d0b87e7e87b",
+    "fetchedAt": "2026-12-05T19:44:36.151Z"
+  },
+  "5dbdd199547aa5fe045fd0d0aadabdea6c8d9cccbe0beed8e088c60f5b5055e5": {
+    "url": "https://population.un.org/wpp/assets/Excel%20Files/1_Indicator%20(Standard)/CSV_FILES/WPP2024_Demographic_Indicators_Medium.csv.gz",
+    "sha256": "286ac36bb1415e2e1ade03acfef0a29f0e4c087e2f78e38c48f50c5df89082bc",
+    "fetchedAt": "2026-12-05T19:44:31.160Z",
+    "lastModified": "Fri, 13 Dec 2024 19:11:17 GMT",
+    "etag": "\"0x8DD1BA9EBFD1565\""
+  },
+  "61d238c41ea36ea7fe9a312317c6a3cc466842239ccbc669afdc39aa2e809a15": {
+    "url": "https://data.unodc.org/api/dataset/v1/reports/hom-victim/data?indicator=Victims+of+intentional+homicide&dimension=Total&category=Total&age=Total&sex=Total&unitofmeasurement=Rate+per+100%2C000+population&year_start=2003&year_end=2026&limit=10000",
+    "sha256": "1c9799ac95e9976e3bdcca7fb5e30c57cfdd8bd75063362d204ae1d10c17bf46",
+    "fetchedAt": "2026-12-05T19:44:34.315Z",
+    "lastModified": "Sat, 05 Dec 2026 19:27:45 GMT",
+    "etag": "\"1796498865\""
+  },
+  "61e65f9344a66c1927e3658f47ad9376cb7250092a4af0e47f4d883f0f56237f": {
+    "url": "https://www.abs.gov.au/census/find-census-data/quickstats/2021/90104",
+    "sha256": "88ea4013ff69ddd2b9e26192be92739c72cf66be20624eca47269735ef18213b",
+    "fetchedAt": "2026-12-05T19:44:37.388Z",
+    "etag": "W/\"0b17c8fae12b985035d84b32f1db63b8d\""
+  },
+  "6a9d1862fd4127601e5fad119c030cc7aa9127fc79036004d5baaf6ad475af29": {
+    "url": "https://api.worldbank.org/v2/country/all/indicator/NY.GNP.PCAP.PP.KD?format=json&per_page=20000&date=1960%3A2026",
+    "sha256": "428fa1f73f657ef98eab4536c5ef46115487bc18e20bb1ba478e151ab212342e",
+    "fetchedAt": "2026-12-05T19:44:44.610Z",
+    "lastModified": "Sat, 05 Dec 2026 11:01:44 GMT"
+  },
+  "7a1931def8c4f4c6deb2fc5f1f4cd10a0555c6d8e9207b326f7ff508ff7b004b": {
+    "url": "https://rplumber.ilo.org/metadata/dic?var=note_indicator&lang=en&format=.csv",
+    "sha256": "a929bde556e0d4dfbe8779b463aeca420a74d61462b9a5b88fe7fd50eea31531",
+    "fetchedAt": "2026-12-05T19:44:36.111Z"
+  },
+  "7db053b3478010fe424f28a5687220a1240ad1def317f243e754773f7b1c65e1": {
+    "url": "https://api.uis.unesco.org/api/public/versions/default",
+    "sha256": "5ff6bbb7fbc952e31acc7b83717616cbf1defb84ab55ea3a25e27376d3684b3e",
+    "fetchedAt": "2026-12-05T19:44:41.406Z"
+  },
+  "886214823b89ffcb183998c6d65687ec3bad96253e384037f2ea2f446d4fc424": {
+    "url": "https://rplumber.ilo.org/metadata/toc/indicator?lang=en&format=.csv",
+    "sha256": "5ff5fc903cefd1c2d4beb21b2a859724a5afad55c855ee9fb56a3255a42bb255",
+    "fetchedAt": "2026-12-05T19:44:36.354Z"
+  },
+  "b96381a36f89cdf43197b00a2e1c2e5f8a4e2d6e0ad0ea9f0e6db5fc13131cde": {
+    "url": "https://rplumber.ilo.org/data/indicator?id=UNE_DEAP_SEX_AGE_RT_A&format=.csv.gz",
+    "sha256": "f9a488902d777266d7eab05eeab3f1d64f9f6def7faa71af15ad606640f02b43",
+    "fetchedAt": "2026-12-05T19:44:38.476Z"
+  },
+  "c3a081e0943300d399e6777f67e29cf47943b3179e0bdd728b9d56b11f4a238f": {
+    "url": "https://rplumber.ilo.org/metadata/dic?var=source&lang=en&format=.csv",
+    "sha256": "f7e8cdb28e8675960146b52755f4ed197d18b77b86672472377690357fdaf5f7",
+    "fetchedAt": "2026-12-05T19:44:36.261Z"
+  },
+  "d3b4bed86d4f877d069754d8f2b267781e34b9a21bce7a526eac5bb3f969d84c": {
+    "url": "https://api.worldbank.org/v2/country/all/indicator/IT.NET.BBND.P2?format=json&per_page=20000&date=1960%3A2026",
+    "sha256": "a744aa58315415407d46198f7367cde28e63cd954b3cff98b18ab4105e8addf3",
+    "fetchedAt": "2026-12-05T19:44:43.000Z",
+    "lastModified": "Sat, 05 Dec 2026 11:01:50 GMT"
+  },
+  "de9252b184c9500690ae2bb6bc352bf171a225fd8acbbe6aed178425a0bd984c": {
+    "url": "https://api.uis.unesco.org/api/public/data/indicators?indicator=AIR.2.GPV.GLAST&geoUnitType=NATIONAL&start=2000&end=2026&footnotes=true&version=20261125-0771d5ca",
+    "sha256": "46262ef77542445ee07ff65a4842c4b6ea65eeefc6f403fd16ff8f12f08762c3",
+    "fetchedAt": "2026-12-05T19:44:41.535Z"
+  },
+  "efae6c5cb71253decafbedb940ed30ad99cc619aba29dfcc8148acef1cdd3a5e": {
+    "url": "https://rplumber.ilo.org/metadata/dic?var=note_source&lang=en&format=.csv",
+    "sha256": "2e524ea1a725e7e135cd4c0b1a13342f30c8a9d7c14cd0897670a1c0d28e8d62",
+    "fetchedAt": "2026-12-05T19:44:36.061Z"
+  }
+}

@@ -1,4 +1,5 @@
 import type { IndicatorSeries, Observation } from './comparisonIndicators.ts'
+import { csvRows } from './sourceCsv.ts'
 
 export const UNDP_DOCUMENTATION_URL = 'https://hdr.undp.org/data-center/documentation-and-downloads'
 const COUNTRY_METADATA_URL = 'https://api.worldbank.org/v2/country?format=json&per_page=400'
@@ -22,30 +23,10 @@ export function discoverUndpEducationUrl(html: string): string {
   return urls[0].href
 }
 
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = [], field = '', quoted = false
-  const finishRow = () => { row.push(field); if (row.some(value => value.trim() !== '')) rows.push(row); row=[];field='' }
-  for (let index=0;index<text.length;index++) {
-    const character = text[index]
-    if (character === '"') {
-      if (quoted && text[index+1] === '"') { field+='"';index++ }
-      else if (quoted) quoted=false
-      else if (field.length===0) quoted=true
-      else throw new Error('UNDP: malformed quoted CSV field')
-    } else if (quoted) field+=character
-    else if (character===',') { row.push(field);field='' }
-    else if (character==='\n') finishRow()
-    else if (character!=='\r') field+=character
-  }
-  if (quoted) throw new Error('UNDP: unterminated CSV field')
-  if (field!==''||row.length) finishRow()
-  return rows
-}
-
 /** Only total/both-sex MYS/EYS columns qualify; sex-specific rows and aggregates never fill gaps. */
 export function parseUndpEducationCsv(text: string, iso3To2: Map<string,string>, validCodes: Set<string>, currentYear: number, loadedAt = new Date().toISOString(), sourceUpdatedAt?: string): Map<string,IndicatorSeries> {
-  const rows=parseCsv(text.replace(/^\uFEFF/,'')), header=rows.shift()?.map(value=>value.trim())
+  const rows = csvRows(text, 'UNDP')
+  const header = rows.next().value?.map(value => value.trim())
   if (!header || !header.includes('iso3')) throw new Error('UNDP: education CSV lacks ISO3 country column')
   const isoIndex=header.indexOf('iso3')
   const columns=header.flatMap((name,index)=>{

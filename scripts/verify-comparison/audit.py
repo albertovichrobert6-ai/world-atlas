@@ -12,20 +12,40 @@ from ranks import check_groups
 parser = argparse.ArgumentParser()
 parser.add_argument('directory', type=Path)
 parser.add_argument('--report', type=Path, help='Directory for the cell matrix and publisher manifest')
+parser.add_argument('--expansion-baseline', type=Path, help='Frozen baseline directory used by expansion.mts')
 args = parser.parse_args()
 directory = args.directory
+assert not (args.report and args.expansion_baseline), 'The expansion produces its own before/after report.'
 status = json.loads((directory / 'source-status.json').read_text(encoding='utf8'))
-checked = max(date for date in (status['checkedAt'],status['lastAttemptAt']) if date)
-year = int(checked[:4])
-ref = Reference(directory, year)
 catalog = json.loads((directory / 'catalog.json').read_text(encoding='utf8'))
+if args.expansion_baseline:
+    expansion = json.loads((directory / 'expansion-results.json').read_text(encoding='utf8'))
+    checked = expansion['cutoff']
+    ref = Reference(args.expansion_baseline, int(checked[:4]), [directory / 'releases'])
+    for phase in expansion['stages']:
+        observations = json.loads(gzip.decompress((directory / (phase['stage'] + '.json.gz')).read_bytes()))
+        rows = observations['rows']
+        groups = observations['comparisons']
+        matrix = {(r['countryCode'], r['criterionId']):r['data'] for r in rows}
+        assert len(matrix) == expansion['countryCount'] * expansion['matrixCriteria']
+        assert sum(bool(data.get('latestObservation')) for data in matrix.values()) == phase['published']
+        assert sum(data['value'] is not None for data in matrix.values()) == phase['scoreable']
+        assert len(groups) == expansion['auditGroupCount'] + len(expansion['sourceChecks'])
+        check_groups(groups, matrix, catalog)
+    print(len(expansion['stages']), 'phases and', len(groups), 'groups independently checked')
+    cache = json.loads((args.expansion_baseline / 'after.json').read_bytes())
+    before_rows = json.loads(gzip.decompress((args.expansion_baseline / 'actual.json.gz').read_bytes()))
+else:
+    checked = max(date for date in (status['checkedAt'],status['lastAttemptAt']) if date)
+    ref = Reference(directory, int(checked[:4]))
+    rows = json.loads(gzip.decompress((directory / 'actual.json.gz').read_bytes()))
+    cache = json.loads((directory / 'before.json').read_bytes())
+    baseline_path = directory / 'before-rows.json.gz'
+    before_rows = json.loads(gzip.decompress(baseline_path.read_bytes())) if baseline_path.is_file() else []
+year = int(checked[:4])
 criteria = {c['id']: (group['id'], c['indexEligible'], c['labelEn']) for group in catalog for c in group['criteria']}
 codes = json.loads((ROOT / 'country-data/country-codes.json').read_text())
 assert set(criteria) == set(RULES)
-rows = json.loads(gzip.decompress((directory / 'actual.json.gz').read_bytes()))
-cache = json.loads((directory / 'before.json').read_bytes())
-baseline_path = directory / 'before-rows.json.gz'
-before_rows = json.loads(gzip.decompress(baseline_path.read_bytes())) if baseline_path.is_file() else []
 before = {(r['countryCode'], r['criterionId']): r['data'] for r in before_rows}
 assert {(r['countryCode'], r['criterionId']) for r in rows} == {(code,c) for code in codes for c in criteria}
 assert len(rows) == len(codes) * len(criteria)

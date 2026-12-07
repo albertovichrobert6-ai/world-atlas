@@ -24,6 +24,7 @@ type ServiceOptions = {
   warn?: (message: string) => void
   concurrency?: number
   attempts?: number
+  autoRefresh?: boolean
 }
 class SourceError extends Error {
   constructor(message: string, readonly retryable = false) { super(message) }
@@ -217,13 +218,13 @@ export function createComparisonDataService(options: ServiceOptions = {}) {
     if (state?.error && state.lastAttemptAt) return now().getTime() - Date.parse(state.lastAttemptAt) >= RETRY_INTERVAL
     return !current || now().getTime() - Date.parse(current.loadedAt) >= DAY
   }
-  const refreshComparisonData = (force = false): Promise<void> => {
+  const refreshComparisonData = (force = false, sourceIds?: ReadonlySet<string>): Promise<void> => {
     if (refreshPromise) return refreshPromise
     refreshPromise = (async () => {
       await ready
       pruneAtYearChange()
-      const requested = entries.filter(([key]) => force || due(key))
-      const requestedProviders = providers.filter(provider => force || providerDue(provider))
+      const requested = entries.filter(([key, config]) => (!sourceIds || sourceIds.has(config.id)) && (force || due(key)))
+      const requestedProviders = providers.filter(provider => (!sourceIds || sourceIds.has(provider.id)) && (force || providerDue(provider)))
       if (!requested.length && !requestedProviders.length) return
       lastAttemptAt = now().toISOString()
       const failed = new Set<string>()
@@ -311,9 +312,11 @@ export function createComparisonDataService(options: ServiceOptions = {}) {
   const comparisonScores = async (codes: string[], independent = false) => {
     await ready
     pruneAtYearChange()
-    if (!series.size && !supplemental.size) await refreshComparisonData()
-    else if (!refreshPromise && (entries.some(([key]) => due(key)) || providers.some(providerDue))) {
-      void refreshComparisonData().catch(error => warn(`Comparison refresh failed: ${String(error)}`))
+    if (options.autoRefresh !== false) {
+      if (!series.size && !supplemental.size) await refreshComparisonData()
+      else if (!refreshPromise && (entries.some(([key]) => due(key)) || providers.some(providerDue))) {
+        void refreshComparisonData().catch(error => warn(`Comparison refresh failed: ${String(error)}`))
+      }
     }
     return scoresFromSeries(codes.filter(code => validCodes.has(code)), series, {
       observations: [...supplemental.values()].flatMap(snapshot => snapshot.observations), currentYear: now().getUTCFullYear(), includeMissing: true, independent,

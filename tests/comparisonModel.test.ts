@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   average, calculateComparisonTotals, calculateTotals, comparisonScoreFormatter, CRITERION_GROUPS, DEMO_COUNTRIES,
-  comparisonBasis, countryCoverage, displayedComparisonPlaces, groupAverages, resolveComparisonScores, topGaps, type CompareScore, type CriterionGroup,
+  comparisonBasis, countryCoverage, displayedComparisonPlaces, groupAverages, hasLimitedIndividualData,
+  resolveComparisonScores, topGaps, type CompareScore, type CriterionGroup,
 } from '../src/comparisonModel.ts'
 
 test('average ignores nulls and returns null when no values exist', () => {
@@ -16,6 +17,21 @@ test('empty data and user scores produce no total or rank', () => {
   assert.deepEqual(totals.map(total=>[total.dataTotal,total.userTotal,total.final,total.rank,total.inclusiveRank]),[
     [null,null,null,null,null],[null,null,null,null,null],
   ])
+})
+
+test('the individual coverage label applies below 15 and scales for a shorter catalog', () => {
+  const limited = (scoredCount: number, eligibleCount: number) => hasLimitedIndividualData({scoredCount,eligibleCount})
+  assert.equal(limited(0,28),false)
+  assert.equal(limited(0,0),false)
+  assert.equal(limited(1,28),true)
+  assert.equal(limited(13,28),true)
+  assert.equal(limited(14,28),true)
+  assert.equal(limited(15,28),false)
+  assert.equal(limited(28,28),false)
+  assert.equal(limited(7,14),true)
+  assert.equal(limited(8,14),false)
+  assert.equal(limited(14,29),true)
+  assert.equal(limited(15,29),false)
 })
 
 test('data-only totals remain usable when a country has no personal ratings', () => {
@@ -71,10 +87,11 @@ test('insufficient shared years retain independent totals and give a single plac
   assert.equal(basis.sufficient,false)
   const totals=calculateTotals(pair,data,{},1,smallGroups)
   assert.deepEqual(totals.map(total=>[total.dataTotal,total.rank,total.inclusiveRank,total.provisionalRank,total.rankProvisional,total.warning]),[[6.5,null,1,1,true,'low-shared-data'],[6.5,null,1,1,true,'low-shared-data']])
+  assert.deepEqual(totals.map(hasLimitedIndividualData),[false,false])
   assert.deepEqual(totals.map(displayedComparisonPlaces), [{primary:1,overall:null},{primary:1,overall:null}])
 })
 
-test('a provisional comparison places every numeric total and shows two positions only with enough current criteria',()=>{
+test('a provisional comparison shows two different positions only for limited individual data',()=>{
   const countries=[...pair,...['CC','DD','EE','FF'].map(code=>({...pair[0],code}))]
   const data=[
     row('AA','a1',5),row('AA','b1',5),
@@ -85,8 +102,8 @@ test('a provisional comparison places every numeric total and shows two position
   ]
   const users=Object.fromEntries(countries.filter(c=>c.code!=='FF').map(c=>[c.code,{a1:7}]))
   const expected=[
-    {primary:2,overall:5},{primary:1,overall:4},{primary:5,overall:3},
-    {primary:3,overall:null},{primary:3,overall:null},{primary:null,overall:null},
+    {primary:2,overall:null},{primary:1,overall:null},{primary:5,overall:null},
+    {primary:3,overall:1},{primary:3,overall:1},{primary:null,overall:null},
   ]
   // Neither sufficient country has usable years for b1 in common. CC reaches 60%
   // of criteria but falls short on sections. DD and EE fall short on both.
@@ -94,9 +111,32 @@ test('a provisional comparison places every numeric total and shows two position
     const totals=calculateTotals(countries,data,users,trust,smallGroups)
     assert.ok(totals.every(total=>total.rank===null))
     assert.deepEqual(totals.map(total=>total.warning),['low-shared-data','low-shared-data','low-data','low-data','low-data','no-current-data'])
+    assert.deepEqual(totals.map(hasLimitedIndividualData),[false,false,false,true,true,false])
+    assert.deepEqual(totals.map(total=>total.inclusiveRank),[5,4,3,1,1,null])
     assert.deepEqual(totals.map(displayedComparisonPlaces),expected)
     assert.deepEqual(calculateTotals([...countries].reverse(),data,users,trust,smallGroups).map(displayedComparisonPlaces),[...expected].reverse())
   }
+})
+
+test('14 current criteria can show two places while 15 show the coverage place',()=>{
+  const observations=[['AA',28,6],['BB',28,5],['CC',14,9],['DD',15,8],['EE',1,4],['FF',0,0]] as const
+  const countries=observations.map(([code])=>({...pair[0],code}))
+  const criteria=CRITERION_GROUPS.flatMap(group=>group.criteria.filter(criterion=>!criterion.personalOnly&&criterion.indexEligible!==false))
+  const data=observations.flatMap(([code,count,value])=>criteria.slice(0,count).map(criterion=>row(code,criterion.id,value)))
+  const users=Object.fromEntries(countries.map(country=>[country.code,{crime:7}]))
+  const expected=[
+    {primary:1,overall:null},{primary:2,overall:null},{primary:3,overall:1},
+    {primary:4,overall:null},{primary:5,overall:null},{primary:null,overall:null},
+  ]
+  for (const trust of [1,.5]) {
+    const totals=calculateTotals(countries,data,users,trust)
+    assert.deepEqual(totals.map(total=>total.scoredCount),[28,28,14,15,1,0])
+    assert.deepEqual(totals.map(total=>total.inclusiveRank),[3,4,1,2,5,null])
+    assert.deepEqual(totals.map(hasLimitedIndividualData),[false,false,true,false,true,false])
+    assert.deepEqual(totals.map(displayedComparisonPlaces),expected)
+  }
+  const personal=calculateTotals(countries,data,users,0)
+  assert.deepEqual(personal.map(displayedComparisonPlaces),countries.map(()=>({primary:1,overall:null})))
 })
 
 test('a country below the coverage threshold cannot shrink the sufficient participant basis',()=>{

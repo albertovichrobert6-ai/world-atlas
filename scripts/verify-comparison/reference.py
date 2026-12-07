@@ -114,14 +114,17 @@ class DocumentText(HTMLParser):
         return ' '.join(' '.join(self.fragments).split())
 
 class Reference:
-    def __init__(self, directory, year):
+    def __init__(self, directory, year, release_folders=()):
         self.year = year
         self.rows = defaultdict(list)
         self.manifest = {}
         self.pages = defaultdict(list)
         self.taiwan = {}
+        self.ilo_files = {}
         raw_files = {p.stem:p for p in (directory / 'cached-releases').glob('*.json')}
         raw_files.update({p.stem:p for p in (directory / 'releases').glob('*.json')})
+        for folder in release_folders:
+            raw_files.update({p.stem:p for p in folder.glob('*.json')})
         for meta_path in sorted(raw_files.values()):
             meta = json.loads(meta_path.read_text(encoding='utf8'))
             raw = gzip.decompress(meta_path.with_suffix('.gz').read_bytes())
@@ -137,6 +140,8 @@ class Reference:
             assert len({(total, count) for _, total, count, _ in pages}) == 1, dataset
             assert sum(n for _, _, _, n in pages) == pages[0][2], dataset
         self.taiwan_derived()
+        if self.ilo_files:
+            self.ilostat()
 
     def add(self, code, metric, dataset, provider, year, value, priority=0, kind='canonical', qualifier=''):
         if not code or value is None or str(value).strip() == '':
@@ -196,6 +201,46 @@ class Reference:
             for r in json.loads(raw)['value']:
                 if (r['SpatialDimType'], r['Dim1'], r['TimeDimType']) == ('COUNTRY', 'SEX_BTSX', 'YEAR') and not (r['Dim2'] or r['Dim3']):
                     self.add(ISO.get(r['SpatialDim']), 'life_expectancy', 'WHO:WHOSIS_000001', 'who', r['TimeDim'], r['NumericValue'])
+        elif host == 'population.un.org' and name == 'WPP2024_Demographic_Indicators_Medium.csv.gz':
+            if raw[:2] == b'\x1f\x8b':
+                raw = gzip.decompress(raw)
+            for r in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
+                if r['LocTypeName'] != 'Country/Area' or r['Variant'] not in ('Estimates', 'Medium') or not 2000 <= int(r['Time']) <= min(2023, self.year):
+                    continue
+                code = ISO.get(r['ISO3_code'])
+                assert code == r['ISO2_code'] == (M49.get(r['LocID']) or ('XK' if r['LocID'] == '412' else None))
+                for field, metric in [('LEx', 'life_expectancy'), ('Q5', 'child_mortality')]:
+                    self.add(code, metric, 'UN-WPP-2024:' + field, 'un-wpp', r['Time'], r[field], 10)
+        elif host == 'data.unodc.org' and '/hom-victim/' in path:
+            body = json.loads(raw)
+            assert body['report']['id'] == 'hom-victim' and body['meta']['offset'] == 0 and body['meta']['next'] is None
+            assert len(body['data']) == body['meta']['total'] == body['meta']['count']
+            observations = defaultdict(set)
+            for r in body['data']:
+                if r['indicator'] != 'Victims of intentional homicide' or r['unitofmeasurement'] != 'Rate per 100,000 population':
+                    continue
+                if any(r[k] != 'Total' for k in ('dimension', 'category', 'age', 'sex')) or r['iso3_code'] not in ISO:
+                    continue
+                value = re.fullmatch(r'([<≤])\s*(\d+(?:[.,]\d+)?)', str(r.get('value_str') or '').strip())
+                if value:
+                    observations[ISO[r['iso3_code']], r['year']].add((float(value[2].replace(',', '.')), value[1]))
+                elif isinstance(r['value'], (int, float)):
+                    observations[ISO[r['iso3_code']], r['year']].add((r['value'], ''))
+            for (code, year), values in observations.items():
+                if len(values) == 1:
+                    value, qualifier = next(iter(values))
+                    self.add(code, 'crime', 'UNODC:hom-victim:ICCS0101', 'unodc', year, value, 10,
+                             'context' if qualifier else 'canonical', qualifier)
+        elif host == 'rplumber.ilo.org':
+            key = query.get('var', ['observations' if path == '/data/indicator' else 'catalogue'])[0]
+            self.ilo_files[key] = (self.release, gzip.decompress(raw) if raw[:2] == b'\x1f\x8b' else raw)
+        elif host == 'www.abs.gov.au' and '/quickstats/2021/' in path:
+            territory = {'90104': 'NF', '90102': 'CC', '90101': 'CX'}.get(name)
+            if territory:
+                plain = DocumentText().contents(raw.decode('utf-8-sig'))
+                assert 'people aged 15 and over who reported being in the labour force' in plain
+                match, = re.findall(r'\bUnemployed\s+[\d,]+\s+(\d+(?:\.\d+)?)', plain)
+                self.add(territory, 'work', 'ABS:Census2021:QuickStats:' + name, 'abs', 2021, match, 10, 'context')
         elif host == 'api.uis.unesco.org' and name == 'indicators':
             assert query['geoUnitType'] == ['NATIONAL']
             for r in json.loads(raw)['records']:
@@ -253,6 +298,49 @@ class Reference:
                 for year, value in values.items():
                     if year < self.year and values.get(year - 1, 0) > 0 and value > 0:
                         self.add('JE', 'prospects', dataset, 'jersey', year, (value / values[year - 1] - 1) * 100, 3)
+
+    def ilostat(self):
+        needed = {'observations', 'catalogue', 'source', 'note_source', 'note_indicator', 'note_classif'}
+        if not needed <= self.ilo_files.keys():
+            return
+        def table(key):
+            return csv.DictReader(io.StringIO(self.ilo_files[key][1].decode('utf-8-sig')))
+        catalogue, = [r for r in table('catalogue') if r['id'] == 'UNE_DEAP_SEX_AGE_RT_A']
+        assert (catalogue['freq'], catalogue['unit_measure'], catalogue['unit_mult']) == ('A', 'PT', '0')
+        labels = {(r['ref_area'], r['source']) for r in table('source') if r['source.label'].startswith('LFS - ')}
+        notes = {r[field] for field in ('note_source', 'note_indicator', 'note_classif') for r in table(field)}
+        self.release = self.ilo_files['observations'][0]
+        selected = defaultdict(dict)
+        count = 0
+        for r in table('observations'):
+            count += 1
+            assert r['indicator'] == 'UNE_DEAP_SEX_AGE_RT'
+            code, source = ISO.get(r['ref_area']), r['source']
+            if not code or not source.startswith('BA:') or (r['ref_area'], source) not in labels or r['sex'] != 'SEX_T':
+                continue
+            if not re.fullmatch(r'AGE_(AGGREGATE|5YRBANDS|10YRBANDS|YTHADULT)_YGE15', r['classif1']) or not 2000 <= int(r['time']) <= self.year:
+                continue
+            found = re.fullmatch(r'([<≤]?)\s*(\d+(?:[.,]\d+)?)', r['obs_value'])
+            if not found or float(found[2].replace(',', '.')) > 100:
+                continue
+            qualifiers = set('_'.join(r[key] for key in ('note_source', 'note_indicator', 'note_classif')).split('_')) - {''}
+            incompatible = (qualifiers - notes or any(re.match(r'(S[345]|T[235]|C6):', q) for q in qualifiers)
+                            or found[1] or r['obs_status'] not in ('', 'B', 'R'))
+            observations = selected[code, int(r['time'])]
+            key = (source, float(found[2].replace(',', '.')), found[1])
+            observations[key] = observations.get(key, True) and bool(incompatible)
+        assert count == int(catalogue['n.records'])
+        for (code, year), observations in selected.items():
+            canonical = [key for key, context in observations.items() if not context]
+            if len({key[1] for key in canonical}) > 1:
+                canonical = []
+                context = list(observations)
+            else:
+                context = [key for key, only_context in observations.items() if only_context]
+            # Keep all independently valid input sources to verify the app's chosen display source.
+            for keys, kind in [(canonical, 'canonical'), (context, 'context')]:
+                for source, value, qualifier in keys:
+                    self.add(code, 'work', 'ILOSTAT:UNE_DEAP_SEX_AGE_RT_A:' + source, 'ilostat', year, value, 10, kind, qualifier)
 
     @staticmethod
     def jsonstat(body, expected):

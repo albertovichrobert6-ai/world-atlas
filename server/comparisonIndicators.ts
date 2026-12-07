@@ -1,6 +1,6 @@
 import { CRITERION_GROUPS, type CompareScore, type DataSource } from '../src/comparisonModel.ts'
 import { criterionMaxAge } from '../src/comparisonAvailability.ts'
-import type { OfficialObservation } from './officialObservation.ts'
+import { FALLBACK_PRIORITY, type OfficialObservation } from './officialObservation.ts'
 import { nonResidentTerritories } from './comparisonTerritories.ts'
 
 export type IndicatorConfig = {
@@ -73,7 +73,7 @@ export const CRITERION_SOURCES: Record<string, { keys: Array<keyof typeof INDICA
   inflation: { keys: ['inflation'], ru: 'Годовое изменение потребительских цен, %. Справочный показатель без балла: ни дефляция, ни высокая инфляция не означают автоматически лучшую жизнь.', en: 'Annual consumer price change, %. Context only, without a score: neither deflation nor high inflation automatically means better living conditions.' },
   unemployment_modelled: { keys: ['modelledUnemployment'], ru: 'Справочная модельная оценка МОТ, %. Включает сообщённые и импутированные данные. МОТ не рекомендует ранжировать страны по импутированным значениям; показатель исключён из индекса.', en: 'Contextual ILO modelled estimate, %. Includes reported and imputed data. ILO advises against country rankings using imputed values; this series is excluded from the index.' },
   life_expectancy: { keys: ['lifeExpectancy'], ru: 'Ожидаемая продолжительность жизни при рождении: 40–85 лет → 0–10. Периодическая демографическая оценка, не прогноз срока жизни конкретного человека.', en: 'Life expectancy at birth: 40–85 years → 0–10. A period demographic estimate, not a prediction for an individual.' },
-  child_mortality: { keys: ['childMortality'], ru: '10 × (1 − смертность до 5 лет / 100), от 0 до 10. Число смертей на 1 000 живорождений; межведомственная оценка ООН.', en: '10 × (1 − under-five mortality / 100), clamped to 0–10. Deaths per 1,000 live births; a UN inter-agency estimate.' },
+  child_mortality: { keys: ['childMortality'], ru: '10 × (1 − смертность до 5 лет / 100), от 0 до 10. Смертей на 1 000 живорождений. Историческая оценка World Population Prospects дополняет межведомственную оценку ООН за отсутствующий год.', en: '10 × (1 − under-five mortality / 100), clamped to 0–10. Deaths per 1,000 live births. A historical World Population Prospects estimate can fill a year missing from the UN inter-agency series.' },
   maternal_mortality: { keys: ['maternalMortality'], ru: '10 × (1 − материнская смертность / 1 000), от 0 до 10. Модельная оценка на 100 000 живорождений с неопределённостью, а не точный подсчёт.', en: '10 × (1 − maternal mortality / 1,000), clamped to 0–10. A modelled estimate per 100,000 live births with uncertainty, not an exact count.' },
   immunization: { keys: ['immunizationDpt'], ru: 'Охват третьей дозой вакцины АКДС детей 12–23 месяцев / 10. Совместная оценка ВОЗ и UNICEF; не все вакцины и не все возрасты.', en: 'Third-dose DPT immunization coverage among children aged 12–23 months / 10. Joint WHO/UNICEF estimate, not all vaccines or all ages.' },
   health_costs: { keys: ['outOfPocket'], ru: '10 × (1 − доля личных платежей / 100). Доля платежей пациентов в текущих расходах на здравоохранение; не абсолютная стоимость лечения и не полная финансовая защита.', en: '10 × (1 − out-of-pocket share / 100). Patient payments as a share of current health expenditure, not treatment prices or complete financial protection.' },
@@ -129,6 +129,15 @@ export function scoresFromSeries(codes: string[], series: Map<string, IndicatorS
   const requested = [...new Set(codes)]
   const currentYear = options.currentYear ?? new Date().getUTCFullYear()
   const catalog = new Map(CRITERION_GROUPS.flatMap(group => group.criteria.map(criterion => [criterion.id, criterion])))
+  const requestedCodes = new Set(requested)
+  const supplemental = new Map<string, OfficialObservation[]>()
+  for (const row of options.observations || []) {
+    if (!requestedCodes.has(row.countryCode)) continue
+    const key = `${row.countryCode}:${row.criterionId}`
+    const rows = supplemental.get(key)
+    if (rows) rows.push(row)
+    else supplemental.set(key, [row])
+  }
   return Object.entries(CRITERION_SOURCES).flatMap(([criterionId, criterion]): CompareScore[] => {
     const config = INDICATORS[criterion.keys[0]]
     const maxAgeYears = criterionMaxAge(catalog.get(criterionId)!.groupId)
@@ -148,7 +157,7 @@ export function scoresFromSeries(codes: string[], series: Map<string, IndicatorS
           compatibility: 'canonical' as const,
         })))
       }
-      rows.push(...(options.observations || []).filter(item => item.countryCode === countryCode && item.criterionId === criterionId))
+      rows.push(...(supplemental.get(`${countryCode}:${criterionId}`) || []))
       const accepted = rows.filter(item => Number.isInteger(item.year) && item.year >= 1900 && item.year <= currentYear && Number.isFinite(item.value) && config.valid(item.value) && item.observationType !== 'forecast')
       // One observation per publisher series/year; revisions are replaced at refresh.
       const unique = new Map<string, OfficialObservation>()
@@ -161,7 +170,10 @@ export function scoresFromSeries(codes: string[], series: Map<string, IndicatorS
         const old = unique.get(key)
         if (!old || row.priority < old.priority || row.priority === old.priority && (row.loadedAt || '') > (old.loadedAt || '')) unique.set(key, row)
       }
-      candidates.set(countryCode, [...unique.values()].sort((a, b) => b.year - a.year || a.priority - b.priority || a.provider.localeCompare(b.provider)))
+      const bySeries = [...unique.values()]
+      const primaryYears = new Set(bySeries.filter(row => row.priority < FALLBACK_PRIORITY && row.compatibility === 'canonical').map(row => row.year))
+      const available = bySeries.filter(row => row.priority < FALLBACK_PRIORITY || row.compatibility === 'context' || !primaryYears.has(row.year))
+      candidates.set(countryCode, available.sort((a, b) => b.year - a.year || a.priority - b.priority || a.provider.localeCompare(b.provider)))
     }
     const fresh = new Map([...candidates].map(([code, rows]) => [code, rows.filter(row => row.compatibility === 'canonical' && currentYear - row.year <= maxAgeYears && row.year >= (notApplicable.get(code)?.year || 0))]))
     const covered = [...fresh.values()].filter(rows => rows.length)

@@ -27,6 +27,11 @@ def check_groups(groups, snapshots, catalog):
             if max(dates)-min(dates) <= 2:
                 common.add(k)
         accepted = set().union(*covered(common))
+        if 'indexCriteria' in group:
+            assert set(group['participants']) == set(participants), (countries,'participants')
+            assert set(group['indexCriteria']) == accepted, (countries,'shared criteria')
+            assert group['coveredGroups'] == len(covered(common)), (countries,'section coverage')
+            assert group['sufficient'] == enough(accepted), (countries,'shared basis')
         ranked, limited_shared, limited, totals = {}, {}, {}, {}
         for c in countries:
             official = c in participants and enough(accepted)
@@ -51,3 +56,6 @@ def check_groups(groups, snapshots, catalog):
             elif c in limited:
                 expected = len(ranked)+len(limited_shared)+place(limited,c)
             assert row['provisionalRank'] == expected, (countries,c,'provisional rank')
+            if 'inScore' in row:
+                used = len(accepted) if c in ranked else len(latest[c])
+                assert row['inScore'] == used, (countries,c,'in-score count')
