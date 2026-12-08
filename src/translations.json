@@ -317,12 +317,6 @@
     "pt": "Tempo todo",
     "de": "Jederzeit"
   },
-  "Allow microphone access in the browser and Windows privacy settings.": {
-    "fr": "Autorisez l'accès au microphone dans les paramètres de confidentialité du navigateur et de Windows.",
-    "es": "Permita el acceso al micrófono en la configuración de privacidad del navegador y de Windows.",
-    "pt": "Permitir o acesso ao microfone no navegador e nas configurações de privacidade do Windows.",
-    "de": "Ermöglichen Sie den Mikrofonzugriff in den Einstellungen des Browsers und der Windows-Datenschutz."
-  },
   "Annual consumer price change, %. Context only, without a score: neither deflation nor high inflation automatically means better living conditions.": {
     "fr": "Variation annuelle des prix à la consommation, %. Contexte uniquement, sans score : ni la déflation ni l'inflation élevée ne signifient automatiquement de meilleures conditions de vie.",
     "es": "Cambio anual de precios al consumidor, %. Contexto solamente, sin puntuación: ni la deflación ni la alta inflación automáticamente significan mejores condiciones de vida.",
@@ -418,12 +412,6 @@
     "es": "La captura de audio no está disponible en este navegador",
     "pt": "A captura de áudio não está disponível neste navegador",
     "de": "Die Audioaufnahme ist in diesem Browser nicht verfügbar"
-  },
-  "Audio input": {
-    "fr": "Entrée audio",
-    "es": "Entrada de audio",
-    "pt": "Entrada de áudio",
-    "de": "Audioeingang"
   },
   "Audio unavailable. Retry": {
     "fr": "Audio non disponible. Refaire",
@@ -731,12 +719,6 @@
     "pt": "Escolha a tela inteira e ative o compartilhamento de áudio do sistema",
     "de": "Wählen Sie den gesamten Bildschirm und aktivieren Sie die System-Audio-Freigabe"
   },
-  "Choose your microphone and test it before recording. Device names appear after microphone access is allowed.": {
-    "fr": "Choisissez votre micro et testez-le avant d'enregistrer. Les noms d'appareils s'affichent après l'autorisation du microphone",
-    "es": "Elija su micrófono y pruébelo antes de grabar. Los nombres de los dispositivos aparecen después de permitir el acceso al micrófono.",
-    "pt": "Escolha o seu microfone e teste-o antes de gravar. Os nomes dos dispositivos aparecem após o acesso ao microfone ser permitido.",
-    "de": "Wählen Sie Ihr Mikrofon und testen Sie es vor der Aufnahme. Gerätenamen werden angezeigt, nachdem der Mikrofonzugriff zulässig ist."
-  },
   "Clean cooking access": {
     "fr": "Accès à la cuisson propre",
     "es": "Acceso limpio a la cocina",
@@ -826,12 +808,6 @@
     "es": "Cerrar medida",
     "pt": "Fechar a medição",
     "de": "Messung schließen"
-  },
-  "Close microphone settings": {
-    "fr": "Fermer les paramètres du microphone",
-    "es": "Cerrar ajustes de micrófono",
-    "pt": "Feche as configurações do microfone",
-    "de": "Schließen Sie die Mikrofoneinstellungen"
   },
   "Close tool": {
     "fr": "Fermer l'outil",
@@ -965,12 +941,6 @@
     "pt": "Custo de vida",
     "de": "Lebenskosten"
   },
-  "Could not capture audio. Check the microphone and site settings.": {
-    "fr": "Impossible de capturer l'audio. Vérifiez les paramètres du microphone et du site.",
-    "es": "No se pudo capturar audio. Compruebe la configuración del micrófono y del sitio.",
-    "pt": "Não foi possível capturar o áudio. Verifique as configurações do microfone e do site.",
-    "de": "Audio konnte nicht aufgenommen werden. Überprüfen Sie die Mikrofon- und Site-Einstellungen."
-  },
   "Could not connect device audio": {
     "fr": "Could not connect device audio",
     "es": "No se pudo conectar el audio del dispositivo",
@@ -1013,12 +983,6 @@
     "pt": "Não foi possível reproduzir o arquivo",
     "de": "Die Datei konnte nicht abgespielt werden"
   },
-  "Could not record audio. Check your microphone.": {
-    "fr": "Impossible d'enregistrer l'audio Vérifiez votre microphone.",
-    "es": "No se pudo grabar audio. Revisa tu micrófono.",
-    "pt": "Não foi possível gravar áudio. Verifique seu microfone.",
-    "de": "Audio konnte nicht aufgenommen werden. Überprüfen Sie Ihr Mikrofon."
-  },
   "Could not refresh data.": {
     "fr": "Impossible d'actualiser les données.",
     "es": "No se pudo actualizar los datos.",
@@ -1036,12 +1000,6 @@
     "es": "No se pudo guardar una copia de seguridad completa: comprueba que las grabaciones de voz estén disponibles.",
     "pt": "Não foi possível salvar um backup completo: verifique se as gravações de voz estão disponíveis.",
     "de": "Eine vollständige Sicherung konnte nicht gespeichert werden: Überprüfen Sie, ob Sprachaufzeichnungen verfügbar sind."
-  },
-  "Could not save audio. Download it to keep a copy.": {
-    "fr": "Impossible d'enregistrer l'audio. Téléchargez-le pour conserver une copie.",
-    "es": "No se pudo guardar el audio. Descárgalo para guardar una copia.",
-    "pt": "Não foi possível salvar o áudio. Faça o download para manter uma cópia.",
-    "de": "Audio konnte nicht gespeichert werden. Laden Sie es herunter, um eine Kopie zu behalten."
   },
   "Could not save the note": {
     "fr": "Impossible d'enregistrer la note",
@@ -2501,36 +2459,6 @@
     "pt": "Classificações médias · 4–7",
     "de": "Mittlere Bewertungen · 4–7"
   },
-  "Microphone": {
-    "fr": "Microphone",
-    "es": "Micrófono",
-    "pt": "Microfone",
-    "de": "Mikrofon"
-  },
-  "Microphone and sound check": {
-    "fr": "Vérification du microphone et du son",
-    "es": "Comprobación de micrófono y sonido",
-    "pt": "Microfone e verificação de som",
-    "de": "Mikrofon und Soundcheck"
-  },
-  "Microphone level": {
-    "fr": "Niveau microphone",
-    "es": "Nivel de micrófono",
-    "pt": "Nível do microfone",
-    "de": "Mikrofonpegel"
-  },
-  "Microphone settings": {
-    "fr": "Paramètres du microphone",
-    "es": "Configuración de micrófono",
-    "pt": "Configurações do microfone",
-    "de": "Mikrofoneinstellungen"
-  },
-  "Microphone {0}": {
-    "fr": "Microphone {0}",
-    "es": "Micrófono {0}",
-    "pt": "Microfone {0}",
-    "de": "Mikrofon {0}"
-  },
   "Mini": {
     "fr": "Mini",
     "es": "Mini",
@@ -2807,12 +2735,6 @@
     "pt": "Ainda não há países recentes",
     "de": "Noch keine jüngsten Länder"
   },
-  "No sound received. Choose another input and check the microphone mute button and Windows settings.": {
-    "fr": "Aucun son reçu. Choisissez une autre entrée et vérifiez le bouton de mise en sourdine du microphone et les paramètres de Windows.",
-    "es": "No se recibió ningún sonido. Elija otra entrada y verifique el botón de silencio del micrófono y la configuración de Windows.",
-    "pt": "Nenhum som recebido. Escolha outra entrada e verifique o botão do microfone e as configurações do Windows.",
-    "de": "Kein Ton empfangen. Wählen Sie einen anderen Eingang und überprüfen Sie die Mikrofon-Stummschalttaste und die Windows-Einstellungen."
-  },
   "No tag": {
     "fr": "Sans étiquette",
     "es": "Sin etiqueta",
@@ -2932,12 +2854,6 @@
     "es": "En",
     "pt": "Sobre",
     "de": "Auf"
-  },
-  "Only silence captured: the microphone is not sending sound. Choose another input or unmute the microphone.": {
-    "fr": "Seul le silence capturé : le microphone n'envoie pas de son. Choisissez une autre entrée ou réactivez le microphone.",
-    "es": "Solo se captura el silencio: el micrófono no está enviando sonido. Elija otra entrada o desactive el micrófono.",
-    "pt": "Apenas silêncio capturado: o microfone não está enviando som. Escolha outra entrada ou desativar o microfone.",
-    "de": "Nur eingefangene Stille: Das Mikrofon sendet keinen Ton. Wählen Sie einen anderen Eingang oder heben Sie das Mikrofon auf."
   },
   "Open": {
     "fr": "Ouvrir",
@@ -3305,18 +3221,6 @@
     "pt": "Adicionados recentemente",
     "de": "Kürzlich hinzugefügt"
   },
-  "Record a voice note": {
-    "fr": "Enregistrer une note vocale",
-    "es": "Grabar una nota de voz",
-    "pt": "Gravar uma nota de voz",
-    "de": "Nehmen Sie eine Sprachnotiz auf"
-  },
-  "Recording too large. Try a shorter clip.": {
-    "fr": "Enregistrement trop volumineux. Essayez un clip plus court.",
-    "es": "Grabación demasiado grande. Pruebe con un clip más corto.",
-    "pt": "Gravação muito grande. Tente um clipe mais curto.",
-    "de": "Aufnahme zu groß. Versuchen Sie es mit einem kürzeren Clip."
-  },
   "Redo": {
     "fr": "Rétablir",
     "es": "Rehacer",
@@ -3659,12 +3563,6 @@
     "pt": "Estados salvos de 195: membros da ONU e estados observadores. territórios são excluídos.",
     "de": "Gespeicherte Staaten von 195: UN-Mitglieder und Beobachterstaaten. Gebiete sind ausgeschlossen."
   },
-  "Say a few words: the level meter should move.": {
-    "fr": "Dites quelques mots : le niveau doit se déplacer.",
-    "es": "Di unas pocas palabras: el medidor de nivel debe moverse.",
-    "pt": "Diga algumas palavras: o medidor de nível deve se mover.",
-    "de": "Sagen Sie ein paar Worte: Der Füllstandsmesser sollte sich bewegen."
-  },
   "Scores 0–10 use fixed Atlos scales. Raw values, units, years and sources are available in each cell. Observation age limits are 3 years for institutions, economy and connectivity, 5 years for health and basic services, and 8 years for education, air and nutrition. Older publications remain in the details.": {
     "fr": "Les scores 0 à 10 utilisent des échelles ATLOS fixes. Les valeurs brutes, les unités, les années et les sources sont disponibles dans chaque cellule. Les limites d'âge d'observation sont de 3 ans pour les institutions, l'économie et la connectivité, 5 ans pour la santé et les services de base et 8 ans pour l'éducation, l'air et la nutrition. Les anciennes publications restent dans les détails.",
     "es": "Las puntuaciones 0–10 usan escalas atlos fijas. Los valores, unidades, años y fuentes sin procesar están disponibles en cada celda. Observación Los límites de edad son de 3 años para instituciones, economía y conectividad, 5 años para servicios de salud y básicos, y 8 años para educación, aire y nutrición. Las publicaciones más antiguas permanecen en los detalles.",
@@ -3796,12 +3694,6 @@
     "es": "Seleccionar lugares",
     "pt": "Selecione os lugares",
     "de": "Orte auswählen"
-  },
-  "Selected microphone unavailable. Choose another recording input.": {
-    "fr": "Microphone sélectionné non disponible. Choisissez une autre entrée d'enregistrement.",
-    "es": "Micrófono seleccionado no disponible. Elija otra entrada de grabación.",
-    "pt": "Microfone selecionado indisponível. Escolha outra entrada de gravação.",
-    "de": "Ausgewähltes Mikrofon nicht verfügbar. Wählen Sie einen anderen Aufnahmeeingang."
   },
   "Selected places on the map and in Overview": {
     "fr": "Lieux sélectionnés sur la carte et dans la vue d'ensemble",
@@ -4037,12 +3929,6 @@
     "pt": "Alternar espaço de trabalho",
     "de": "Arbeitsbereich wechseln"
   },
-  "System default microphone": {
-    "fr": "Microphone par défaut du système",
-    "es": "Micrófono predeterminado del sistema",
-    "pt": "Microfone padrão do sistema",
-    "de": "Systemstandard-Mikrofon"
-  },
   "System setting": {
     "fr": "Système",
     "es": "Sistema",
@@ -4066,12 +3952,6 @@
     "es": "Etiquetas",
     "pt": "Etiquetas",
     "de": "Markierungen"
-  },
-  "Test microphone": {
-    "fr": "Microphone de test",
-    "es": "Micrófono de prueba",
-    "pt": "Teste o microfone",
-    "de": "Testmikrofon"
   },
   "Text": {
     "fr": "Texte",
@@ -4108,12 +3988,6 @@
     "es": "El navegador no pudo reproducir este archivo. Descárgalo y ábrelo en un reproductor de audio.",
     "pt": "O navegador não pôde reproduzir este arquivo. Baixe-o e abra-o em um player de áudio.",
     "de": "Der Browser konnte diese Datei nicht abspielen. Laden Sie es herunter und öffnen Sie es in einem Audio-Player."
-  },
-  "The browser could not start audio recording.": {
-    "fr": "Le navigateur n'a pas pu démarrer l'enregistrement audio.",
-    "es": "El navegador no pudo iniciar la grabación de audio.",
-    "pt": "O navegador não pôde iniciar a gravação de áudio.",
-    "de": "Der Browser konnte die Audioaufnahme nicht starten."
   },
   "The detailed basemap is unavailable.": {
     "fr": "La carte de base détaillée n'est pas disponible.",
@@ -4366,12 +4240,6 @@
     "es": "Grabación de voz",
     "pt": "Gravação de voz",
     "de": "Sprachaufzeichnung"
-  },
-  "Voice recording added.": {
-    "fr": "Enregistrement vocal ajouté.",
-    "es": "Se agregó la grabación de voz.",
-    "pt": "Gravação de voz adicionada.",
-    "de": "Sprachaufzeichnung hinzugefügt."
   },
   "WGI · absence of violence · 0–100": {
     "fr": "WGI · Absence de violence · 0–100",

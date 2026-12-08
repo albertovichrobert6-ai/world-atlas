@@ -68,11 +68,9 @@
     "pmtiles": "4.5.0",
     "react": "latest",
     "react-dom": "latest",
-    "recharts": "latest",
     "tsx": "latest",
     "typescript": "latest",
-    "vite": "latest",
-    "zustand": "latest"
+    "vite": "latest"
   },
   "overrides": {
     "cross-spawn": "7.1.1",

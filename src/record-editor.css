@@ -89,10 +89,6 @@
 .record-tool-error{margin:0;color:#edaaaa;font-size:11px}
 .records-editor-loading{padding:20px;color:var(--muted);font-size:12px}
 .record-editor-popover :is(input,button,select):focus-visible{outline:none!important;box-shadow:none}
-.record-voice-status{display:flex;align-items:center;gap:9px;flex:none;min-width:0;padding:6px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--record-note) 7%,var(--panel));color:var(--subtle);font-size:11px}
-.record-voice-status>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.record-voice-status>i{width:6px;height:6px;border-radius:50%;background:#e99589;flex:none;animation:record-mic-pulse 1.4s ease-in-out infinite}
-.record-voice-status>button{display:flex;align-items:center;gap:5px;flex:none;padding:3px 6px;color:var(--record-note);font-size:10px}
 .record-audio-block{display:block;max-width:620px;margin:12px 0;padding:11px 14px;background:var(--panel2);border-radius:10px;white-space:normal}
 .record-audio-heading{display:flex;align-items:center;gap:8px;margin-bottom:7px;color:var(--record-note);font-size:12px}
 .record-audio-heading>b{flex:1;font-weight:550}.record-audio-heading>small{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -100,17 +96,7 @@
 .record-audio-block audio{display:block;width:100%;height:36px;max-width:100%;color-scheme:dark}.app.light .record-audio-block audio{color-scheme:light}
 .record-audio-block .record-audio-retry{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:11px;color:var(--muted)}
 .record-audio-loading{font-size:11px;color:var(--muted)}
-.record-voice-tools{border-right:0;border-left:1px solid var(--line);padding:0 0 0 6px!important}
-.record-microphone-meter{display:inline-block;position:relative;width:72px;height:7px;flex:none;overflow:hidden;background:color-mix(in srgb,var(--record-note,#82adbd) 16%,transparent);border-radius:8px}
-.record-microphone-meter>i{display:block;height:100%;min-width:0;background:#7fceaa;transition:width .08s linear;border-radius:8px}
-.record-voice-status>.record-microphone-meter{flex:0 0 72px;width:72px}
-.record-microphone-meter[data-silent=true]{background:#e9958933}.record-microphone-meter[data-silent=true]>i{background:#e99589}
-.record-microphone-check{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.record-microphone-check .record-microphone-meter{width:100px}
-.record-microphone-settings select{width:100%;min-height:34px;padding:6px;border:1px solid var(--rp-line);border-radius:5px;color:var(--rp-text);background:var(--rp-surface);font:inherit;font-size:12px}
-.record-microphone-settings p{font-size:12px;line-height:1.6;margin:0;color:var(--rp-muted)}
 .record-audio-playback-error{margin:8px 0 0;color:var(--muted);font-size:11px}
-@keyframes record-mic-pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.record-voice-status>i{animation:none}}
 @media(max-width:1150px){.records-document .record-edit-surface{padding:16px 20px}.record-format-bar{padding-left:5px;gap:3px}.records-panel .record-format-bar button{width:26px;min-width:26px}}
 
 .record-current-country{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;flex:none}.record-editor-content,.record-editor-prose{width:100%;max-width:100%}.record-edit-surface :is(img,svg,video,audio,canvas){max-width:100%}.record-edit-surface .tableWrapper{width:100%;overflow-x:auto}

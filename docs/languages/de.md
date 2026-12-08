@@ -77,7 +77,7 @@ Das Ringdiagramm zeigt die Durchschnittsbewertung in der Mitte und die einzelnen
 
 | Pfad | Inhalt |
 | --- | --- |
-| `src/` | React-Oberfläche, MapLibre-Karte, Visualisierungen mit D3 und Recharts sowie der Notizeditor Tiptap |
+| `src/` | React-Oberfläche, MapLibre-Karte, Visualisierungen mit D3 sowie der Notizeditor Tiptap |
 | `server/` | API mit Node.js und Express, Vergleichsquellen und Länderinformationen |
 | `desktop/` | Electron-Anwendung, Paketerstellung und Windows-Prüfungen |
 | `public/` und `country-data/` | Grafiken, Flaggen, Länderkatalog und mitgelieferte Kartendaten |

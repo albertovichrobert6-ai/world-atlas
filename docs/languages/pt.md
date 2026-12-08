@@ -77,7 +77,7 @@ O gráfico mostra a nota média no centro e as avaliações de cada país ao lad
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `src/` | Interface React, mapa MapLibre, visualizações com D3 e Recharts e editor de notas Tiptap |
+| `src/` | Interface React, mapa MapLibre, visualizações com D3 e editor de notas Tiptap |
 | `server/` | API em Node.js e Express, fontes de comparação e informações de países |
 | `desktop/` | Aplicativo Electron, empacotamento e verificações no Windows |
 | `public/` e `country-data/` | Recursos gráficos, bandeiras, catálogo de países e dados cartográficos incluídos |

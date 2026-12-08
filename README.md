@@ -77,7 +77,7 @@ The ring chart shows the average rating alongside individual country ratings, wi
 
 | Path | Contents |
 | --- | --- |
-| `src/` | React interface, MapLibre map, D3 and Recharts visualizations, and Tiptap notes editor |
+| `src/` | React interface, MapLibre map, D3 visualizations, and Tiptap notes editor |
 | `server/` | Node.js and Express API, comparison sources and country facts |
 | `desktop/` | Electron shell, packaging and Windows checks |
 | `public/` and `country-data/` | Artwork, flags, country catalog and bundled map data |

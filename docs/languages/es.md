@@ -77,7 +77,7 @@ El gráfico muestra la valoración media en el centro y las valoraciones de cada
 
 | Ruta | Contenido |
 | --- | --- |
-| `src/` | Interfaz en React, mapa MapLibre, visualizaciones con D3 y Recharts y editor de notas Tiptap |
+| `src/` | Interfaz en React, mapa MapLibre, visualizaciones con D3 y editor de notas Tiptap |
 | `server/` | API en Node.js y Express, fuentes de comparación y datos de países |
 | `desktop/` | Aplicación Electron, empaquetado y comprobaciones en Windows |
 | `public/` y `country-data/` | Recursos gráficos, banderas, catálogo de países y datos cartográficos incluidos |

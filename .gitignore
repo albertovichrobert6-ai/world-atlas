@@ -12,5 +12,6 @@ data/country-profiles.json
 data/country-profiles.json.tmp
 .tools/
 .logs/
+/.codex-attachments/
 npm-debug.log*
 *.tsbuildinfo

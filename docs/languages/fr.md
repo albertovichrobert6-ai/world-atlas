@@ -77,7 +77,7 @@ Le diagramme affiche la note moyenne au centre et les notes par pays à côté. 
 
 | Chemin | Contenu |
 | --- | --- |
-| `src/` | Interface React, carte MapLibre, visualisations D3 et Recharts et éditeur de notes Tiptap |
+| `src/` | Interface React, carte MapLibre, visualisations D3 et éditeur de notes Tiptap |
 | `server/` | API Node.js et Express, sources de comparaison et informations sur les pays |
 | `desktop/` | Application Electron, empaquetage et vérifications sous Windows |
 | `public/` et `country-data/` | Visuels, drapeaux, catalogue de pays et données cartographiques intégrées |
