@@ -6,7 +6,13 @@ The Windows builds include Electron and the local API. **WorldAtlas.exe** runs d
 
 ## Download sizes
 
-The source ZIP downloads at about **73 MiB** and extracts to about **92 MiB**. Node.js, npm dependencies and the profile data use additional disk space.
+| Download | Size |
+| --- | ---: |
+| Source ZIP | about 73 MiB |
+| `WorldAtlas.exe` portable build for Windows x64 | 169.65 MiB |
+| `WorldAtlas-Setup.exe` installer for Windows x64 | 179.42 MiB |
+
+The source ZIP extracts to about **92 MiB**. Node.js, npm dependencies and profile data use additional disk space. The EXE sizes were measured in the December 9, 2026 Windows test build. [Build log](https://github.com/albertovichrobert6-ai/world-atlas/actions/runs/48314631659)
 
 ## Data and migration
 
