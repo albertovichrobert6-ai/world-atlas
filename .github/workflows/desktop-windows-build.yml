@@ -1,0 +1,91 @@
+name: Build and verify Windows packages
+
+on:
+  workflow_call:
+    inputs:
+      upload_portable:
+        type: boolean
+        default: false
+      publish_release:
+        type: boolean
+        default: false
+    secrets:
+      WINDOWS_CSC_LINK:
+        required: false
+      WINDOWS_CSC_KEY_PASSWORD:
+        required: false
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:desktop
+      - name: Package and test Portable
+        env:
+          CSC_LINK: ${{ inputs.publish_release && secrets.WINDOWS_CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ inputs.publish_release && secrets.WINDOWS_CSC_KEY_PASSWORD || '' }}
+        run: |
+          npm run dist:portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host ("WorldAtlas.exe download size is {0} bytes" -f (Get-Item -LiteralPath 'release/WorldAtlas.exe').Length)
+          node desktop/smoke.mjs release/WorldAtlas.exe
+      - name: Package and test Installer
+        env:
+          CSC_LINK: ${{ inputs.publish_release && secrets.WINDOWS_CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ inputs.publish_release && secrets.WINDOWS_CSC_KEY_PASSWORD || '' }}
+        run: |
+          npm run dist:installer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host ("WorldAtlas-Setup.exe download size is {0} bytes" -f (Get-Item -LiteralPath 'release/WorldAtlas-Setup.exe').Length)
+          ./desktop/verify-installer.ps1
+      - name: Verify signatures and write checksums
+        id: signature
+        env:
+          SIGNING_CONFIGURED: ${{ inputs.publish_release && secrets.WINDOWS_CSC_LINK != '' }}
+        run: |
+          $files = @('WorldAtlas.exe', 'WorldAtlas-Setup.exe')
+          $isSigned = $true
+          $checksums = foreach ($file in $files) {
+            $path = Join-Path release $file
+            if ((Get-AuthenticodeSignature -LiteralPath $path).Status -ne 'Valid') { $isSigned = $false }
+            '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant(), $file
+          }
+          if ($env:SIGNING_CONFIGURED -eq 'true' -and -not $isSigned) { throw 'Expected both installers to carry valid Windows signatures.' }
+          $checksums | Set-Content -Encoding utf8 release/SHA256SUMS.txt
+          "signed=$($isSigned.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - name: Upload portable test build
+        if: inputs.upload_portable
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: World-Atlas-Windows-Portable-x64
+          path: release/WorldAtlas.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+      - name: Create GitHub Release
+        if: inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          SIGNED: ${{ steps.signature.outputs.signed }}
+        run: |
+          $releaseArgs = @('release', 'create', $env:TAG, '--repo', $env:REPOSITORY, '--verify-tag')
+          if ($env:SIGNED -eq 'true') {
+            $releaseArgs += '--generate-notes'
+          } else {
+            $releaseArgs += @('--draft', '--notes', 'Unsigned Windows build for review. Windows may block it.')
+          }
+          gh @releaseArgs release/WorldAtlas.exe release/WorldAtlas-Setup.exe release/SHA256SUMS.txt
+          exit $LASTEXITCODE
