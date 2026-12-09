@@ -10,18 +10,18 @@
 
 ## Erste Schritte
 
-### Windows-App
-
-Sobald die Windows-Pakete veröffentlicht sind, lade [WorldAtlas.exe (portable Version) oder WorldAtlas-Setup.exe (Installationsprogramm)](https://github.com/albertovichrobert6-ai/world-atlas/releases) herunter. Das Installationsprogramm legt Verknüpfungen für den aktuellen Windows-Benutzer an. Beide Pakete enthalten Electron und die lokale API. [Windows-Anleitung](../windows-desktop.md)
-
 ### Aus dem Quellcode im Desktopbrowser starten
 
-1. Lade das [ZIP-Archiv mit dem Quellcode aus desktop/electron](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) herunter und wähle **Alle extrahieren**.
+1. Lade das [ZIP-Archiv mit dem Quellcode aus desktop/electron](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) herunter und wähle **Alle extrahieren**. Der Download ist etwa **73 MiB** groß. Entpackt benötigt der Quellcode etwa **92 MiB**.
 2. Installiere [Node.js 24 LTS](https://nodejs.org/en/download/) mit npm.
 3. Falls Windows die heruntergeladene Datei **Start World Atlas.bat** blockiert, öffne per Rechtsklick die **Eigenschaften**. Aktiviere auf der Registerkarte **Allgemein** die Option **Zulassen**, sofern sie angezeigt wird, und bestätige mit **Übernehmen** und **OK**.
 4. Doppelklicke auf **Start World Atlas.bat**. Lass das Fenster des Startprogramms geöffnet, während du den Atlas verwendest.
 
 Wenn deine Windows-Richtlinie Batchdateien blockiert, öffne ein Terminal im Ordner mit `package.json` und führe `npm.cmd ci` und anschließend `npm.cmd start` aus. Das Standard-Startprogramm stellt den [Atlas im Browser](http://127.0.0.1:39173/) bereit. Das Startprogramm mit integriertem Node verwendet Port 5173 für sein vorhandenes Browserprofil.
+
+### Windows-App
+
+Der Quellcode steht derzeit als ZIP zum Download bereit. Die [Windows-Anleitung](../windows-desktop.md) enthält Build-Schritte und gemessene Dateigrößen. Veröffentlichte EXE-Dateien erscheinen unter [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
 
 ## Funktionen
 
@@ -32,7 +32,7 @@ Wenn deine Windows-Richtlinie Batchdateien blockiert, öffne ein Terminal im Ord
 | **Diagramme** | Zeige persönliche Bewertungen als Diagramm an, sortiere und filtere gespeicherte Länder und sieh dir den Verlauf der hinzugefügten und entfernten Länder nach Datum an. Der weltweite Zähler erfasst die 193 UN-Mitgliedstaaten und zwei Beobachterstaaten. |
 | **Vergleich** | Vergleiche bis zu sechs Länder anhand von 30 Kriterien in sieben Bereichen. Prüfe veröffentlichte Werte, Einheiten, Erhebungsjahre und Datenabdeckung. Wechsle zwischen Daten, gleicher Gewichtung und persönlichen Bewertungen. Bei begrenzter Datenabdeckung erscheinen vorläufige Platzierungen. Die Anzeige macht auch nahe beieinanderliegende Punktzahlen unterscheidbar. |
 | **Markierungen, Tabelle und Favoriten** | Verwende farbige Kategorien, öffne die Tabelle der gespeicherten Länder und filtere oder sortiere die Favoriten. Favoriten und Vergleich haben eigene Bedienelemente. |
-| **Notizen** | Wähle auf der Karte ein Land aus und schreibe eine Notiz mit formatiertem Text, Bildern, Tabellen, Zeichnungen oder Audio. |
+| **Notizen** | Schreibe Ländernotizen mit formatiertem Text, Bildern, Tabellen und Zeichnungen. Spiele Audioaufnahmen ab, die bereits in Notizen gespeichert sind oder aus einer Sicherung wiederhergestellt wurden. |
 | **Arbeitsbereiche** | Pflege getrennte Sammlungen für einen Umzug, Reisen oder das Studium. Exportiere eine vollständige Sicherung des Atlas mit Arbeitsbereichen, Ländernotizen, Audio, Vergleichen und Einstellungen. |
 
 ## Screenshots
@@ -69,7 +69,8 @@ Das Ringdiagramm zeigt die Durchschnittsbewertung in der Mitte und die einzelnen
 
 ## Daten und Speicherung
 
-- **Länderdaten.** `country-data/` enthält Ländercodes, Flächen, Flaggen-Aliase und lokale Grenzkacheln. Die Flaggen liegen in `public/flags/`. Der Standardkatalog für den Vergleich umfasst 250 Länder und Gebiete. Die Prüfung vom 2. Dezember erfasste 7.500 Länder-Kriterien-Zellen und fand 6.129 mit einem veröffentlichten Zahlenwert. [Prüfung der Vergleichsdaten](../compare-verification/report.md) · [Methodik und API](../comparison-api.md)
+- **Länderdaten.** Der Katalog umfasst 250 Länder und Gebiete. Länderinformationen, Flaggen und Grenzen sind enthalten. Die Länderinformationen wurden am 4. Dezember 2026 geprüft. [Prüfung der Länderinformationen](../country-facts-audit.md)
+- **Vergleichsdaten.** Der Datenstand vom 5. Dezember 2026 umfasst 7.500 Länder-Kriterien-Zellen. Davon enthalten 6.182 veröffentlichte Werte und 5.373 sind für Einzelbewertungen geeignet. Von den 30 Kriterien fließen 28 in die Bewertung ein und zwei dienen als Referenz. [Prüfung der Vergleichsdaten](../compare-verification/expansion.md) · [Methodik und API](../comparison-api.md)
 - **Lokale Profile.** Beim Start aus dem Quellcode wird das aktuelle Browserprofil genutzt. Die Windows-Pakete verwenden `%APPDATA%\WorldAtlas` und bewahren bis zu drei Sicherungskopien von Local Storage und IndexedDB unter `Backups` auf. Nutze Export und Import in den Arbeitsbereichen, um einen vollständigen Atlas zwischen Profilen zu übertragen. [Windows-Anleitung](../windows-desktop.md)
 - **Netzwerk.** Länderumrisse, Flaggen, die Ersatzgrundkarte und gespeicherte persönliche Inhalte sind lokal verfügbar. Detaillierte Kartenkacheln, Geocodierung, einige Länderinformationen und die Aktualisierung externer Statistiken benötigen eine Internetverbindung. Für bereits abgerufene Statistiken gelten weiterhin die Verfügbarkeits- und Aktualitätsgrenzen.
 

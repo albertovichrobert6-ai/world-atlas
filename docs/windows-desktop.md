@@ -1,6 +1,12 @@
 # World Atlas for Windows
 
-When a Windows package is published, download **WorldAtlas.exe** or **WorldAtlas-Setup.exe** from [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases). The portable executable runs directly. The installer installs for the current Windows user and creates shortcuts. Both include Electron and the local API.
+The [source ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) is the current download. Install Node.js 24 LTS and run `Start World Atlas.bat`. The launcher installs npm dependencies on the first run. [Source setup](../README.md#getting-started)
+
+The Windows builds include Electron and the local API. **WorldAtlas.exe** runs directly. **WorldAtlas-Setup.exe** installs for the current Windows user and creates shortcuts. Published Windows packages are listed in [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
+
+## Download sizes
+
+The source ZIP downloads at about **73 MiB** and extracts to about **92 MiB**. Node.js, npm dependencies and the profile data use additional disk space.
 
 ## Data and migration
 

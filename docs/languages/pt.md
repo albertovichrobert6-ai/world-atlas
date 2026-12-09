@@ -10,18 +10,18 @@
 
 ## Primeiros passos
 
-### Aplicativo para Windows
-
-Quando os pacotes para Windows forem publicados, baixe [WorldAtlas.exe (versão portátil) ou WorldAtlas-Setup.exe (instalador)](https://github.com/albertovichrobert6-ai/world-atlas/releases). O instalador adiciona atalhos para o usuário atual do Windows. Os dois pacotes incluem Electron e a API local. [Guia para Windows](../windows-desktop.md)
-
 ### Execução a partir do código-fonte em um navegador no computador
 
-1. Baixe o [ZIP com o código-fonte de desktop/electron](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) e selecione **Extrair tudo**.
+1. Baixe o [ZIP com o código-fonte de desktop/electron](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) e selecione **Extrair tudo**. O download tem cerca de **73 MiB** e o código extraído ocupa cerca de **92 MiB**.
 2. Instale [Node.js 24 LTS](https://nodejs.org/en/download/) com npm.
 3. Se o Windows tiver bloqueado o arquivo baixado **Start World Atlas.bat**, clique com o botão direito e abra **Propriedades**. Na guia **Geral**, marque **Desbloquear** se a opção aparecer e selecione **Aplicar** e **OK**.
 4. Clique duas vezes em **Start World Atlas.bat**. Mantenha a janela do iniciador aberta enquanto usa o atlas.
 
 Se a política do Windows impedir a execução de arquivos em lote, abra um terminal na pasta que contém `package.json` e execute `npm.cmd ci` seguido de `npm.cmd start`. O iniciador padrão disponibiliza o [atlas no navegador](http://127.0.0.1:39173/). O iniciador que inclui Node usa a porta 5173 para o perfil de navegador existente.
+
+### Aplicativo para Windows
+
+Atualmente o código-fonte está disponível em ZIP. Consulte as instruções de compilação e os tamanhos medidos no [guia para Windows](../windows-desktop.md). Os arquivos EXE publicados aparecerão em [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
 
 ## Funcionalidades
 
@@ -32,7 +32,7 @@ Se a política do Windows impedir a execução de arquivos em lote, abra um term
 | **Gráficos** | Veja gráficos das suas avaliações, ordene e filtre países salvos e consulte a linha do tempo de adições e remoções por data. O contador mundial considera os 193 Estados-membros da ONU e os dois Estados observadores. |
 | **Comparação** | Compare até seis países por 30 critérios distribuídos em sete seções. Consulte o valor publicado, a unidade, o ano e a cobertura. Alterne entre dados, pesos iguais e avaliações pessoais. Quando a cobertura é limitada, as posições são provisórias e o formato diferencia pontuações próximas. |
 | **Etiquetas, tabela e favoritos** | Use categorias por cor, consulte a tabela de países salvos e filtre ou ordene os favoritos. Os favoritos e a comparação têm controles separados. |
-| **Notas** | Escolha um país no mapa e escreva uma nota com texto formatado, imagens, tabelas, desenhos ou áudio. |
+| **Notas** | Escreva notas sobre países com texto formatado, imagens, tabelas e desenhos. Reproduza gravações já salvas nas notas ou restauradas de um backup. |
 | **Espaços de trabalho** | Organize coleções independentes para mudança, viagens ou estudos. Exporte uma cópia completa do atlas com espaços de trabalho, notas de países, áudio, comparações e configurações. |
 
 ## Capturas de tela
@@ -69,7 +69,8 @@ O gráfico mostra a nota média no centro e as avaliações de cada país ao lad
 
 ## Dados e armazenamento
 
-- **Dados de países.** `country-data/` reúne códigos de países, áreas, aliases de bandeiras e blocos locais de fronteiras. As bandeiras ficam em `public/flags/`. O catálogo de comparação padrão abrange 250 países e territórios. A auditoria de 2 de dezembro verificou 7.500 células de país e critério e encontrou 6.129 com valores numéricos publicados. [Auditoria da comparação](../compare-verification/report.md) · [Metodologia e API](../comparison-api.md)
+- **Dados de países.** O catálogo abrange 250 países e territórios e inclui fichas, bandeiras e fronteiras. Os dados das fichas foram revisados em 4 de dezembro de 2026. [Auditoria das fichas de países](../country-facts-audit.md)
+- **Dados de comparação.** O recorte de 5 de dezembro de 2026 abrange 7.500 células de país e critério. Ele contém 6.182 valores publicados, dos quais 5.373 podem ser usados nas pontuações individuais. Dos 30 critérios, 28 entram na pontuação e dois servem de referência. [Auditoria da comparação](../compare-verification/expansion.md) · [Metodologia e API](../comparison-api.md)
 - **Perfis locais.** A execução pelo código-fonte usa o perfil atual do navegador. Os pacotes Windows usam `%APPDATA%\WorldAtlas` e mantêm até três cópias de Local Storage e IndexedDB em `Backups`. Use a exportação e a importação em Espaços de trabalho para transferir o atlas completo entre perfis. [Guia para Windows](../windows-desktop.md)
 - **Rede.** Contornos de países, bandeiras, o mapa base de reserva e conteúdo pessoal salvo ficam disponíveis localmente. Blocos detalhados do mapa, geocodificação, algumas informações de países e a atualização de estatísticas externas exigem Internet. As estatísticas já baixadas estão sujeitas a limites de disponibilidade e antiguidade.
 

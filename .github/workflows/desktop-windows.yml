@@ -39,6 +39,7 @@ jobs:
         run: |
           npm run dist:portable
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host ("WorldAtlas.exe download size is {0} bytes" -f (Get-Item -LiteralPath 'release/WorldAtlas.exe').Length)
           node desktop/smoke.mjs release/WorldAtlas.exe
       - name: Package and test Installer
         env:
@@ -47,6 +48,7 @@ jobs:
         run: |
           npm run dist:installer
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host ("WorldAtlas-Setup.exe download size is {0} bytes" -f (Get-Item -LiteralPath 'release/WorldAtlas-Setup.exe').Length)
           ./desktop/verify-installer.ps1
       - name: Verify signatures and write checksums
         id: signature

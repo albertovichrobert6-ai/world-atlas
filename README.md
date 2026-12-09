@@ -10,18 +10,18 @@
 
 ## Getting started
 
-### Windows app
-
-When Windows packages are published, download either [WorldAtlas.exe (portable) or WorldAtlas-Setup.exe (installer)](https://github.com/albertovichrobert6-ai/world-atlas/releases). The installer adds shortcuts for the current Windows user. Both packages include Electron and the local API. [Windows guide](docs/windows-desktop.md)
-
 ### Run from source in a desktop browser
 
-1. Download the [desktop/electron source ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) and choose **Extract All**.
+1. Download the [desktop/electron source ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) and choose **Extract All**. The download is about **73 MiB** and the extracted source is about **92 MiB**.
 2. Install [Node.js 24 LTS](https://nodejs.org/en/download/) with npm.
 3. If Windows has blocked the downloaded **Start World Atlas.bat**, right-click it, open **Properties**, select **Unblock** on the **General** tab if it appears, then select **Apply** and **OK**.
 4. Double-click **Start World Atlas.bat**. Keep the launcher window open while you use the atlas.
 
 If your Windows policy prevents running batch files, open a terminal in the folder containing `package.json` and run `npm.cmd ci` followed by `npm.cmd start`. The standard source launcher serves the [atlas in your browser](http://127.0.0.1:39173/). The bundled Node launcher uses port 5173 for its existing browser profile.
+
+### Windows app
+
+The source ZIP is the current download. For Windows builds, see the packaging instructions and measured download sizes in the [Windows guide](docs/windows-desktop.md). Published EXEs will appear under [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
 
 ## Features
 
@@ -32,7 +32,7 @@ If your Windows policy prevents running batch files, open a terminal in the fold
 | **Charts** | View personal ratings as charts, sort and filter saved countries, and browse the addition and removal timeline by date. The world count tracks the 193 UN member states and two observer states. |
 | **Compare** | Compare up to six countries across 30 criteria in seven sections. Inspect the published value, unit, year and coverage. Switch between Data, Equal and You. Compare displays preliminary positions when coverage is limited and keeps distinct scores readable. |
 | **Tags, Table and Favorites** | Use color-coded categories, browse a table of saved countries, and filter or sort favorites. Favorites and Compare have separate controls. |
-| **Notes** | Pick a country on the map and write its note with formatted text, images, tables, drawings or audio. |
+| **Notes** | Write country notes with formatted text, images, tables and drawings. Play audio recordings already saved in notes or restored from a backup. |
 | **Workspaces** | Keep independent collections for relocation, travel or study. Export a full atlas backup with workspaces, country notes, audio, comparisons and settings. |
 
 ## Screenshots
@@ -69,7 +69,8 @@ The ring chart shows the average rating alongside individual country ratings, wi
 
 ## Data and storage
 
-- **Country data.** `country-data/` contains country codes, areas, flag aliases and local boundary tiles. Flags are in `public/flags/`. The standard comparison catalog covers 250 countries and territories. The recorded December 2 audit checked 7,500 country–criterion cells and found 6,129 with a published numeric value. [Comparison audit](docs/compare-verification/report.md) · [Methodology and API](docs/comparison-api.md)
+- **Country data.** The catalog contains 250 countries and territories, with bundled facts, flags and boundaries. The country facts were reviewed on December 4, 2026. [Country facts audit](docs/country-facts-audit.md)
+- **Comparison data.** The December 5, 2026 snapshot covers 7,500 country–criterion cells. It contains 6,182 published values, of which 5,373 qualify for individual scores. The 30 criteria include 28 used in scoring and two for reference. [Comparison audit](docs/compare-verification/expansion.md) · [Methodology and API](docs/comparison-api.md)
 - **Local profiles.** Source mode uses the current browser profile. Windows packages use `%APPDATA%\WorldAtlas` and keep up to three copies of Local Storage and IndexedDB under `Backups`. Use the export and import controls in Workspaces to move a full atlas between profiles. [Windows guide](docs/windows-desktop.md)
 - **Network.** Country outlines, flags, the fallback basemap and saved personal content are available locally. Detailed map tiles, geocoding, some country facts and refreshes of external statistics require internet access. Previously fetched statistics remain subject to availability and age limits.
 

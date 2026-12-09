@@ -10,18 +10,18 @@
 
 ## Premiers pas
 
-### Application Windows
-
-Lorsque les paquets Windows sont publiés, téléchargez [WorldAtlas.exe (version portable) ou WorldAtlas-Setup.exe (programme d’installation)](https://github.com/albertovichrobert6-ai/world-atlas/releases). Le programme d’installation ajoute des raccourcis pour l’utilisateur Windows actuel. Les deux paquets incluent Electron et l’API locale. [Guide Windows](../windows-desktop.md)
-
 ### Lancement depuis le code source dans un navigateur sur ordinateur
 
-1. Téléchargez [l’archive ZIP du code source de desktop/electron](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) et sélectionnez **Extraire tout**.
+1. Téléchargez [l’archive ZIP du code source de desktop/electron](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) et sélectionnez **Extraire tout**. L’archive pèse environ **73 Mio** et le code extrait occupe environ **92 Mio**.
 2. Installez [Node.js 24 LTS](https://nodejs.org/en/download/) avec npm.
 3. Si Windows a bloqué le fichier téléchargé **Start World Atlas.bat**, cliquez dessus avec le bouton droit et ouvrez **Propriétés**. Dans l’onglet **Général**, sélectionnez **Débloquer** si l’option apparaît, puis cliquez sur **Appliquer** et **OK**.
 4. Double-cliquez sur **Start World Atlas.bat**. Laissez la fenêtre du lanceur ouverte pendant que vous utilisez l’atlas.
 
 Si votre stratégie Windows interdit l’exécution des fichiers batch, ouvrez un terminal dans le dossier contenant `package.json`, puis exécutez `npm.cmd ci` suivi de `npm.cmd start`. Le lanceur standard rend [l’atlas accessible dans votre navigateur](http://127.0.0.1:39173/). Le lanceur fourni avec Node utilise le port 5173 pour son profil de navigateur existant.
+
+### Application Windows
+
+Le code source est actuellement disponible en ZIP. Le [guide Windows](../windows-desktop.md) indique comment compiler l’application et donne les tailles mesurées des fichiers. Les fichiers EXE publiés seront disponibles dans [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
 
 ## Fonctionnalités
 
@@ -32,7 +32,7 @@ Si votre stratégie Windows interdit l’exécution des fichiers batch, ouvrez u
 | **Graphiques** | Consultez les notes personnelles sous forme de graphiques, triez et filtrez les pays enregistrés et parcourez l’historique des ajouts et des retraits par date. Le compteur mondial couvre les 193 États membres de l’ONU et les deux États observateurs. |
 | **Comparaison** | Comparez jusqu’à six pays selon 30 critères répartis en sept sections. Consultez la valeur publiée, son unité, son année et la couverture des données. Choisissez entre données, pondération égale et notes personnelles. Les classements sont provisoires quand la couverture est limitée et l’affichage distingue les scores proches. |
 | **Étiquettes, tableau et favoris** | Utilisez des catégories de couleur, parcourez le tableau des pays enregistrés, filtrez ou triez les favoris. La comparaison et les favoris ont des commandes distinctes. |
-| **Notes** | Sélectionnez un pays sur la carte et rédigez une note avec du texte mis en forme, des images, des tableaux, des dessins ou de l’audio. |
+| **Notes** | Rédigez des notes sur les pays avec du texte mis en forme, des images, des tableaux et des dessins. Écoutez les enregistrements déjà présents dans les notes ou restaurés depuis une sauvegarde. |
 | **Espaces de travail** | Organisez des collections distinctes pour un déménagement, un voyage ou des études. Exportez une sauvegarde complète de l’atlas avec les espaces de travail, les notes sur les pays, l’audio, les comparaisons et les paramètres. |
 
 ## Captures d’écran
@@ -69,7 +69,8 @@ Le diagramme affiche la note moyenne au centre et les notes par pays à côté. 
 
 ## Données et stockage
 
-- **Données sur les pays.** `country-data/` contient les codes de pays, les superficies, les alias de drapeaux et les tuiles locales des frontières. Les drapeaux se trouvent dans `public/flags/`. Le catalogue comparatif standard couvre 250 pays et territoires. L’audit du 2 décembre a examiné 7 500 cellules pays–critère et trouvé 6 129 valeurs numériques publiées. [Audit de la comparaison](../compare-verification/report.md) · [Méthodologie et API](../comparison-api.md)
+- **Données sur les pays.** Le catalogue couvre 250 pays et territoires et inclut les fiches, les drapeaux et les frontières. Les fiches ont été vérifiées le 4 décembre 2026. [Audit des fiches de pays](../country-facts-audit.md)
+- **Données de comparaison.** L’instantané du 5 décembre 2026 couvre 7 500 cellules pays–critère. Il contient 6 182 valeurs publiées, dont 5 373 admissibles aux scores individuels. Sur les 30 critères, 28 entrent dans le calcul et deux servent de référence. [Audit de la comparaison](../compare-verification/expansion.md) · [Méthodologie et API](../comparison-api.md)
 - **Profils locaux.** Le lancement depuis le code source utilise le profil de navigateur actuel. Les paquets Windows utilisent `%APPDATA%\WorldAtlas` et conservent jusqu’à trois copies de Local Storage et IndexedDB dans `Backups`. Utilisez les commandes d’exportation et d’importation des espaces de travail pour transférer un atlas complet entre profils. [Guide Windows](../windows-desktop.md)
 - **Réseau.** Les contours des pays, les drapeaux, le fond de carte de secours et les données personnelles enregistrées sont disponibles localement. Les tuiles détaillées, le géocodage, certaines informations sur les pays et l’actualisation des statistiques externes nécessitent une connexion à Internet. Les statistiques déjà récupérées restent soumises aux limites de disponibilité et d’ancienneté.
 
