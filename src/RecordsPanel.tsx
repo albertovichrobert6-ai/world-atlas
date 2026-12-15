@@ -21,7 +21,7 @@ const HIDE_AT=16
 const SIDEBAR_WIDTH_KEY='world-atlas-notes-sidebar-width'
 const PICKER_NOTES_ONLY_KEY='world-atlas-notes-picker-notes-only'
 
-type Props={noteDock:HTMLDivElement|null;headerHidden:boolean;setHeaderHidden:(hidden:boolean)=>void;places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void}
+type Props={noteDock:HTMLDivElement|null;headerHidden:boolean;setHeaderHidden:(hidden:boolean)=>void;places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean}
 
 export default function RecordsPanel(props:Props) {
   const {places,draft,selectedId,focusRequest,onFocusHandled,language,getLabel,getFlagCode,getCategoryLabel,getCategoryColor,onSelect,onChange,onLocate}=props
@@ -329,7 +329,6 @@ export default function RecordsPanel(props:Props) {
                 onFocusHandled={onFocusHandled} note={place.note||''} noteHtml={place.noteHtml}
                 language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode}
                 active={current} split={split} toolHost={placement==='header'?props.noteDock:toolHost}
-                canvasFullscreen={props.isFullscreen} onToggleCanvasFullscreen={props.onToggleFullscreen}
                 toolbarPlacement={placement} moveToolbar={moveToolbar} canSplit={canSplit}
                 showCountryTabs={focusMode||collapsed} headerHidden={props.headerHidden}
                 onToggleHeader={()=>props.setHeaderHidden(!props.headerHidden)}
