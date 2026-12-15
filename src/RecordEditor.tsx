@@ -320,7 +320,7 @@ export default function RecordEditor(props:Props) {
         <div className="record-tool-group">
           {tool('h2','Заголовок 2','Heading 2',<Heading2/>,()=>editor.chain().focus().toggleHeading({level:2}).run(),editor.isActive('heading',{level:2}))}
           {tool('h3','Заголовок 3','Heading 3',<Heading3/>,()=>editor.chain().focus().toggleHeading({level:3}).run(),editor.isActive('heading',{level:3}))}
-          <select aria-label={text('Уровень заголовка','Heading level')} title={text('Уровень заголовка','Heading level')} disabled={readonly} value={editor.isActive('heading')?String(editor.getAttributes('heading').level):'0'} onChange={event=>run(e=>event.target.value==='0'?e.chain().focus().setParagraph().run():e.chain().focus().setHeading({level:Number(event.target.value) as 1|2|3|4|5|6}).run())}><option value="0">{text('Текст','Text')}</option>{[1,2,3,4,5,6].map(level=><option value={level} key={level}>H{level}</option>)}</select>
+          <select className="record-heading-select" aria-label={text('Уровень заголовка','Heading level')} title={text('Уровень заголовка','Heading level')} disabled={readonly} value={editor.isActive('heading')?String(editor.getAttributes('heading').level):'0'} onChange={event=>run(e=>event.target.value==='0'?e.chain().focus().setParagraph().run():e.chain().focus().setHeading({level:Number(event.target.value) as 1|2|3|4|5|6}).run())}><option value="0">{verticalToolbar?'T':text('Текст','Text')}</option>{[1,2,3,4,5,6].map(level=><option value={level} key={level}>H{level}</option>)}</select>
         </div>
         <div className="record-tool-group">
           {tool('bold','Жирный · Ctrl+B','Bold · Ctrl+B',<Bold/>,()=>editor.chain().focus().toggleBold().run(),editor.isActive('bold'))}
@@ -331,7 +331,7 @@ export default function RecordEditor(props:Props) {
           {tool('superscript','Надстрочный индекс','Superscript',<SuperscriptIcon/>,()=>editor.chain().focus().unsetSubscript().toggleSuperscript().run(),editor.isActive('superscript'))}
           {menuTool('color','Цвет текста','Text color',<Type style={{color:editor.getAttributes('textStyle').color||undefined}}/>)}
           {menuTool('highlight','Цвет выделения','Highlight color',<Highlighter/>)}
-          <select className="record-font-size" aria-label={text('Размер текста','Text size')} title={text('Размер текста','Text size')} disabled={readonly||editor.isActive('codeBlock')} value={editor.getAttributes('textStyle').fontSize||''} onChange={event=>run(e=>event.target.value?e.chain().focus().setFontSize(event.target.value).run():e.chain().focus().unsetFontSize().run())}><option value="">{text('Кегль','Size')}</option>{[12,14,16,18,20,24,28,32].map(size=><option key={size} value={`${size}px`}>{size}</option>)}</select>
+          <select className="record-font-size" aria-label={text('Размер текста','Text size')} title={text('Размер текста','Text size')} disabled={readonly||editor.isActive('codeBlock')} value={editor.getAttributes('textStyle').fontSize||''} onChange={event=>run(e=>event.target.value?e.chain().focus().setFontSize(event.target.value).run():e.chain().focus().unsetFontSize().run())}><option value="">{verticalToolbar?'S':text('Кегль','Size')}</option>{[12,14,16,18,20,24,28,32].map(size=><option key={size} value={`${size}px`}>{size}</option>)}</select>
         </div>
         <div className="record-tool-group">
           {tool('inline-code','Код в строке','Inline code',<Code2/>,()=>editor.chain().focus().toggleCode().run(),editor.isActive('code'))}

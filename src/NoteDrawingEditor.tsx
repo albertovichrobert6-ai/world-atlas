@@ -231,7 +231,10 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
         }}/></label>
       <label>{text('Фон','Background')}<input type="color" aria-label={text('Цвет фона','Background color')} value={scene.background==='none'?'#ffffff':scene.background}
         onChange={event=>commit({...scene,background:event.target.value})}/></label>
-      <label>{text('Формат','Page size')}<select className="drawing-page-size" value={scene.width+'x'+scene.height} disabled={!!scene.image}
+      <label><span className="drawing-page-size-label">{text('Формат','Page size')}</span>
+        <span className="drawing-page-size-control" title={text('Формат','Page size')+' · '+scene.width+' × '+scene.height}>
+          <Square size={14} aria-hidden="true"/>
+          <select aria-label={text('Формат','Page size')} className="drawing-page-size" value={scene.width+'x'+scene.height} disabled={!!scene.image}
         onChange={event=>{
           const [width,height]=event.target.value.split('x').map(Number)
           const scale=Math.min(width/scene.width,height/scene.height)
@@ -240,7 +243,7 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
           commit({...scene,width,height,shapes});requestAnimationFrame(fit)
         }}>
         {Array.from(new Set([scene.width+'x'+scene.height,'960x600','1440x810','1000x1000','800x1200','1920x1200'])).map(size=><option key={size} value={size}>{size.replace('x',' × ')}</option>)}
-      </select></label>
+      </select></span></label>
       <label>{text('Текст','Text')}<select aria-label={text('Размер надписи','Label font size')} value={Math.round(selectedShape?.fontSize||fontSize)} onChange={event=>{const value=Number(event.target.value);setFontSize(value);if(selectedShape?.type==='text')updateShape(selectedShape.id,{fontSize:value,...textSize(selectedShape.text||'',value,selectedShape.bold)})}}>{fontSizes.map(value=><option key={value}>{value}</option>)}</select></label>
       <button type="button" data-drawing-tool="bold" title={text('Жирная надпись','Bold label')} aria-pressed={selectedShape?.type==='text'?selectedShape.bold:bold} onClick={()=>{const next=!(selectedShape?.type==='text'?selectedShape.bold:bold);setBold(next);if(selectedShape?.type==='text')updateShape(selectedShape.id,{bold:next,...textSize(selectedShape.text||'',selectedShape.fontSize||28,next)})}}><b>{translate(language, "B", "B")}</b></button>
       <div className="drawing-object-tools">{button('front',text('На передний план','Bring to front'),<BringToFront size={16}/>,()=>reorder(true),!selectedShape)}{button('back',text('На задний план','Send to back'),<SendToBack size={16}/>,()=>reorder(false),!selectedShape)}{button('duplicate',text('Дублировать','Duplicate'),<Copy size={16}/>,duplicate,!selectedShape)}{button('delete',text('Удалить объект','Delete object'),<Trash2 size={16}/>,remove,!selectedShape)}</div>
