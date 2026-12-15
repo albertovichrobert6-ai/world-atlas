@@ -7,6 +7,7 @@ type Tree=number|Split
 type Edge='top'|'bottom'|'left'|'right'
 type Drop={from:string;to?:string;edge?:Edge}
 type Box={left:number;top:number;width:number;height:number}
+type Divider={split:Split;box:Box;path:string;cut:number}
 export type PaneLayout={ids?:unknown;ratio?:number;rows?:boolean;sizes?:number[];tree?:Tree}
 const limit=(v:number)=>Number.isFinite(v)?Math.max(10,Math.min(90,v)):50
 const branch=(rows:boolean,a:Tree,b:Tree,ratio=50):Split=>({rows,a,b,ratio:limit(ratio)})
@@ -43,6 +44,30 @@ function minimum(t:Tree,rows:boolean):number{
   return t.rows===rows?a+b:Math.max(a,b)
 }
 
+function handlePosition(divider:Divider,dividers:Divider[]):number|undefined{
+  const {split,box,cut}=divider
+  const horizontal=split.rows
+  const axis=horizontal?'left':'top'
+  const across=horizontal?'top':'left'
+  const length=box[horizontal?'width':'height']
+  const center=length/2
+  const line=box[across]+cut
+  const joints=dividers.flatMap(other=>{
+    if(other.split.rows===horizontal)return []
+    const start=other.box[across]
+    const end=start+other.box[horizontal?'height':'width']
+    if(line<start-1||line>end+1)return []
+    const joint=other.box[axis]+other.cut-box[axis]
+    return joint>=0&&joint<=length?[joint]:[]
+  })
+  // Fit the 24px handle with 8px of space between its end and each joint.
+  const clearance=20
+  if(joints.every(joint=>Math.abs(center-joint)>=clearance))return
+  return joints.flatMap(joint=>[joint-clearance,joint+clearance])
+    .filter(candidate=>candidate>=12&&candidate<=length-12&&joints.every(joint=>Math.abs(candidate-joint)>=clearance))
+    .sort((a,b)=>Math.abs(a-center)-Math.abs(b-center)||a-b)[0]
+}
+
 export function useNotePanes(layout:PaneLayout,ids:string[],solo:boolean,swap:(ids:string[])=>void,language:Language,select:(id:string)=>void){
   const text=translator(language)
   const [custom,setCustom]=useState(layout.tree)
@@ -67,7 +92,7 @@ export function useNotePanes(layout:PaneLayout,ids:string[],solo:boolean,swap:(i
     observer.observe(node);update()
     return()=>observer.disconnect()
   },[count>0])
-  const positions:CSSProperties[]=[],dividers:ReactNode[]=[]
+  const positions:CSSProperties[]=[],dividerLayout:Divider[]=[]
   const enabled=count>1&&!solo
   const gridStyle=enabled?{minWidth:minimum(tree,false),minHeight:minimum(tree,true)}:undefined
   function place(t:Tree,box:Box,path:string){
@@ -75,13 +100,25 @@ export function useNotePanes(layout:PaneLayout,ids:string[],solo:boolean,swap:(i
     const {rows:horizontal,a,b}=t
     const length=horizontal?box.height:box.width
     const cut=Math.max(minimum(a,horizontal),Math.min(length-minimum(b,horizontal),Math.round(length*t.ratio/100)))
-    const style=horizontal?{...box,top:box.top+cut,height:10}:{...box,left:box.left+cut,width:10}
+    dividerLayout.push({split:t,box,path,cut})
+    place(a,horizontal?{...box,height:cut-1}:{...box,width:cut-1},path+'a')
+    place(b,horizontal?{...box,top:box.top+cut+1,height:length-cut-1}:{...box,left:box.left+cut+1,width:length-cut-1},path+'b')
+  }
+  if(enabled)place(tree,{left:0,top:0,...size},'')
+
+  const dividers:ReactNode[]=dividerLayout.map(divider=>{
+    const {split:t,box,path,cut}=divider
+    const horizontal=t.rows
+    const length=horizontal?box.height:box.width
+    const style=(horizontal?{...box,top:box.top+cut,height:10}:{...box,left:box.left+cut,width:10}) as CSSProperties & {'--handle-position'?:string}
+    const handle=count===4?handlePosition(divider,dividerLayout):undefined
+    if(handle!==undefined)style['--handle-position']=handle+'px'
     const change=(value:number)=>{
       const ratio=limit(Math.round(value*10)/10)
       if(custom===tree)setCustom(replace(tree,t,{...t,ratio}))
       else setSizes(prev=>prev.map((n,j)=>j===(rows?3:0)+(path===''?0:path==='a'?1:2)?ratio:n))
     }
-    dividers.push(<div key={path} className="record-divider" style={style} role="separator" aria-orientation={horizontal?'horizontal':'vertical'}
+    return <div key={path} className="record-divider" style={style} role="separator" aria-orientation={horizontal?'horizontal':'vertical'}
       aria-label={horizontal?text('Высота панелей','Pane height'):text('Ширина панелей','Pane width')}
       title={text('Потяните для изменения размера. Двойной щелчок выравнивает области.','Drag to resize. Double-click to equalize.')}
       tabIndex={0} aria-valuenow={t.ratio} aria-valuemin={10} aria-valuemax={90}
@@ -97,11 +134,8 @@ export function useNotePanes(layout:PaneLayout,ids:string[],solo:boolean,swap:(i
         if(!delta)return
         event.preventDefault()
         change(t.ratio+delta)
-      }}/> )
-    place(a,horizontal?{...box,height:cut-1}:{...box,width:cut-1},path+'a')
-    place(b,horizontal?{...box,top:box.top+cut+1,height:length-cut-1}:{...box,left:box.left+cut+1,width:length-cut-1},path+'b')
-  }
-  if(enabled)place(tree,{left:0,top:0,...size},'')
+      }}/>
+  })
 
   const start=useRef<{x:number;y:number;id:string;moved:boolean}|null>(null)
   const [drag,setDrag]=useState<Drop|null>(null)
