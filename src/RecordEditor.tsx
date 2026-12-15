@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSP
 import { createPortal } from 'react-dom'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import { NodeSelection, type SelectionBookmark } from '@tiptap/pm/state'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import StarterKit from '@tiptap/starter-kit'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { TableKit } from '@tiptap/extension-table'
@@ -24,6 +25,7 @@ import { NoteAudio } from './NoteAudio'
 import { NoteDrawing } from './NoteDrawing'
 import { NoteLongRuns } from './NoteLongRuns'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
+import type { DrawingCamera } from './NoteDrawingEditor'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
 export type ToolbarPlacement='top'|'left'|'right'|'header'
@@ -34,7 +36,7 @@ type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
 
-export default function RecordEditor(props:Props) {
+export default function RecordEditor(props:Props & {canvasFullscreen:boolean;onToggleCanvasFullscreen:()=>void}) {
   const {id,countryName,focusRequest,onFocusHandled,note,noteHtml,language,lightMode,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
   const text=translator(language)
   const showCountryTabs=props.active&&props.showCountryTabs
@@ -49,6 +51,8 @@ export default function RecordEditor(props:Props) {
   const [canvasHost,setCanvasHost]=useState<HTMLDivElement|null>(null)
   const [preview,setPreview]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
   const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number}}|null>(null)
+  const drawingCamera=useRef<DrawingCamera|null>(null)
+  const cameraDrawing=useRef<ProseMirrorNode|null>(null)
   const [url,setUrl]=useState(''),[label,setLabel]=useState(''),[rows,setRows]=useState(3),[columns,setColumns]=useState(3)
   const [popupStyle,setPopupStyle]=useState<CSSProperties>({}),[customColor,setCustomColor]=useState('#3976c6')
   const root=useRef<HTMLDivElement>(null),popup=useRef<HTMLElement>(null),anchor=useRef<HTMLButtonElement|null>(null),selection=useRef({from:1,to:1})
@@ -149,6 +153,8 @@ export default function RecordEditor(props:Props) {
   drawingEdit.current=(scene,position,tool='pen',point)=>{
     const instance=editorRef.current;if(!instance||instance.isDestroyed||!instance.isEditable)return
     const target=position===undefined?null:instance.state.doc.nodeAt(position)
+    if(target!==cameraDrawing.current)drawingCamera.current=null
+    cameraDrawing.current=target
     boardBookmark.current=target&&position!==undefined?NodeSelection.create(instance.state.doc,position).getBookmark():instance.state.selection.getBookmark()
     setBoard({scene,tool,point});setImageTextMode(false);setMenu(null)
   }
@@ -269,23 +275,17 @@ export default function RecordEditor(props:Props) {
       boardBookmark.current=null
     }
   }
-  const saveDrawing=(scene:DrawingScene|null)=>{
+  const saveDrawing=(scene:DrawingScene)=>{
     if(editor.isDestroyed)return
     const {state,view}=editor
     const target=boardBookmark.current?.resolve(state.doc)
     const replace=target instanceof NodeSelection&&['image','noteDrawing'].includes(target.node.type.name)
-    if(!scene){
-      if(replace&&target.node.type.name==='noteDrawing'){
-        view.dispatch(state.tr.delete(target.from,target.to))
-        boardBookmark.current=null
-      }
-      return
-    }
     const drawing=state.schema.nodes.noteDrawing.create({scene})
     // Never replace a text selection when switching views.
     const at=replace?target.from:state.doc.content.size
     const tr=state.tr.replaceWith(at,replace?target.to:at,drawing)
     view.dispatch(tr)
+    cameraDrawing.current=editor.state.doc.nodeAt(at)
     boardBookmark.current=NodeSelection.create(editor.state.doc,at).getBookmark()
   }
   const closeCanvas=()=>{
@@ -378,7 +378,7 @@ export default function RecordEditor(props:Props) {
       <EditorContent editor={editor} className="record-editor-prose" onClick={event=>{if(!preview&&!event.ctrlKey)return;const link=(event.target as HTMLElement).closest('a');if(link&&safeNoteLink(link.getAttribute('href')||'')){event.preventDefault();window.open(link.href,'_blank','noopener,noreferrer')}}}/>
     </div>
     {countHost&&createPortal(<span className="records-country-count">{words} {words===1?text('слово','word'):text(countLabel(words,'слово','слова','слов'),'words')} · {noteText.length} {noteText.length===1?text('знак','character'):text(countLabel(noteText.length,'знак','знака','знаков'),'characters')}</span>,countHost)}
-    {board&&<Suspense fallback={null}><NoteDrawingEditor toolbarHost={props.active ? canvasHost : null} initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} language={language} lightMode={lightMode} onSave={saveDrawing}/></Suspense>}
+    {board&&<Suspense fallback={null}><NoteDrawingEditor toolbarHost={props.active ? canvasHost : null} initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} language={language} lightMode={lightMode} camera={drawingCamera} fullscreen={props.canvasFullscreen} onToggleFullscreen={props.onToggleCanvasFullscreen} onSave={saveDrawing}/></Suspense>}
     {menu&&createPortal(<section ref={popup} className={`record-editor-popover${lightMode?' is-light':''}`} style={popupStyle} role="dialog" aria-label={text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}>
       <header><b>{text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}</b><button type="button" onClick={()=>{setMenu(null);editor.commands.focus()}} aria-label={text('Закрыть инструмент','Close tool')}><X size={15}/></button></header>
       {(menu==='link'||menu==='image')&&<form onSubmit={event=>{event.preventDefault();if(menu==='link')insertLink();else insertImage()}}><label>{menu==='link'?text('Адрес ссылки','Link URL'):text('Адрес изображения','Image URL')}<input autoFocus value={url.startsWith('data:')?'':url} onChange={event=>setUrl(event.target.value)} placeholder="https://…" aria-label={text('Адрес','URL')}/></label><label>{menu==='link'?text('Текст ссылки','Link text'):text('Описание изображения','Image description')}<input value={label} onChange={event=>setLabel(event.target.value)} aria-label={text('Описание','Description')}/></label>{menu==='image'&&<label className="record-image-file">{url.startsWith('data:')?<><Check size={13}/>{text('Файл выбран','File selected')}</>:text('Или выберите изображение','Or choose an image')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" onChange={event=>void imageFile(event.target.files?.[0])}/></label>}<div className="record-popover-actions">{menu==='link'&&editor.isActive('link')&&<button type="button" onClick={()=>{withSelection().unsetLink().run();setMenu(null)}}>{text('Убрать ссылку','Remove link')}</button>}<button className="record-apply" type="submit">{text('Применить','Apply')}</button></div></form>}

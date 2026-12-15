@@ -158,6 +158,7 @@
 .record-pane-grip:hover{color:var(--record-note)}
 .record-pane-grip:active{cursor:grabbing}
 .records-document>.record-pane-actions{z-index:3;opacity:0;pointer-events:none;background:var(--panel);padding:2px 3px;border-radius:6px;box-shadow:0 2px 8px #0002;align-items:center}
+.records-document:has(.note-canvas)>.record-pane-actions{bottom:calc(var(--note-canvas-footer-height) + 6px)}
 .records-document:is([data-corner],[data-source=true])>.record-pane-actions,.records-document>.record-pane-actions:has(:focus-visible,.record-pane-grip:active){opacity:1;pointer-events:auto}
 .records-grid:not([data-count="1"]) .record-edit-surface{padding:14px 10px 24px 18px}
 .record-edit-surface .record-long-run{word-break:break-all}

@@ -17,7 +17,8 @@
 .drawing-artboard-shadow{fill:#fff;filter:drop-shadow(0 3px 9px #0003)}
 .drawing-text-input{position:absolute;box-sizing:border-box;margin:0;padding:0;border:0;resize:none;outline:none;background:#ffffff12;font-family:Arial,sans-serif!important;white-space:pre;overflow:hidden;caret-color:currentColor;box-shadow:0 1px 0 #4383f3!important;border-radius:0}
 .drawing-text-input::placeholder{color:#6784a1;opacity:.65}
-.note-canvas>footer{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:31px;flex:none;padding:0 8px;background:var(--draw-panel);border-top:1px solid var(--draw-line);color:var(--draw-muted);font-size:11px}
+.records-document{--note-canvas-footer-height:31px}
+.note-canvas>footer{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--note-canvas-footer-height,31px);flex:none;padding:0 8px;background:var(--draw-panel);border-top:1px solid var(--draw-line);color:var(--draw-muted);font-size:11px}
 .note-canvas>footer>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note-canvas>footer>div{display:flex;align-items:center;gap:5px;flex:none}
 .note-canvas>footer b{min-width:42px;text-align:center;font-size:11px;font-weight:500}
 .record-drawing-block{display:block;position:relative;width:fit-content;max-width:100%;margin:14px 0;line-height:0;white-space:normal}

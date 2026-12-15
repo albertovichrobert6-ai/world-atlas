@@ -1,7 +1,7 @@
 import { translate, translator } from './translate'
 import { type Language } from './language'
-import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { ArrowUpRight, BringToFront, Diamond, Grid3X3, Magnet, Slash, StickyNote, Circle, Copy, Eraser, Hand, ImagePlus, Minus, MousePointer2, Pencil, Plus, Redo2, Scan, SendToBack, Square, Trash2, Type, Undo2 } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import { ArrowUpRight, BringToFront, Diamond, Grid3X3, Magnet, Slash, StickyNote, Circle, Copy, Eraser, Hand, ImagePlus, Maximize2, Minimize2, Minus, MousePointer2, Pencil, Plus, Redo2, SendToBack, Square, Trash2, Type, Undo2 } from 'lucide-react'
 import { blankDrawing, drawingNodeAt, linkDrawingShapes, fitDrawingImage, parseDrawingScene, type DrawingScene, type DrawingShape } from './noteDrawingModel'
 import { createPortal } from 'react-dom'
 import { NoteToolStrip } from './NoteToolStrip'
@@ -12,9 +12,10 @@ import './note-drawing.css'
 type Tool='select'|'pen'|'erase'|'rect'|'ellipse'|'diamond'|'line'|'arrow'|'text'|'hand'
 type Point={x:number;y:number}
 type View={x:number;y:number;zoom:number}
+export type DrawingCamera={view:View;width:number;height:number}
 type Drag={kind:'pan'|'draw'|'move'|'resize'|'erase';start:Point;client:Point;base:DrawingScene;view:View;id?:string;corner?:string;points?:Point[]}
 // Only the active board renders controls in the note toolbar.
-type Props={toolbarHost:HTMLDivElement|null;initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;language:Language;lightMode:boolean;onSave:(scene:DrawingScene|null)=>void}
+type Props={toolbarHost:HTMLDivElement|null;initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;language:Language;lightMode:boolean;camera:RefObject<DrawingCamera|null>;fullscreen:boolean;onToggleFullscreen:()=>void;onSave:(scene:DrawingScene)=>void}
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
 const tools:Array<[Tool,string,string,typeof Pencil,string]>=[['select','Выделение','Select',MousePointer2,'V'],['pen','Карандаш','Pencil',Pencil,'P'],['erase','Ластик','Eraser',Eraser,'E'],['rect','Прямоугольник','Rectangle',Square,'R'],['ellipse','Эллипс','Ellipse',Circle,'O'],['diamond','Ромб','Diamond',Diamond,'D'],['line','Линия','Line',Slash,'L'],['arrow','Стрелка','Arrow',ArrowUpRight,'A'],['text','Текст в точке','Text at point',Type,'T'],['hand','Перемещение холста','Pan canvas',Hand,'H']]
 function textSize(value:string,size:number,bold=false){
@@ -23,7 +24,7 @@ function textSize(value:string,size:number,bold=false){
   const lines=value.split('\n')
   return {width:Math.max(24,...lines.map(line=>context.measureText(line||' ').width+12)),height:Math.max(size*1.3,lines.length*size*1.3)}
 }
-export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen',initialTextPoint,language,lightMode,onSave}:Props){
+export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen',initialTextPoint,language,lightMode,camera,fullscreen,onToggleFullscreen,onSave}:Props){
   const text=translator(language)
   const [scene,setScene]=useState<DrawingScene>(()=>parseDrawingScene(initial)||blankDrawing()),sceneRef=useRef(scene)
   const [past,setPast]=useState<DrawingScene[]>([]),[future,setFuture]=useState<DrawingScene[]>([]),[tool,setTool]=useState<Tool>(initialTool),[selected,setSelected]=useState<string|null>(null)
@@ -46,17 +47,21 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
     }
     lastSaved.current=data
     setError('')
-    onSave(valid.shapes.length||valid.image?valid:null)
+    onSave(valid)
   }
-  const showView=(next:View)=>{viewRef.current=next;setView(next)}
+  const showView=(next:View)=>{
+    viewRef.current=next;setView(next)
+    const rect=viewport.current?.getBoundingClientRect()
+    if(rect?.width&&rect.height)camera.current={view:next,width:rect.width,height:rect.height}
+  }
   const remember=(before:DrawingScene)=>{setPast(items=>[...items.slice(-39),before]);setFuture([])}
   const commit=(next:DrawingScene)=>{if(JSON.stringify(next)===JSON.stringify(sceneRef.current))return;remember(sceneRef.current);show(next);persist(sceneRef.current)}
   const updateShape=(id:string,patch:Partial<DrawingShape>,rememberChange=true)=>{
     const next={...sceneRef.current,shapes:sceneRef.current.shapes.map(shape=>shape.id===id?{...shape,...patch}:shape)}
     if(rememberChange)commit(next);else show(next)
   }
-  const undo=()=>{if(!past.length)return;const previous=past[past.length-1],current=sceneRef.current;setFuture(items=>[current,...items]);setPast(items=>items.slice(0,-1));show(previous);requestAnimationFrame(fit);persist(previous);setSelected(null);setEditing(null)}
-  const redo=()=>{if(!future.length)return;remember(sceneRef.current);show(future[0]);requestAnimationFrame(fit);persist(future[0]);setFuture(future.slice(1));setSelected(null);setEditing(null)}
+  const undo=()=>{if(!past.length)return;const previous=past[past.length-1],current=sceneRef.current;setFuture(items=>[current,...items]);setPast(items=>items.slice(0,-1));show(previous);persist(sceneRef.current);setSelected(null);setEditing(null)}
+  const redo=()=>{if(!future.length)return;remember(sceneRef.current);show(future[0]);persist(sceneRef.current);setFuture(future.slice(1));setSelected(null);setEditing(null)}
   const fit=()=>{
     const rect=viewport.current?.getBoundingClientRect();if(!rect)return
     const current=sceneRef.current,zoom=Math.max(.06,Math.min(1.6,(rect.width-24)/current.width,(rect.height-18)/current.height))
@@ -69,7 +74,14 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
   }
   useEffect(()=>{
     if(root.current?.closest('[data-current=true]'))root.current.focus({preventScroll:true})
-    const observer=new ResizeObserver(fit);if(viewport.current)observer.observe(viewport.current)
+    const observer=new ResizeObserver(()=>{
+      const rect=viewport.current?.getBoundingClientRect()
+      if(!rect?.width||!rect.height)return
+      const previous=camera.current
+      if(!previous){fit();return}
+      const {x,y,zoom}=previous.view
+      showView({x:x+(rect.width-previous.width)/2,y:y+(rect.height-previous.height)/2,zoom})
+    });if(viewport.current)observer.observe(viewport.current)
     const wheel=(event:WheelEvent)=>{event.preventDefault();event.stopPropagation();const rect=viewport.current!.getBoundingClientRect();zoomTo(viewRef.current.zoom*Math.exp(-event.deltaY*.0015),{x:event.clientX-rect.left,y:event.clientY-rect.top})}
     viewport.current?.addEventListener('wheel',wheel,{passive:false})
     const releaseSpace=()=>setSpace(false);window.addEventListener('blur',releaseSpace)
@@ -98,13 +110,25 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
   }
   const eraseAt=(point:Point)=>{
     const radius=12/viewRef.current.zoom
-    const remaining=sceneRef.current.shapes.filter(shape=>shape.type!=='pen'||!nearDrawingStroke((shape.points||[]).map(([x,y])=>({x:shape.x+x*shape.width,y:shape.y+y*shape.height})),point.x,point.y,radius+shape.strokeWidth/2))
+    const current=sceneRef.current
+    const node=drawingNodeAt(current,point)
+    const remaining=current.shapes.filter(shape=>{
+      if(shape.id===node?.id)return false
+      let points:Point[]
+      if(shape.type==='pen')points=(shape.points||[]).map(([x,y])=>({x:shape.x+x*shape.width,y:shape.y+y*shape.height}))
+      else if(shape.type==='line'||shape.type==='arrow')points=[
+        {x:shape.x+(shape.flipX?shape.width:0),y:shape.y+(shape.flipY?shape.height:0)},
+        {x:shape.x+(shape.flipX?0:shape.width),y:shape.y+(shape.flipY?0:shape.height)},
+      ]
+      else return true
+      return !nearDrawingStroke(points,point.x,point.y,radius+shape.strokeWidth/2)
+    })
     if(remaining.length!==sceneRef.current.shapes.length){show({...sceneRef.current,shapes:remaining});setSelected(null)}
   }
   const start=(event:ReactPointerEvent<SVGSVGElement>)=>{
     if(event.button!==0&&event.button!==1)return
     if((event.target as Element).closest('foreignObject'))return
-    event.preventDefault();root.current?.focus();if(editing){finishText();return}
+    event.preventDefault();root.current?.focus({preventScroll:true});if(editing){finishText();return}
     const point=world(event),target=(event.target as Element).closest('[data-drawing-shape]'),id=target?.getAttribute('data-drawing-shape'),shape=sceneRef.current.shapes.find(item=>item.id===id),corner=(event.target as Element).closest('[data-drawing-resize]')?.getAttribute('data-drawing-resize')
     svg.current?.setPointerCapture(event.pointerId)
     const common={start:point,client:{x:event.clientX,y:event.clientY},base:sceneRef.current,view:viewRef.current}
@@ -125,7 +149,16 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
   const move=(event:ReactPointerEvent<SVGSVGElement>)=>{
     const action=drag.current;if(!action)return
     const point=world(event)
-    if(action.kind==='erase'){eraseAt(point);return}
+    if(action.kind==='erase'){
+      const distance=Math.hypot(point.x-action.start.x,point.y-action.start.y)
+      const steps=Math.max(1,Math.ceil(distance*viewRef.current.zoom/8))
+      for(let step=1;step<=steps;step++)eraseAt({
+        x:action.start.x+(point.x-action.start.x)*step/steps,
+        y:action.start.y+(point.y-action.start.y)*step/steps,
+      })
+      action.start=point
+      return
+    }
     if(action.kind==='pan'){showView({...action.view,x:action.view.x+event.clientX-action.client.x,y:action.view.y+event.clientY-action.client.y});return}
     if(action.kind==='move'){
       const item=action.base.shapes.find(shape=>shape.id===action.id)!
@@ -204,7 +237,7 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
     if(event.key==='Enter'&&selectedShape?.type==='text'){event.preventDefault();startText({x:selectedShape.x,y:selectedShape.y},selectedShape);return}
     const next=tools.find(item=>item[4].toLowerCase()===event.key.toLowerCase());if(next){event.preventDefault();setTool(next[0])}
   }
-  const button=(name:string,label:string,icon:React.ReactNode,action:()=>void,disabled=false,active=false)=><button key={name} type="button" data-drawing-tool={name} title={label} aria-label={label} aria-pressed={active} disabled={disabled} onClick={action}>{icon}</button>
+  const button=(name:string,label:string,icon:React.ReactNode,action:()=>void,disabled=false,active=false)=><button key={name} type="button" data-drawing-tool={name} title={label} aria-label={label} aria-pressed={active} disabled={disabled} onClick={()=>{action();if(!input.current?.matches(':focus'))root.current?.focus({preventScroll:true})}}>{icon}</button>
   const fontSizes=[...new Set([12,16,20,24,28,32,40,48,64,80,120,Math.round(selectedShape?.fontSize||fontSize)])].sort((a,b)=>a-b)
   const palette=toolbarHost&&createPortal(
     <div className="canvas-palette" role="group" aria-label={text('Инструменты рисунка','Drawing tools')}>
@@ -271,6 +304,11 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
           if(event.target.value.trim())persist(sceneRef.current)
         }} onBlur={finishText} onKeyDown={event=>{event.stopPropagation();if(event.key==='Escape'||(event.key==='Enter'&&(event.ctrlKey||event.metaKey))){event.preventDefault();finishText()}}}/>}
     </div>
-    <footer><span>{error||(tool==='arrow'?text('Протяните стрелку между двумя фигурами, чтобы связать их','Drag between two shapes to connect them'):text(tool==='text'?'Нажмите в любой точке, чтобы добавить текст':'Пробел + мышь — перемещение · Колесо — масштаб · Ctrl+Z — отмена',tool==='text'?'Click anywhere to add text':'Space + drag — pan · Wheel — zoom · Ctrl+Z — undo'))}</span><div>{button('zoom-out',text('Уменьшить','Zoom out'),<Minus size={14}/>,()=>zoomTo(viewRef.current.zoom/1.2))}<b>{Math.round(view.zoom*100)}%</b>{button('zoom-in',text('Увеличить','Zoom in'),<Plus size={14}/>,()=>zoomTo(viewRef.current.zoom*1.2))}{button('fit',text('Уместить холст','Fit canvas'),<Scan size={15}/>,fit)}</div></footer>
+    <footer><span>{error||(tool==='arrow'?text('Протяните стрелку между двумя фигурами, чтобы связать их','Drag between two shapes to connect them'):text(tool==='text'?'Нажмите в любой точке, чтобы добавить текст':'Пробел + мышь — перемещение · Колесо — масштаб · Ctrl+Z — отмена',tool==='text'?'Click anywhere to add text':'Space + drag — pan · Wheel — zoom · Ctrl+Z — undo'))}</span><div>
+      {button('zoom-out',text('Уменьшить','Zoom out'),<Minus size={14}/>,()=>zoomTo(viewRef.current.zoom/1.2))}
+      {button('fit',text('Уместить холст','Fit canvas'),<b>{Math.round(view.zoom*100)}%</b>,fit)}
+      {button('zoom-in',text('Увеличить','Zoom in'),<Plus size={14}/>,()=>zoomTo(viewRef.current.zoom*1.2))}
+      {button('fullscreen',fullscreen?text('Выйти из полноэкранного холста','Exit full-screen canvas'):text('Развернуть холст на весь экран','Expand canvas to full screen'),fullscreen?<Minimize2 size={15}/>:<Maximize2 size={15}/>,onToggleFullscreen,false,fullscreen)}
+    </div></footer>
   </section>
 }
