@@ -3,14 +3,16 @@ import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
 import { createPortal } from 'react-dom'
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
-import { Check, MapPin, Plus, Star, Trash2, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { Columns2, Rows2, GripVertical, Check, Maximize2, Minimize2, MapPin, Plus, Star, Trash2, X } from 'lucide-react'
 import { hasPlaceNote, noteExcerpt, type NotePlace } from './countryNotes'
 import './records.css'
 import { NoteIcon } from './NoteIcon'
 import { useWorkspace } from './WorkspaceContext'
 import { readWorkspaceJson } from './workspaceModel'
+import { useNotePanes, type PaneLayout } from './useNotePanes'
 import RecordEditor from './RecordEditor'
+const SPLIT_KEY='world-atlas-note-panes'
 const FLAG_RAIL_WIDTH=56
 const SIDEBAR_MIN=190
 const SIDEBAR_MAX=440
@@ -18,7 +20,7 @@ const COLLAPSE_AT=140
 const HIDE_AT=16
 const SIDEBAR_WIDTH_KEY='world-atlas-notes-sidebar-width'
 
-type Props={places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void}
+type Props={noteDock:HTMLDivElement|null;places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void}
 
 export default function RecordsPanel(props:Props) {
   const {places,draft,selectedId,focusRequest,onFocusHandled,language,getLabel,getFlagCode,getCategoryLabel,getCategoryColor,onSelect,onChange,onLocate}=props
@@ -47,11 +49,62 @@ export default function RecordsPanel(props:Props) {
   })
   const [pinMenu,setPinMenu]=useState<{id:string;x:number;y:number}|null>(null)
   const [focusMode,setFocusMode]=useState(false)
-  const [pickerOpen,setPickerOpen]=useState(false),[pickerQuery,setPickerQuery]=useState('')
+  const [pickerMode,setPickerMode]=useState<'select'|'split'|null>(null)
+  const pickerOpen=pickerMode!==null
+  const setPickerOpen=(open:boolean)=>setPickerMode(open?'select':null)
+  const [pickerQuery,setPickerQuery]=useState('')
   const picker=useRef<HTMLDivElement>(null)
   const noted = places.filter(hasPlaceNote)
   const selected = places.find(place => place.id === selectedId) ?? draft ?? noted[0] ?? null
   const visiblePlaces = draft ? [...places, draft] : places
+  const [layout]=useState(()=>readWorkspaceJson<PaneLayout>(storage,SPLIT_KEY,{}))
+  const [panes,setPanes]=useState<string[]>(()=>{
+    if(!Array.isArray(layout.ids)||!layout.ids.includes(selected?.id))return []
+    return [...new Set(layout.ids.filter((id):id is string=>typeof id==='string'))].slice(0,4)
+  })
+  const [docked,setDocked]=useState(()=>readWorkspaceJson(storage,'world-atlas-note-toolbar',false))
+  const moveToolbar=()=>{
+    try{storage.setItem('world-atlas-note-toolbar',JSON.stringify(!docked))}catch{}
+    setDocked(!docked)
+  }
+  const [toolHost,setToolHost]=useState<HTMLDivElement|null>(null)
+  const [solo,setSolo]=useState(false)
+  const active=selected?.id
+  const countryList=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if(countryList.current)countryList.current.scrollTop=0
+  },[active])
+  const [previous,setPrevious]=useState(active)
+  // A map selection replaces the active pane. An already open country only gains focus.
+  const available=new Map(visiblePlaces.map(place=>[place.id,place]))
+  const openIds=panes.filter(id=>available.has(id))
+  if(active&&!openIds.includes(active)){
+    const index=previous?openIds.indexOf(previous):-1
+    if(index>=0)openIds[index]=active
+    else openIds.splice(0,1,active)
+  }
+  if(previous!==active||openIds.length!==panes.length||openIds.some((id,i)=>id!==panes[i])){
+    if(openIds.length<2)setSolo(false)
+    setPrevious(active)
+    setPanes(openIds)
+  }
+  const documents=openIds.map(id=>available.get(id)!)
+  const split=documents.length>1
+  const {rows,sizes,tree,grid,gridStyle,position,handle,drag,toggle,dividers,suppressClick,closeSlot}=useNotePanes(layout,openIds,solo,setPanes,language,onSelect)
+  useEffect(()=>{
+    try{
+      if(panes.length>1)storage.setItem(SPLIT_KEY,JSON.stringify({ids:panes,rows,sizes,tree}))
+      else storage.removeItem(SPLIT_KEY)
+    }catch{}
+  },[panes,rows,sizes,tree,storage])
+  const canSplit=documents.length<4&&places.some(place=>!openIds.includes(place.id))
+  const closePane=(id:string)=>{
+    const remaining=openIds.filter(key=>key!==id)
+    setSolo(false)
+    closeSlot(openIds.indexOf(id))
+    setPanes(remaining)
+    if(id===active)onSelect(remaining[Math.max(0,openIds.indexOf(id)-1)])
+  }
   const focus = focusRequest?.id === selected?.id ? focusRequest : null
   useEffect(() => {
     if (focus) setPickerOpen(false)
@@ -63,11 +116,12 @@ export default function RecordsPanel(props:Props) {
   const savedCountryCount=new Set(noted.map(place=>getFlagCode(place)||place.country.trim()||place.id)).size
   const search=(place:NotePlace,query:string)=>`${getLabel(place)} ${place.country} ${place.category} ${place.note}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   const byPinnedThenName=(a:NotePlace,b:NotePlace)=>Number(pinnedCountries.includes(b.id))-Number(pinnedCountries.includes(a.id))||getLabel(a).localeCompare(getLabel(b),language)
-  const listed=visiblePlaces.filter(place=>hasPlaceNote(place)||pinnedCountries.includes(place.id)||place.id===selected?.id).sort(byPinnedThenName)
-  const candidates=places.filter(place=>search(place,pickerQuery)).sort(byPinnedThenName)
+  const listed=visiblePlaces.filter(place=>hasPlaceNote(place)||pinnedCountries.includes(place.id)||openIds.includes(place.id))
+    .sort((a,b)=>Number(b.id===active)-Number(a.id===active)||byPinnedThenName(a,b))
+  const candidates=places.filter(place=>(pickerMode!=='split'||!openIds.includes(place.id))&&search(place,pickerQuery)).sort(byPinnedThenName)
   useEffect(()=>{
     if(!pickerOpen)return
-    const outside=(event:PointerEvent)=>{if((event.target as HTMLElement).closest('.records-empty>button,[data-record-tool=country-search]'))return;if(!picker.current?.contains(event.target as Node))setPickerOpen(false)}
+    const outside=(event:PointerEvent)=>{if((event.target as HTMLElement).closest('.records-empty>button,[data-record-tool=country-search],[data-record-tool=split]'))return;if(!picker.current?.contains(event.target as Node))setPickerOpen(false)}
     document.addEventListener('pointerdown',outside)
     return()=>document.removeEventListener('pointerdown',outside)
   },[pickerOpen])
@@ -78,9 +132,32 @@ export default function RecordsPanel(props:Props) {
     document.addEventListener('pointerdown',close);document.addEventListener('keydown',escape,true)
     return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape,true)}
   },[pinMenu])
-  const change=(value:string,html='')=>{if(selected)onChange(selected.id,value,html)}
   const flag=(place:NotePlace)=><FlagImage code={getFlagCode(place)} width={24} alt=""/>
-  const pick=(id:string)=>{onSelect(id);setPickerOpen(false);setPickerQuery('')}
+  const pick=(id:string)=>{
+    if(pickerMode==='split'&&canSplit&&!openIds.includes(id)){setPanes([...openIds,id]);setSolo(false)}
+    onSelect(id);setPickerOpen(false);setPickerQuery('')}
+  const paneActions=(place:NotePlace,floating=false)=>{
+    const name=getLabel(place)
+    const restore=solo&&place.id===active
+    const direction=rows?text('Разделить на столбцы','Split into columns'):text('Разделить на строки','Split into rows')
+    const expand=restore?text('Вернуть разделение','Restore split'):text('Развернуть запись','Expand note')
+    return <span className="record-pane-actions" role="group" aria-label={name}
+      onClick={event=>event.stopPropagation()}>
+      {floating&&!solo&&<span className="record-pane-grip" {...handle(place.id)}
+        title={text('Перетащите запись «{0}», чтобы поменять местами','Drag {0} to swap panes',name)}>
+        <GripVertical size={14}/>
+      </span>}
+      {!solo&&<button type="button" onClick={toggle} title={direction} aria-label={direction}>
+        {rows?<Columns2 size={12}/>:<Rows2 size={12}/>}
+      </button>}
+      <button type="button" aria-pressed={restore} aria-label={expand} title={expand}
+        onClick={()=>{if(place.id!==active)onSelect(place.id);setSolo(!restore)}}>
+        {restore?<Minimize2 size={12}/>:<Maximize2 size={12}/>}
+      </button>
+      <button type="button" aria-label={text('Закрыть панель: {0}','Close pane: {0}',name)}
+        title={text('Закрыть панель','Close pane')} onClick={()=>closePane(place.id)}><X size={13}/></button>
+    </span>
+  }
   const renderActions=(place:NotePlace)=>{
     if (place.id === draft?.id) return null
     const name=getLabel(place)
@@ -108,8 +185,12 @@ export default function RecordsPanel(props:Props) {
     style={sidebarWidth===null?undefined:{'--records-sidebar-width':`${sidebarWidth}px`} as CSSProperties}
     aria-label={text('Записи о странах','Country notes')}>
     <aside className="records-sidebar" id={sidebarId}>
-      <div className="records-country-list">{listed.map(place=><div className={`records-country${selected?.id===place.id?' is-active':''}${pinnedCountries.includes(place.id)?' is-pinned':''}`} key={place.id} data-note-place={place.id} onContextMenu={event=>{if(place.id===draft?.id)return;event.preventDefault();setPinMenu({id:place.id,x:Math.max(0,Math.min(event.clientX,window.innerWidth-190)),y:Math.max(0,Math.min(event.clientY,window.innerHeight-50))})}} onClick={()=>onSelect(place.id)} style={{'--record-category':getCategoryColor(place.category)} as CSSProperties}>
-        <button type="button" className="records-country-select" aria-label={collapsed?getLabel(place):undefined} title={collapsed?getLabel(place):undefined} aria-pressed={selected?.id===place.id}>{flag(place)}<span className="records-country-copy"><span className="records-country-name"><b title={getLabel(place)}>{getLabel(place)}</b></span><small title={place.note}>{noteExcerpt(place.note||'')||text('Пустая запись','Empty note')}</small></span></button>
+      <div className="records-country-list" ref={countryList}>{listed.map(place=><div className={`records-country${selected?.id===place.id?' is-active':''}${pinnedCountries.includes(place.id)?' is-pinned':''}`} key={place.id} data-note-place={place.id} onContextMenu={event=>{if(place.id===draft?.id)return;event.preventDefault();setPinMenu({id:place.id,x:Math.max(0,Math.min(event.clientX,window.innerWidth-190)),y:Math.max(0,Math.min(event.clientY,window.innerHeight-50))})}} onClick={()=>onSelect(place.id)} style={{'--record-category':getCategoryColor(place.category)} as CSSProperties}>
+        <button type="button" className="records-country-select" {...handle(place.id,true)}
+          onDragStart={event=>event.preventDefault()}
+          onClickCapture={event=>{if(event.detail&&suppressClick.current){event.stopPropagation();suppressClick.current=false}}}
+          data-dragging={drag?.from===place.id} aria-label={collapsed?getLabel(place):undefined} title={collapsed?getLabel(place):undefined} aria-pressed={selected?.id===place.id}>{flag(place)}<span className="records-country-copy"><span className="records-country-name"><b title={getLabel(place)}>{getLabel(place)}</b></span><small title={place.note}>{noteExcerpt(place.note||'')||text('Пустая запись','Empty note')}</small></span></button>
+        {split&&!collapsed&&!focusMode&&openIds.includes(place.id)&&paneActions(place)}
         {renderActions(place)}
       </div>)}{!listed.length&&<p className="records-list-empty">{text('Ваши записи появятся здесь','Your notes will appear here')}</p>}</div>
       <div className="records-sidebar-resizer" role="separator" tabIndex={0} aria-orientation="vertical" aria-controls={sidebarId}
@@ -155,7 +236,7 @@ export default function RecordsPanel(props:Props) {
     </aside>
     {pinMenu&&createPortal(<div className={`records-pin-menu${props.lightMode?' is-light':''}`} role="menu" style={{left:pinMenu.x,top:pinMenu.y}}><button type="button" role="menuitem" onClick={()=>{togglePin(pinMenu.id);setPinMenu(null)}}>{pinnedCountries.includes(pinMenu.id)?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')}</button></div>,document.body)}
     {pickerOpen&&<div className="records-picker" ref={picker} role="dialog" aria-label={text('Выбрать страну для записи','Choose a country to write about')} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setPickerOpen(false)}}}>
-        <header><b>{text('Новая запись','New note')}</b>
+        <header><b>{pickerMode==='split'?text('Открыть рядом','Open side by side'):text('Новая запись','New note')}</b>
           <output className="records-picker-count" aria-label={text('Страны с сохранёнными заметками','Countries with saved notes')} title={text('Страны с сохранёнными заметками','Countries with saved notes')}><Check size={12} aria-hidden="true"/>{savedCountryCount}</output>
           <button type="button" onClick={()=>setPickerOpen(false)} aria-label={text('Закрыть','Close')}><X size={14}/></button>
         </header>
@@ -165,8 +246,39 @@ export default function RecordsPanel(props:Props) {
           {renderActions(place)}
         </div>)}{!candidates.length&&<p>{text(places.length?'Страны не найдены':'Сначала добавьте страну в атлас',places.length?'No matching countries':'Add a country to the atlas first')}</p>}</div>
       </div>}
-    {selected?<article className="records-document" data-editing-place={selected.id}>
-      <RecordEditor key={selected.id} id={selected.id} countryName={getLabel(selected)} focusRequest={focus} onFocusHandled={onFocusHandled} note={selected.note||''} noteHtml={selected.noteHtml} language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode} onFindCountry={()=>setPickerOpen(open=>!open)} countryTabs={visiblePlaces.filter(place=>hasPlaceNote(place)||pinnedCountries.includes(place.id)||place.id===selected.id).sort(byPinnedThenName).map(place=>({id:place.id,name:getLabel(place),code:getFlagCode(place),pinned:pinnedCountries.includes(place.id),canPin:place.id!==draft?.id}))} onSelectCountry={onSelect} onTogglePin={togglePin} onChange={change}/>
-    </article>:<div className="records-empty"><NoteIcon size={30}/><h2>{text('Ваш блокнот путешествий','Your travel notebook')}</h2><p>{text('Выберите страну и сохраните мысли, планы или впечатления. Записи из карточек стран уже здесь.','Choose a country and capture thoughts, plans or impressions. Notes from country cards appear here too.')}</p><button type="button" onClick={()=>setPickerOpen(true)}><Plus size={14}/>{text('Начать запись','Start a note')}</button></div>}
+    {selected?<div className="records-workspace">
+      <div className="record-shared-tools" ref={setToolHost} hidden={!split}/>
+      <div className="records-panes">
+        <div className="records-grid" ref={grid} style={gridStyle} data-count={solo?1:documents.length} data-solo={solo} data-rows={rows} data-dragging={!!drag}>
+          {documents.map((place,index)=>{
+            const current=place.id===active
+            const activate=()=>{if(!current)onSelect(place.id)}
+            const name=getLabel(place)
+            return <article className="records-document" key={place.id} data-editing-place={place.id}
+              style={position(index)} data-source={drag?.from===place.id} data-target={drag?.to===place.id&&drag.from!==place.id} data-edge={drag?.edge}
+              data-current={current} aria-label={name} onPointerDownCapture={activate} onFocusCapture={activate}
+              onPointerMove={event=>{
+                if(!split||event.buttons||!event.currentTarget.contains(event.target as Node))return
+                const pane=event.currentTarget
+                const rect=pane.getBoundingClientRect()
+                pane.toggleAttribute('data-corner',rect.right-event.clientX<122&&event.clientY-rect.top<44)
+              }}
+              onPointerLeave={event=>event.currentTarget.removeAttribute('data-corner')}>
+              {split&&paneActions(place,true)}
+              <RecordEditor id={place.id} countryName={name} focusRequest={current?focus:null}
+                onFocusHandled={onFocusHandled} note={place.note||''} noteHtml={place.noteHtml}
+                language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode}
+                active={current} split={split} toolHost={docked?props.noteDock:toolHost}
+                docked={docked} moveToolbar={moveToolbar} canSplit={canSplit}
+                onSplit={()=>{setPickerQuery('');setPickerMode(pickerMode==='split'?null:'split')}}
+                onFindCountry={()=>{setPickerQuery('');setPickerMode(pickerMode==='select'?null:'select')}}
+                countryTabs={listed.map(item=>({id:item.id,name:getLabel(item),code:getFlagCode(item),pinned:pinnedCountries.includes(item.id),canPin:item.id!==draft?.id}))}
+                onSelectCountry={onSelect} onTogglePin={togglePin} onChange={(note,html)=>onChange(place.id,note,html)}/>
+            </article>
+          })}
+          {dividers}
+        </div>
+      </div>
+    </div>:<div className="records-empty"><NoteIcon size={30}/><h2>{text('Ваш блокнот путешествий','Your travel notebook')}</h2><p>{text('Выберите страну и сохраните мысли, планы или впечатления. Записи из карточек стран уже здесь.','Choose a country and capture thoughts, plans or impressions. Notes from country cards appear here too.')}</p><button type="button" onClick={()=>setPickerOpen(true)}><Plus size={14}/>{text('Начать запись','Start a note')}</button></div>}
   </section>
 }

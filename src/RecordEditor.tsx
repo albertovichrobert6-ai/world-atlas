@@ -16,15 +16,16 @@ import Image from '@tiptap/extension-image'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import { Placeholder } from '@tiptap/extensions'
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Code2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Minus, PencilRuler, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
+import { GripVertical, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Columns2, Code2, FilePlus2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Minus, PencilRuler, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
 import { cleanNoteHtml, initialNoteHtml, safeNoteImage, safeNoteLink } from './noteFormatting'
 import './record-editor.css'
+import { NoteToolStrip } from './NoteToolStrip'
 import { NoteAudio } from './NoteAudio'
 import { NoteDrawing } from './NoteDrawing'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-type Props={id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
+type Props={docked:boolean;moveToolbar:()=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
@@ -34,6 +35,7 @@ export default function RecordEditor(props:Props) {
   const text=translator(language)
   const localeRef=useRef({language,countryName})
   localeRef.current={language,countryName}
+  const [canvasHost,setCanvasHost]=useState<HTMLDivElement|null>(null)
   const [preview,setPreview]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
   const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number}}|null>(null)
   const [url,setUrl]=useState(''),[label,setLabel]=useState(''),[rows,setRows]=useState(3),[columns,setColumns]=useState(3)
@@ -51,7 +53,9 @@ export default function RecordEditor(props:Props) {
   },[countryMenu])
   const boardBookmark=useRef<SelectionBookmark|null>(null),drawingEdit=useRef<(scene:DrawingScene,position?:number,tool?:'pen'|'select'|'text',point?:{x:number;y:number})=>void>(()=>{}),imageAction=useRef<(image:HTMLImageElement,event?:MouseEvent)=>boolean>(()=>false),imageMode=useRef(false)
   changeRef.current=onChange;imageMode.current=imageTextMode
+  const hasCaret=useRef(false)
   const editor=useEditor({
+    onFocus:()=>{hasCaret.current=true},
     extensions:[
       StarterKit.configure({heading:{levels:[1,2,3,4,5,6]},link:{openOnClick:false,autolink:true,defaultProtocol:'https',isAllowedUri:url=>safeNoteLink(url)}}),
       TaskList,TaskItem.configure({nested:true,onReadOnlyChecked:()=>false}),TableKit.configure({table:{resizable:true}}),
@@ -89,11 +93,11 @@ export default function RecordEditor(props:Props) {
     }
     tabs.addEventListener('wheel',wheel,{passive:false})
     return()=>tabs.removeEventListener('wheel',wheel)
-  },[focusMode,editor])
+  },[focusMode,editor,props.split,props.docked])
   useEffect(()=>{
     const container=countryTabsRef.current, active=container?.querySelector<HTMLElement>('[aria-current="true"]')
     if(container && active)container.scrollLeft=Math.max(0,container.scrollLeft+active.getBoundingClientRect().left-container.getBoundingClientRect().left-(container.clientWidth-active.offsetWidth)/2)
-  },[id,focusMode,editor])
+  },[id,focusMode,editor,props.split,props.docked])
   drawingEdit.current=(scene,position,tool='pen',point)=>{
     const instance=editorRef.current;if(!instance||instance.isDestroyed||!instance.isEditable)return
     const target=position===undefined?null:instance.state.doc.nodeAt(position)
@@ -116,12 +120,14 @@ export default function RecordEditor(props:Props) {
   useEffect(()=>{
     if(!editor||editor.isDestroyed)return
     if((note||'')===lastEmitted.current.note&&(noteHtml||'')===lastEmitted.current.html)return
+    setBoard(null);boardBookmark.current=null
     editor.commands.setContent(initialNoteHtml(note,noteHtml),{emitUpdate:false})
     lastEmitted.current={note:note||'',html:noteHtml||''}
   },[editor,note,noteHtml])
   useEffect(()=>{if(editor&&!editor.isDestroyed){editor.setEditable(!preview,false);editor.view.dispatch(editor.state.tr.setMeta('addToHistory',false))}},[editor,preview])
   useEffect(() => {
     if (!editor || !focusRequest) return
+    if(board){onFocusHandled(focusRequest);return}
     if (preview) {
       setPreview(false)
       return
@@ -130,12 +136,13 @@ export default function RecordEditor(props:Props) {
     onFocusHandled(focusRequest)
   }, [editor, focusRequest, onFocusHandled, preview])
   useEffect(()=>{
-    if(board||(!menu&&!focusMode&&!imageTextMode))return
+    if(!props.active||board||(!menu&&!focusMode&&!imageTextMode))return
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(imageTextMode)setImageTextMode(false);else if(menu){setMenu(null);editor?.commands.focus()}else setFocusMode(false)}}
     document.addEventListener('keydown',escape,true)
     return()=>document.removeEventListener('keydown',escape,true)
-  },[menu,focusMode,imageTextMode,board,editor])
+  },[menu,focusMode,imageTextMode,board,editor,props.active])
   useEffect(()=>{
+    if(!props.active){setMenu(null);return}
     if(!menu)return
     const position=()=>{
       const rect=anchor.current?.getBoundingClientRect();if(!rect)return
@@ -145,12 +152,7 @@ export default function RecordEditor(props:Props) {
     const outside=(event:PointerEvent)=>{if(!popup.current?.contains(event.target as Node)&&!(event.target as HTMLElement).closest('[data-record-menu]'))setMenu(null)}
     position();document.addEventListener('pointerdown',outside);window.addEventListener('resize',position)
     return()=>{document.removeEventListener('pointerdown',outside);window.removeEventListener('resize',position)}
-  },[menu,focusMode])
-  useEffect(()=>{
-    const toolbar=root.current?.querySelector('.record-format-scroll');if(!toolbar)return
-    const wheel=(event:Event)=>{const e=event as WheelEvent;if(e.ctrlKey||e.metaKey||toolbar.scrollWidth<=toolbar.clientWidth+1||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();toolbar.scrollLeft+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?toolbar.clientWidth:1)}
-    toolbar.addEventListener('wheel',wheel,{passive:false});return()=>toolbar.removeEventListener('wheel',wheel)
-  },[editor])
+  },[menu,focusMode,props.active])
   if(!editor)return <div className="records-editor-loading">{text('Открываю редактор…','Opening editor…')}</div>
   const readonly=preview
   const run=(command:(editor:Editor)=>unknown)=>{if(!readonly)command(editor)}
@@ -206,23 +208,64 @@ export default function RecordEditor(props:Props) {
     if(textMode){setImageTextMode(value=>!value);return}
     drawingEdit.current(blankDrawing())
   }
-  const saveDrawing=(scene:DrawingScene)=>{
-    const position=boardBookmark.current?.resolve(editor.state.doc)||editor.state.selection
-    boardBookmark.current=null;editor.chain().focus().insertContentAt({from:position.from,to:position.to},{type:'noteDrawing',attrs:{scene}}).run();setBoard(null)
+  const openCanvas=()=>{
+    if(board)return
+    let first:number|undefined
+    editor.state.doc.descendants((node,pos)=>{
+      if(first===undefined&&node.type.name==='noteDrawing')first=pos
+    })
+    if(first!==undefined){
+      drawingEdit.current(editor.state.doc.nodeAt(first)!.attrs.scene,first,'select')
+    }else{
+      drawingEdit.current({...blankDrawing(),background:lightMode?'#ffffff':'#202b33'})
+      boardBookmark.current=null
+    }
+  }
+  const saveDrawing=(scene:DrawingScene|null)=>{
+    if(editor.isDestroyed)return
+    const {state,view}=editor
+    const target=boardBookmark.current?.resolve(state.doc)
+    const replace=target instanceof NodeSelection&&['image','noteDrawing'].includes(target.node.type.name)
+    if(!scene){
+      if(replace&&target.node.type.name==='noteDrawing'){
+        view.dispatch(state.tr.delete(target.from,target.to))
+        boardBookmark.current=null
+      }
+      return
+    }
+    const drawing=state.schema.nodes.noteDrawing.create({scene})
+    // Never replace a text selection when switching views.
+    const at=replace?target.from:state.doc.content.size
+    const tr=state.tr.replaceWith(at,replace?target.to:at,drawing)
+    view.dispatch(tr)
+    boardBookmark.current=NodeSelection.create(editor.state.doc,at).getBookmark()
+  }
+  const closeCanvas=()=>{
+    boardBookmark.current=null
+    setBoard(null)
   }
   const words=editor.getText().match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)?.length||0
   const countLabel=(value:number,one:string,few:string,many:string)=>{const form=new Intl.PluralRules('ru').select(value);return form==='one'?one:form==='few'?few:many}
   const alignment=editor.getAttributes('paragraph').textAlign||editor.getAttributes('heading').textAlign||'left'
   const listType=editor.isActive('taskItem')?'taskItem':'listItem'
-  return <div className="records-rich-editor" ref={root} data-focus={focusMode} data-preview={preview} data-image-text={imageTextMode}>
-    <div className="record-format-bar" role="toolbar" aria-label={text('Форматирование записи','Note formatting')} onMouseDown={event=>{if((event.target as HTMLElement).closest('button'))event.preventDefault()}}>
-      <div className="record-editor-modes"><button type="button" data-record-tool="country-search" aria-label={text('Найти страну для записи','Find a country for a note')} title={text('Найти страну','Find country')} onClick={onFindCountry}><Search size={15}/></button><button type="button" data-record-view="edit" aria-label={text('Редактировать текст','Edit text')} title={text('Текст','Edit')} aria-pressed={!preview} onClick={()=>setPreview(false)}><Type size={15}/></button><button type="button" data-record-view="preview" aria-label={text('Просмотр записи','Preview note')} title={text('Просмотр','Preview')} aria-pressed={preview} onClick={()=>setPreview(true)}><BookOpen size={15}/></button></div>
-      <div className="record-format-scroll">
+  const toolbar=props.active&&(
+    <div className="record-format-bar" role="toolbar" aria-label={props.split||board?text('Инструменты записи «{0}»','Note tools for {0}',countryName):text('Форматирование записи','Note formatting')}
+      onMouseDown={event=>{
+        const target=event.target as HTMLElement
+        if(target.closest('button')&&!target.closest('.canvas-palette'))event.preventDefault()
+      }}>
+      <ToolbarGrip docked={props.docked} move={props.moveToolbar} language={language}/>
+      <div className="record-editor-modes"><button type="button" data-record-tool="country-search" aria-label={text('Найти страну для записи','Find a country for a note')} title={text('Найти страну','Find country')} onClick={onFindCountry}><Search size={15}/></button><button type="button" data-record-view="edit" aria-label={text('Редактировать текст','Edit text')} title={text('Текст','Edit')} aria-pressed={!preview&&!board} onClick={()=>{closeCanvas();setPreview(false)}}><Type size={15}/></button><button type="button" data-record-view="canvas" data-record-tool="drawing" aria-pressed={!!board}
+        title={text('Холст','Canvas')} aria-label={text('Холст','Canvas')} onClick={()=>{if(preview)editor.setEditable(true,false);setPreview(false);openCanvas()}}><PencilRuler/></button>
+      <button type="button" data-record-view="preview" aria-label={text('Просмотр записи','Preview note')} title={text('Просмотр','Preview')} aria-pressed={preview} onClick={()=>{closeCanvas();setPreview(true)}}><BookOpen size={15}/></button></div>
+      {board ? <div className="canvas-tools-slot" ref={setCanvasHost}/>
+      : preview&&props.split ? <span className="record-canvas-title">{text('Просмотр','Preview')}</span>
+      : <NoteToolStrip className="record-format-scroll" language={language}>
 
         <div className="record-tool-group">
           {tool('undo','Отменить · Ctrl+Z','Undo · Ctrl+Z',<Undo2/>,()=>editor.chain().focus().undo().run(),false,!editor.can().undo())}
           {tool('redo','Повторить · Ctrl+Shift+Z','Redo · Ctrl+Shift+Z',<Redo2/>,()=>editor.chain().focus().redo().run(),false,!editor.can().redo())}
-          {tool('drawing','Рисование','Drawing',<PencilRuler/>,()=>startDrawing())}
+          {tool('new-drawing','Добавить рисунок','Add drawing',<FilePlus2/>,()=>startDrawing())}
           {tool('image-text','Текст на изображении','Text on image',<TextCursorInput/>,()=>startDrawing(true),imageTextMode)}
         </div>
         <div className="record-tool-group">
@@ -258,11 +301,13 @@ export default function RecordEditor(props:Props) {
           {tool('outdent','Уменьшить отступ списка · Shift+Tab','Outdent list · Shift+Tab',<IndentDecrease/>,()=>editor.chain().focus().liftListItem(listType).run(),false,!editor.can().liftListItem(listType))}
           <span className="record-align-select">{alignment==='center'?<AlignCenter/>:alignment==='right'?<AlignRight/>:alignment==='justify'?<AlignJustify/>:<AlignLeft/>}<select aria-label={text('Выравнивание текста','Text alignment')} title={text('Выравнивание текста','Text alignment')} disabled={readonly} value={alignment} onChange={event=>run(e=>e.chain().focus().setTextAlign(event.target.value).run())}><option value="left">{text('По левому краю','Align left')}</option><option value="center">{text('По центру','Center')}</option><option value="right">{text('По правому краю','Align right')}</option><option value="justify">{text('По ширине','Justify')}</option></select></span>
         </div>
-      </div>
-      {focusMode ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
+      </NoteToolStrip>}
+      {focusMode&&!props.split ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
         {countryTabs.map(country=><div className="record-country-tab-wrap" key={country.id} onContextMenu={event=>{if(!country.canPin)return;event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}}><button type="button" className="record-country-tab" aria-current={country.id===id} aria-label={country.name} title={country.name} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width={21} alt=""/><span>{country.name}</span></button>{country.canPin&&<button type="button" className="record-country-pin-button" aria-pressed={country.pinned} aria-label={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} title={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} onClick={()=>onTogglePin(country.id)}><NotePinIcon size={10} filled={country.pinned}/></button>}</div>)}
       </div> : null}
       <div className="record-editor-layout">
+        <button type="button" data-record-tool="split" disabled={!props.canSplit} onClick={props.onSplit}
+          title={text('Открыть запись рядом','Open note side by side')} aria-label={text('Открыть запись рядом','Open note side by side')}><Columns2/></button>
         <button type="button" data-record-tool="focus" aria-pressed={focusMode}
           title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')}
           aria-label={text('Скрыть или показать список стран','Toggle country list')}
@@ -271,13 +316,22 @@ export default function RecordEditor(props:Props) {
         </button>
       </div>
     </div>
+  )
+  return <div className="records-rich-editor" ref={root} data-focus={focusMode} data-preview={preview} data-board={!!board} data-image-text={imageTextMode}>
+    {props.split||props.docked ? toolbar&&props.toolHost&&createPortal(toolbar,props.toolHost) : toolbar}
     {imageTextMode&&<div className="record-painter-hint">{text('Нажмите на изображение в том месте, где нужна надпись. Для обычной надписи откройте рисование и выберите «Текст».','Click the image where you want to add text. For a plain label, open Drawing and choose Text.')}<button type="button" onClick={()=>setImageTextMode(false)} aria-label={text('Отменить выбор изображения','Cancel image selection')}><X size={12}/></button></div>}
     {countryMenu&&createPortal(<div className="record-country-menu" role="menu" style={{left:countryMenu.x,top:countryMenu.y}}><button type="button" role="menuitem" onClick={()=>{onTogglePin(countryMenu.id);setCountryMenu(null)}}>{countryTabs.find(country=>country.id===countryMenu.id)?.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')}</button></div>,document.body)}
-    <div className="record-editor-content">
+    <div className="record-editor-content" onPointerMove={event=>{
+      if(event.pointerType!=='mouse'||event.buttons||preview||board||editor.isDestroyed||editor.view.hasFocus())return
+      if(document.activeElement?.matches('input,textarea,select')||document.querySelector('.records-picker,.record-editor-popover,.record-country-menu,.records-pin-menu'))return
+      // Focus synchronously so fast typing always goes to the pane under the pointer.
+      if(!hasCaret.current)editor.commands.setTextSelection(editor.state.doc.content.size)
+      editor.view.focus()
+    }}>
       <EditorContent editor={editor} className="record-editor-prose" onClick={event=>{if(!preview&&!event.ctrlKey)return;const link=(event.target as HTMLElement).closest('a');if(link&&safeNoteLink(link.getAttribute('href')||'')){event.preventDefault();window.open(link.href,'_blank','noopener,noreferrer')}}}/>
     </div>
     <footer className="record-editor-status"><span>{words} {words===1?text('слово','word'):text(countLabel(words,'слово','слова','слов'),'words')} · {editor.getText().length} {editor.getText().length===1?text('знак','character'):text(countLabel(editor.getText().length,'знак','знака','знаков'),'characters')}</span></footer>
-    {board&&<Suspense fallback={null}><NoteDrawingEditor initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} language={language} lightMode={lightMode} onSave={saveDrawing} onClose={()=>{boardBookmark.current=null;setBoard(null)}}/></Suspense>}
+    {board&&<Suspense fallback={null}><NoteDrawingEditor toolbarHost={props.active ? canvasHost : null} initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} language={language} lightMode={lightMode} onSave={saveDrawing}/></Suspense>}
     {menu&&createPortal(<section ref={popup} className={`record-editor-popover${lightMode?' is-light':''}`} style={popupStyle} role="dialog" aria-label={text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}>
       <header><b>{text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}</b><button type="button" onClick={()=>{setMenu(null);editor.commands.focus()}} aria-label={text('Закрыть инструмент','Close tool')}><X size={15}/></button></header>
       {(menu==='link'||menu==='image')&&<form onSubmit={event=>{event.preventDefault();if(menu==='link')insertLink();else insertImage()}}><label>{menu==='link'?text('Адрес ссылки','Link URL'):text('Адрес изображения','Image URL')}<input autoFocus value={url.startsWith('data:')?'':url} onChange={event=>setUrl(event.target.value)} placeholder="https://…" aria-label={text('Адрес','URL')}/></label><label>{menu==='link'?text('Текст ссылки','Link text'):text('Описание изображения','Image description')}<input value={label} onChange={event=>setLabel(event.target.value)} aria-label={text('Описание','Description')}/></label>{menu==='image'&&<label className="record-image-file">{url.startsWith('data:')?<><Check size={13}/>{text('Файл выбран','File selected')}</>:text('Или выберите изображение','Or choose an image')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" onChange={event=>void imageFile(event.target.files?.[0])}/></label>}<div className="record-popover-actions">{menu==='link'&&editor.isActive('link')&&<button type="button" onClick={()=>{withSelection().unsetLink().run();setMenu(null)}}>{text('Убрать ссылку','Remove link')}</button>}<button className="record-apply" type="submit">{text('Применить','Apply')}</button></div></form>}
@@ -288,4 +342,51 @@ export default function RecordEditor(props:Props) {
       {error&&<p className="record-tool-error" role="alert">{error}</p>}
     </section>,document.body)}
   </div>
+}
+
+function ToolbarGrip({docked,move,language}:{docked:boolean;move:()=>void;language:Language}){
+  const text=translator(language)
+  const label=docked?text('Вернуть инструменты над записью','Return tools to note'):text('Перенести инструменты в шапку атласа','Move tools to atlas header')
+  const origin=useRef<{x:number;y:number;dock:HTMLElement}|null>(null)
+  const dragged=useRef(false)
+  const cancel=()=>{
+    if(origin.current)delete origin.current.dock.dataset.movingTools
+    origin.current=null
+  }
+  useEffect(()=>{
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')cancel()}
+    window.addEventListener('keydown',escape,true)
+    window.addEventListener('blur',cancel)
+    return()=>{cancel();window.removeEventListener('keydown',escape,true);window.removeEventListener('blur',cancel)}
+  },[])
+  const overTarget=(dock:HTMLElement,x:number,y:number)=>{
+    const target=dock.querySelector(docked?'.records-workspace':'.note-dock')
+    if(!target)return false
+    const box=target.getBoundingClientRect()
+    return x>=box.left-6&&x<=box.right+6&&y>=box.top-7&&y<=box.bottom+7
+  }
+  return <button type="button" className="note-toolbar-grip" title={label} aria-label={label}
+    onPointerDown={event=>{
+      const dock=event.currentTarget.closest<HTMLElement>('.dock')
+      if(!dock||event.button!==0||!event.isPrimary)return
+      dragged.current=false
+      origin.current={x:event.clientX,y:event.clientY,dock}
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }}
+    onPointerMove={event=>{
+      const start=origin.current
+      if(!start||!event.currentTarget.hasPointerCapture(event.pointerId))return
+      if(!dragged.current&&Math.hypot(event.clientX-start.x,event.clientY-start.y)<4)return
+      dragged.current=true
+      start.dock.dataset.movingTools=overTarget(start.dock,event.clientX,event.clientY)?'over':'drag'
+    }}
+    onPointerUp={event=>{
+      const drop=origin.current&&dragged.current&&overTarget(origin.current.dock,event.clientX,event.clientY)
+      cancel()
+      if(drop)move()
+    }}
+    onPointerCancel={cancel} onLostPointerCapture={cancel}
+    onClick={event=>{if(!event.detail||!dragged.current)move()}}>
+    <GripVertical/>
+  </button>
 }
