@@ -11,7 +11,7 @@ import { NoteIcon } from './NoteIcon'
 import { useWorkspace } from './WorkspaceContext'
 import { readWorkspaceJson } from './workspaceModel'
 import { useNotePanes, type PaneLayout } from './useNotePanes'
-import RecordEditor, { type ToolbarPlacement } from './RecordEditor'
+import RecordEditor, { type ToolbarCountryAnchor, type ToolbarPlacement } from './RecordEditor'
 const SPLIT_KEY='world-atlas-note-panes'
 const FLAG_RAIL_WIDTH=56
 const SIDEBAR_MIN=190
@@ -96,6 +96,7 @@ export default function RecordsPanel(props:Props) {
     setToolbarPlacement(next)
   }
   const [toolHost,setToolHost]=useState<HTMLDivElement|null>(null)
+  const toolbarCountryAnchor=useRef<ToolbarCountryAnchor|null>(null)
   const [solo,setSolo]=useState(false)
   const active=selected?.id
   const countryList=useRef<HTMLDivElement>(null)
@@ -146,6 +147,7 @@ export default function RecordsPanel(props:Props) {
   const byPinnedThenName=(a:NotePlace,b:NotePlace)=>Number(pinnedCountries.includes(b.id))-Number(pinnedCountries.includes(a.id))||getLabel(a).localeCompare(getLabel(b),language)
   const listed=visiblePlaces.filter(place=>hasPlaceNote(place)||pinnedCountries.includes(place.id)||openIds.includes(place.id))
     .sort((a,b)=>Number(b.id===active)-Number(a.id===active)||byPinnedThenName(a,b))
+  const toolbarCountries=toolbarAtSide?[...listed].sort(byPinnedThenName):listed
   const candidates=places.filter(place=>(pickerMode!=='split'||!openIds.includes(place.id))&&search(place,pickerQuery)).sort(byPinnedThenName)
   useEffect(()=>{
     if(!pickerOpen)return
@@ -312,7 +314,8 @@ export default function RecordsPanel(props:Props) {
                 onToggleHeader={()=>props.setHeaderHidden(!props.headerHidden)}
                 onSplit={()=>{setPickerQuery('');setPickerMode(pickerMode==='split'?null:'split')}}
                 onFindCountry={()=>{setPickerQuery('');setPickerMode(pickerMode==='select'?null:'select')}}
-                countryTabs={listed.map(item=>({id:item.id,name:getLabel(item),code:getFlagCode(item),pinned:pinnedCountries.includes(item.id),canPin:item.id!==draft?.id}))}
+                toolbarCountryAnchor={toolbarCountryAnchor}
+                countryTabs={toolbarCountries.map(item=>({id:item.id,name:getLabel(item),code:getFlagCode(item),pinned:pinnedCountries.includes(item.id),canPin:item.id!==draft?.id}))}
                 onSelectCountry={onSelect} onTogglePin={togglePin} onChange={(note,html)=>onChange(place.id,note,html)}/>
             </article>
           })}

@@ -2,7 +2,7 @@ import { translate, translator } from './translate'
 import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import { NodeSelection, type SelectionBookmark } from '@tiptap/pm/state'
@@ -27,8 +27,9 @@ import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type Dra
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
 export type ToolbarPlacement='top'|'left'|'right'|'header'
+export type ToolbarCountryAnchor={id:string;offset:number;keyboard:boolean}
 
-type Props={showCountryTabs:boolean;headerHidden:boolean;onToggleHeader:()=>void;countSlotId:string;toolbarPlacement:ToolbarPlacement;moveToolbar:(position:ToolbarPlacement)=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
+type Props={toolbarCountryAnchor:RefObject<ToolbarCountryAnchor|null>;showCountryTabs:boolean;headerHidden:boolean;onToggleHeader:()=>void;countSlotId:string;toolbarPlacement:ToolbarPlacement;moveToolbar:(position:ToolbarPlacement)=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
@@ -106,6 +107,45 @@ export default function RecordEditor(props:Props) {
     const container=countryTabsRef.current, active=container?.querySelector<HTMLElement>('[aria-current="true"]')
     if(container && active && !verticalToolbar)container.scrollLeft=Math.max(0,container.scrollLeft+active.getBoundingClientRect().left-container.getBoundingClientRect().left-(container.clientWidth-active.offsetWidth)/2)
   },[id,showCountryTabs,editor,props.split,props.toolbarPlacement,props.toolHost])
+  const {toolbarCountryAnchor,toolHost}=props
+  useLayoutEffect(()=>{
+    const anchor=toolbarCountryAnchor.current
+    if(!verticalToolbar||!showCountryTabs||!toolHost||anchor?.id!==id)return
+    const activeTab=countryTabsRef.current?.querySelector<HTMLElement>('[aria-current="true"]')
+    if(!activeTab)return
+    const restore=()=>{
+      if(toolbarCountryAnchor.current!==anchor)return
+      toolbarCountryAnchor.current=null
+      toolHost.scrollTop+=activeTab.getBoundingClientRect().top-toolHost.getBoundingClientRect().top-anchor.offset
+      if(anchor.keyboard)activeTab.focus({preventScroll:true})
+    }
+    // The canvas tools are portalled in after their slot mounts.
+    if(board){
+      if(!canvasHost)return
+      if(!canvasHost.firstElementChild){
+        const observer=new MutationObserver(()=>{
+          if(!canvasHost.firstElementChild)return
+          observer.disconnect()
+          restore()
+        })
+        observer.observe(canvasHost,{childList:true})
+        return()=>observer.disconnect()
+      }
+    }
+    restore()
+  },[board,canvasHost,editor,id,showCountryTabs,toolHost,toolbarCountryAnchor,verticalToolbar])
+
+  const selectToolbarCountry=(event:ReactMouseEvent<HTMLButtonElement>,countryId:string)=>{
+    if(verticalToolbar&&toolHost&&countryId!==id){
+      toolbarCountryAnchor.current={
+        id:countryId,
+        offset:event.currentTarget.getBoundingClientRect().top-toolHost.getBoundingClientRect().top,
+        keyboard:event.detail===0,
+      }
+    }
+    onSelectCountry(countryId)
+  }
+
   drawingEdit.current=(scene,position,tool='pen',point)=>{
     const instance=editorRef.current;if(!instance||instance.isDestroyed||!instance.isEditable)return
     const target=position===undefined?null:instance.state.doc.nodeAt(position)
@@ -312,7 +352,7 @@ export default function RecordEditor(props:Props) {
         </div>
       </NoteToolStrip>}
       {showCountryTabs ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
-        {countryTabs.map(country=><div className="record-country-tab-wrap" key={country.id} onContextMenu={event=>{if(!country.canPin)return;event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}}><button type="button" className="record-country-tab" aria-current={country.id===id} aria-label={country.name} title={country.name} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width={21} alt=""/><span>{country.name}</span></button>{country.canPin&&<button type="button" className="record-country-pin-button" aria-pressed={country.pinned} aria-label={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} title={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} onClick={()=>onTogglePin(country.id)}><NotePinIcon size={10} filled={country.pinned}/></button>}</div>)}
+        {countryTabs.map(country=><div className="record-country-tab-wrap" key={country.id} onContextMenu={event=>{if(!country.canPin)return;event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}}><button type="button" className="record-country-tab" aria-current={country.id===id} aria-label={country.name} title={country.name} onClick={event=>selectToolbarCountry(event,country.id)}><FlagImage code={country.code} width={21} alt=""/><span>{country.name}</span></button>{country.canPin&&<button type="button" className="record-country-pin-button" aria-pressed={country.pinned} aria-label={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} title={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} onClick={()=>onTogglePin(country.id)}><NotePinIcon size={10} filled={country.pinned}/></button>}</div>)}
       </div> : null}
       <div className="record-editor-layout">
         <button type="button" data-record-tool="atlas-header" aria-pressed={props.headerHidden}

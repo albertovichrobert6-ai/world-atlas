@@ -214,13 +214,16 @@
   display:flex;
   width:66px;
   min-height:0;
+  overflow:auto;
+  overflow-anchor:none;
+  overscroll-behavior:contain;
 }
 .record-format-bar[aria-orientation=vertical]{
   flex:1;
   flex-direction:column;
   min-height:0;
-  overflow:auto;
-  overscroll-behavior:contain;
+  align-self:flex-start;
+  min-height:100%;
   padding:0 3px 4px;
   border-block-end:0;
   border-inline:1px solid var(--line);
