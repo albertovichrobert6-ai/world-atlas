@@ -189,7 +189,16 @@ export default function RecordsPanel(props:Props) {
         <button type="button" className="records-country-select" {...handle(place.id,true)}
           onDragStart={event=>event.preventDefault()}
           onClickCapture={event=>{if(event.detail&&suppressClick.current){event.stopPropagation();suppressClick.current=false}}}
-          data-dragging={drag?.from===place.id} aria-label={collapsed?getLabel(place):undefined} title={collapsed?getLabel(place):undefined} aria-pressed={selected?.id===place.id}>{flag(place)}<span className="records-country-copy"><span className="records-country-name"><b title={getLabel(place)}>{getLabel(place)}</b>{openIds.includes(place.id)&&<span id={`${sidebarId}-count-${place.id}`} className="records-country-count-slot"/>}</span><small title={place.note}>{noteExcerpt(place.note||'')||text('Пустая запись','Empty note')}</small></span></button>
+          data-dragging={drag?.from===place.id} aria-label={collapsed?getLabel(place):undefined} title={collapsed?getLabel(place):undefined} aria-pressed={selected?.id===place.id}>
+          {flag(place)}
+          <span className="records-country-copy">
+            <span className="records-country-name"><b title={getLabel(place)}>{getLabel(place)}</b></span>
+            <span className="records-country-summary">
+              <small title={place.note}>{noteExcerpt(place.note||'')||text('Пустая запись','Empty note')}</small>
+              {openIds.includes(place.id)&&<span id={`${sidebarId}-count-${place.id}`} className="records-country-count-slot"/>}
+            </span>
+          </span>
+        </button>
         {renderActions(place)}
       </div>)}{!listed.length&&<p className="records-list-empty">{text('Ваши записи появятся здесь','Your notes will appear here')}</p>}</div>
       <div className="records-sidebar-resizer" role="separator" tabIndex={0} aria-orientation="vertical" aria-controls={sidebarId}
