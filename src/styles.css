@@ -91,6 +91,19 @@
 .left-rail::-webkit-scrollbar,.dock-tabs::-webkit-scrollbar{display:block}
 .left-rail::-webkit-scrollbar{width:5px}
 .dock-tabs::-webkit-scrollbar{height:5px}
+
+/* Include popovers rendered outside the app root. Scroll containers keep their overflow behavior. */
+:root[data-hide-scrollbars],
+:root[data-hide-scrollbars] * {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+}
+:root[data-hide-scrollbars]::-webkit-scrollbar,
+:root[data-hide-scrollbars] *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
 .measure-panel{position:absolute;z-index:6;right:20px;bottom:calc(var(--map-dock-height,var(--dock-height)) + 64px);width:224px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 12px 32px #0005;backdrop-filter:blur(18px);display:grid;gap:4px}
 .measure-panel-title,.measure-panel-title>span,.measure-panel-actions{display:flex;align-items:center}
 .measure-panel-title,.measure-panel-actions{justify-content:space-between}

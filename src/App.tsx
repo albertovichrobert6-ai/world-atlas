@@ -1,6 +1,6 @@
 import { translate, translator } from './translate'
 import { isLanguage, languages, localeFor, type Language } from './language'
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { Protocol } from 'pmtiles'
@@ -81,12 +81,12 @@ const preloadPanel = (key: string) => { void panelLoaders[key as keyof typeof pa
 export type Place = PlaceAddition & FavoriteFields & { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; noteHtml?:string; noteTitle?:string; score: number; customFields?: Record<string,string> }
 type CountrySelection = {code:string;lon:number;lat:number;placeId?:string;placeName?:string}
 type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
-type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: MapTheme; projection: string; worldWrap?: boolean; mapInertia: boolean; countryCardMotion: CardMotionPreference; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: Language }
+type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: MapTheme; projection: string; worldWrap?: boolean; mapInertia: boolean; countryCardMotion: CardMotionPreference; hideScrollbars: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: Language }
 const keys = ['Обзор', 'Графики', 'Сравнение', 'Легенда', 'Записи', 'Таблица', 'Избранное', 'Рабочие пространства']
 const dockActions = ['locate', 'select', 'draw', 'measure', 'country-size', 'expand', 'collapse', 'fullscreen', 'layers', 'import', 'export', 'pin', 'favorites', 'compare']
 const previousDockOrder = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
 const previousDockActions = ['locate', 'select', 'measure', 'country-size', 'draw', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
-const defaults: AtlasData = { places: [], placeActivity: [], category: defaultCategory, theme: DEFAULT_MAP_THEME, projection: 'globe', mapInertia: true, countryCardMotion: 'system', dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
+const defaults: AtlasData = { places: [], placeActivity: [], category: defaultCategory, theme: DEFAULT_MAP_THEME, projection: 'globe', mapInertia: true, countryCardMotion: 'system', hideScrollbars: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
 const defaultTableColumns: TableColumn[] = [
   { key: 'country', title: 'Страна', visible: true },
   { key: 'category', title: 'Категория', visible: true },
@@ -157,7 +157,7 @@ function load(storage:WorkspaceStorage): AtlasData {
     }
     const savedDockHeight=saved.dockHeight===226?defaults.dockHeight:Number(saved.dockHeight??defaults.dockHeight)
     const dockHeight=Math.max(57,Math.min(window.innerHeight,savedDockHeight))
-    return { ...defaults, ...saved, language: isLanguage(saved.language) ? saved.language : defaults.language, theme: normalizeMapTheme(saved.theme), countryCardMotion: saved.countryCardMotion === 'on' || saved.countryCardMotion === 'off' ? saved.countryCardMotion : 'system', dockHeight, ...readCategorySettings(saved, places.filter(isCountryPlace)), places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategoryName), dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
+    return { ...defaults, ...saved, hideScrollbars: typeof saved.hideScrollbars === 'boolean' ? saved.hideScrollbars : defaults.hideScrollbars, language: isLanguage(saved.language) ? saved.language : defaults.language, theme: normalizeMapTheme(saved.theme), countryCardMotion: saved.countryCardMotion === 'on' || saved.countryCardMotion === 'off' ? saved.countryCardMotion : 'system', dockHeight, ...readCategorySettings(saved, places.filter(isCountryPlace)), places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategoryName), dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -169,6 +169,11 @@ export default function App() {
   const workspace=useWorkspace(),storage=workspace.storage
   const alive=useRef(true),apiReadyRef=useRef(false),syncReady=useRef(false)
   const [data, setData] = useState<AtlasData>(()=>load(storage))
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.toggleAttribute('data-hide-scrollbars', data.hideScrollbars)
+    return () => root.removeAttribute('data-hide-scrollbars')
+  }, [data.hideScrollbars])
   const [recordPlaceId,setRecordPlaceId]=useState<string|null>(()=>{try{return storage.getItem('world-atlas-record-selection')}catch{return null}})
   const [noteDraft, setNoteDraft] = useState<{ code: string; place: Place } | null>(null)
   const noteDraftRef = useRef(noteDraft)
@@ -1422,7 +1427,7 @@ export default function App() {
         : t('Не удалось загрузить копию данных стран','Could not import the country data backup'))
     } finally { backupImport.current = false }
   }
-  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','countryCardMotion','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
+  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','countryCardMotion','hideScrollbars','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
   const extraSettingKeys = ['world-atlas-map-layers','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-dock-maximized']
   function exportSettings() {
     const snapshot=dataRef.current
@@ -1476,6 +1481,10 @@ export default function App() {
         </div> : <div className="app-settings-body">
           <label><span>{t('Язык','Language')}</span><select value={data.language} onChange={event=>{const language=event.target.value;if(isLanguage(language))save({language})}}>{languages.map(({code,name})=><option key={code} value={code} lang={code}>{name}</option>)}</select></label>
           <label><span>{t('Оформление','Appearance')}</span><select value={data.dark?'dark':'light'} onChange={event=>save({dark:event.target.value==='dark'})}><option value="dark">{t('Тёмное','Dark')}</option><option value="light">{t('Светлое','Light')}</option></select></label>
+          <label>
+            <span>{t('Скрывать полосы прокрутки', 'Hide scrollbars')}</span>
+            <input type="checkbox" checked={data.hideScrollbars} onChange={event => save({ hideScrollbars: event.target.checked })}/>
+          </label>
           <label className="app-settings-wrap"><span>{t('Повтор карты за 180°','Repeat map past 180°')}</span><input type="checkbox" checked={data.worldWrap !== false} onChange={event=>save({worldWrap:event.target.checked})}/></label>
           <label className="app-settings-wrap"><span>{t('Инерция карты','Map inertia')}</span><input type="checkbox" checked={data.mapInertia} onChange={event=>save({mapInertia:event.target.checked})}/></label>
           <label>
