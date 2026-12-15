@@ -22,6 +22,7 @@ import './record-editor.css'
 import { NoteToolStrip } from './NoteToolStrip'
 import { NoteAudio } from './NoteAudio'
 import { NoteDrawing } from './NoteDrawing'
+import { NoteLongRuns } from './NoteLongRuns'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
@@ -64,7 +65,7 @@ export default function RecordEditor(props:Props) {
       StarterKit.configure({heading:{levels:[1,2,3,4,5,6]},link:{openOnClick:false,autolink:true,defaultProtocol:'https',isAllowedUri:url=>safeNoteLink(url)}}),
       TaskList,TaskItem.configure({nested:true,onReadOnlyChecked:()=>false}),TableKit.configure({table:{resizable:true}}),
       TextStyle,Color,FontSize,TextAlign.configure({types:['heading','paragraph']}),Highlight.configure({multicolor:true}),
-      Image.configure({allowBase64:true}),Subscript,Superscript,NoteAudio,NoteDrawing.configure({onEdit:(scene,position)=>drawingEdit.current(scene,position,'select')}),
+      Image.configure({allowBase64:true}),Subscript,Superscript,NoteAudio,NoteLongRuns,NoteDrawing.configure({onEdit:(scene,position)=>drawingEdit.current(scene,position,'select')}),
       Placeholder.configure({placeholder:()=>translate(localeRef.current.language, 'Что вы хотите запомнить о стране «{0}»?', 'What would you like to remember about {0}?', localeRef.current.countryName)}),
     ],
     content:initialNoteHtml(note,noteHtml),shouldRerenderOnTransaction:true,
