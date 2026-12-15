@@ -57,9 +57,7 @@ export default function RecordEditor(props:Props) {
   },[countryMenu])
   const boardBookmark=useRef<SelectionBookmark|null>(null),drawingEdit=useRef<(scene:DrawingScene,position?:number,tool?:'pen'|'select'|'text',point?:{x:number;y:number})=>void>(()=>{}),imageAction=useRef<(image:HTMLImageElement,event?:MouseEvent)=>boolean>(()=>false),imageMode=useRef(false)
   changeRef.current=onChange;imageMode.current=imageTextMode
-  const hasCaret=useRef(false)
   const editor=useEditor({
-    onFocus:()=>{hasCaret.current=true},
     extensions:[
       StarterKit.configure({heading:{levels:[1,2,3,4,5,6]},link:{openOnClick:false,autolink:true,defaultProtocol:'https',isAllowedUri:url=>safeNoteLink(url)}}),
       TaskList,TaskItem.configure({nested:true,onReadOnlyChecked:()=>false}),TableKit.configure({table:{resizable:true}}),
@@ -326,13 +324,7 @@ export default function RecordEditor(props:Props) {
     {props.split||props.docked ? toolbar&&props.toolHost&&createPortal(toolbar,props.toolHost) : toolbar}
     {imageTextMode&&<div className="record-painter-hint">{text('Нажмите на изображение в том месте, где нужна надпись. Для обычной надписи откройте рисование и выберите «Текст».','Click the image where you want to add text. For a plain label, open Drawing and choose Text.')}<button type="button" onClick={()=>setImageTextMode(false)} aria-label={text('Отменить выбор изображения','Cancel image selection')}><X size={12}/></button></div>}
     {countryMenu&&createPortal(<div className="record-country-menu" role="menu" style={{left:countryMenu.x,top:countryMenu.y}}><button type="button" role="menuitem" onClick={()=>{onTogglePin(countryMenu.id);setCountryMenu(null)}}>{countryTabs.find(country=>country.id===countryMenu.id)?.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')}</button></div>,document.body)}
-    <div className="record-editor-content" onPointerMove={event=>{
-      if(event.pointerType!=='mouse'||event.buttons||preview||board||editor.isDestroyed||editor.view.hasFocus())return
-      if(document.activeElement?.matches('input,textarea,select')||document.querySelector('.records-picker,.record-editor-popover,.record-country-menu,.records-pin-menu'))return
-      // Focus synchronously so fast typing always goes to the pane under the pointer.
-      if(!hasCaret.current)editor.commands.setTextSelection(editor.state.doc.content.size)
-      editor.view.focus()
-    }}>
+    <div className="record-editor-content">
       <EditorContent editor={editor} className="record-editor-prose" onClick={event=>{if(!preview&&!event.ctrlKey)return;const link=(event.target as HTMLElement).closest('a');if(link&&safeNoteLink(link.getAttribute('href')||'')){event.preventDefault();window.open(link.href,'_blank','noopener,noreferrer')}}}/>
     </div>
     {countHost&&createPortal(<span className="records-country-count">{words} {words===1?text('слово','word'):text(countLabel(words,'слово','слова','слов'),'words')} · {noteText.length} {noteText.length===1?text('знак','character'):text(countLabel(noteText.length,'знак','знака','знаков'),'characters')}</span>,countHost)}
