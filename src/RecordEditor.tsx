@@ -2,7 +2,7 @@ import { translate, translator } from './translate'
 import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import { NodeSelection, type SelectionBookmark } from '@tiptap/pm/state'
@@ -25,7 +25,7 @@ import { NoteDrawing } from './NoteDrawing'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-type Props={docked:boolean;moveToolbar:()=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
+type Props={countSlotId:string;docked:boolean;moveToolbar:()=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
@@ -35,6 +35,10 @@ export default function RecordEditor(props:Props) {
   const text=translator(language)
   const localeRef=useRef({language,countryName})
   localeRef.current={language,countryName}
+  const [countHost,setCountHost]=useState<HTMLElement|null>(null)
+  useLayoutEffect(()=>{
+    setCountHost(document.getElementById(props.countSlotId))
+  },[props.countSlotId])
   const [canvasHost,setCanvasHost]=useState<HTMLDivElement|null>(null)
   const [preview,setPreview]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
   const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number}}|null>(null)
@@ -244,7 +248,8 @@ export default function RecordEditor(props:Props) {
     boardBookmark.current=null
     setBoard(null)
   }
-  const words=editor.getText().match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)?.length||0
+  const noteText=countHost?editor.getText():''
+  const words=noteText.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)?.length||0
   const countLabel=(value:number,one:string,few:string,many:string)=>{const form=new Intl.PluralRules('ru').select(value);return form==='one'?one:form==='few'?few:many}
   const alignment=editor.getAttributes('paragraph').textAlign||editor.getAttributes('heading').textAlign||'left'
   const listType=editor.isActive('taskItem')?'taskItem':'listItem'
@@ -330,7 +335,7 @@ export default function RecordEditor(props:Props) {
     }}>
       <EditorContent editor={editor} className="record-editor-prose" onClick={event=>{if(!preview&&!event.ctrlKey)return;const link=(event.target as HTMLElement).closest('a');if(link&&safeNoteLink(link.getAttribute('href')||'')){event.preventDefault();window.open(link.href,'_blank','noopener,noreferrer')}}}/>
     </div>
-    <footer className="record-editor-status"><span>{words} {words===1?text('слово','word'):text(countLabel(words,'слово','слова','слов'),'words')} · {editor.getText().length} {editor.getText().length===1?text('знак','character'):text(countLabel(editor.getText().length,'знак','знака','знаков'),'characters')}</span></footer>
+    {countHost&&createPortal(<span className="records-country-count">{words} {words===1?text('слово','word'):text(countLabel(words,'слово','слова','слов'),'words')} · {noteText.length} {noteText.length===1?text('знак','character'):text(countLabel(noteText.length,'знак','знака','знаков'),'characters')}</span>,countHost)}
     {board&&<Suspense fallback={null}><NoteDrawingEditor toolbarHost={props.active ? canvasHost : null} initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} language={language} lightMode={lightMode} onSave={saveDrawing}/></Suspense>}
     {menu&&createPortal(<section ref={popup} className={`record-editor-popover${lightMode?' is-light':''}`} style={popupStyle} role="dialog" aria-label={text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}>
       <header><b>{text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}</b><button type="button" onClick={()=>{setMenu(null);editor.commands.focus()}} aria-label={text('Закрыть инструмент','Close tool')}><X size={15}/></button></header>

@@ -136,14 +136,14 @@ export default function RecordsPanel(props:Props) {
   const pick=(id:string)=>{
     if(pickerMode==='split'&&canSplit&&!openIds.includes(id)){setPanes([...openIds,id]);setSolo(false)}
     onSelect(id);setPickerOpen(false);setPickerQuery('')}
-  const paneActions=(place:NotePlace,floating=false)=>{
+  const paneActions=(place:NotePlace)=>{
     const name=getLabel(place)
     const restore=solo&&place.id===active
     const direction=rows?text('Разделить на столбцы','Split into columns'):text('Разделить на строки','Split into rows')
     const expand=restore?text('Вернуть разделение','Restore split'):text('Развернуть запись','Expand note')
     return <span className="record-pane-actions" role="group" aria-label={name}
       onClick={event=>event.stopPropagation()}>
-      {floating&&!solo&&<span className="record-pane-grip" {...handle(place.id)}
+      {!solo&&<span className="record-pane-grip" {...handle(place.id)}
         title={text('Перетащите запись «{0}», чтобы поменять местами','Drag {0} to swap panes',name)}>
         <GripVertical size={14}/>
       </span>}
@@ -189,8 +189,7 @@ export default function RecordsPanel(props:Props) {
         <button type="button" className="records-country-select" {...handle(place.id,true)}
           onDragStart={event=>event.preventDefault()}
           onClickCapture={event=>{if(event.detail&&suppressClick.current){event.stopPropagation();suppressClick.current=false}}}
-          data-dragging={drag?.from===place.id} aria-label={collapsed?getLabel(place):undefined} title={collapsed?getLabel(place):undefined} aria-pressed={selected?.id===place.id}>{flag(place)}<span className="records-country-copy"><span className="records-country-name"><b title={getLabel(place)}>{getLabel(place)}</b></span><small title={place.note}>{noteExcerpt(place.note||'')||text('Пустая запись','Empty note')}</small></span></button>
-        {split&&!collapsed&&!focusMode&&openIds.includes(place.id)&&paneActions(place)}
+          data-dragging={drag?.from===place.id} aria-label={collapsed?getLabel(place):undefined} title={collapsed?getLabel(place):undefined} aria-pressed={selected?.id===place.id}>{flag(place)}<span className="records-country-copy"><span className="records-country-name"><b title={getLabel(place)}>{getLabel(place)}</b>{openIds.includes(place.id)&&<span id={`${sidebarId}-count-${place.id}`} className="records-country-count-slot"/>}</span><small title={place.note}>{noteExcerpt(place.note||'')||text('Пустая запись','Empty note')}</small></span></button>
         {renderActions(place)}
       </div>)}{!listed.length&&<p className="records-list-empty">{text('Ваши записи появятся здесь','Your notes will appear here')}</p>}</div>
       <div className="records-sidebar-resizer" role="separator" tabIndex={0} aria-orientation="vertical" aria-controls={sidebarId}
@@ -261,11 +260,12 @@ export default function RecordsPanel(props:Props) {
                 if(!split||event.buttons||!event.currentTarget.contains(event.target as Node))return
                 const pane=event.currentTarget
                 const rect=pane.getBoundingClientRect()
-                pane.toggleAttribute('data-corner',rect.right-event.clientX<122&&event.clientY-rect.top<44)
+                pane.toggleAttribute('data-corner',rect.right-event.clientX<122&&rect.bottom-event.clientY<44)
               }}
               onPointerLeave={event=>event.currentTarget.removeAttribute('data-corner')}>
-              {split&&paneActions(place,true)}
+              {split&&paneActions(place)}
               <RecordEditor id={place.id} countryName={name} focusRequest={current?focus:null}
+                countSlotId={`${sidebarId}-count-${place.id}`}
                 onFocusHandled={onFocusHandled} note={place.note||''} noteHtml={place.noteHtml}
                 language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode}
                 active={current} split={split} toolHost={docked?props.noteDock:toolHost}
