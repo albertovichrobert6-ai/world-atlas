@@ -26,7 +26,9 @@ import { NoteLongRuns } from './NoteLongRuns'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-type Props={showCountryTabs:boolean;headerHidden:boolean;onToggleHeader:()=>void;countSlotId:string;docked:boolean;moveToolbar:()=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
+export type ToolbarPlacement='top'|'left'|'right'|'header'
+
+type Props={showCountryTabs:boolean;headerHidden:boolean;onToggleHeader:()=>void;countSlotId:string;toolbarPlacement:ToolbarPlacement;moveToolbar:(position:ToolbarPlacement)=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
@@ -35,6 +37,7 @@ export default function RecordEditor(props:Props) {
   const {id,countryName,focusRequest,onFocusHandled,note,noteHtml,language,lightMode,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
   const text=translator(language)
   const showCountryTabs=props.active&&props.showCountryTabs
+  const verticalToolbar=props.toolbarPlacement==='left'||props.toolbarPlacement==='right'
   const headerToggleLabel=props.headerHidden?text('Показать верхнюю панель атласа','Show atlas header'):text('Скрыть верхнюю панель атласа','Hide atlas header')
   const localeRef=useRef({language,countryName})
   localeRef.current={language,countryName}
@@ -90,7 +93,7 @@ export default function RecordEditor(props:Props) {
   },[editor,language,countryName])
   useEffect(()=>{
     const tabs=countryTabsRef.current
-    if(!tabs)return
+    if(!tabs||verticalToolbar)return
     const wheel=(event:WheelEvent)=>{
       if(event.ctrlKey||event.metaKey||tabs.scrollWidth<=tabs.clientWidth||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
       event.preventDefault()
@@ -98,11 +101,11 @@ export default function RecordEditor(props:Props) {
     }
     tabs.addEventListener('wheel',wheel,{passive:false})
     return()=>tabs.removeEventListener('wheel',wheel)
-  },[showCountryTabs,editor,props.split,props.docked,props.toolHost])
+  },[showCountryTabs,editor,props.split,props.toolbarPlacement,props.toolHost])
   useEffect(()=>{
     const container=countryTabsRef.current, active=container?.querySelector<HTMLElement>('[aria-current="true"]')
-    if(container && active)container.scrollLeft=Math.max(0,container.scrollLeft+active.getBoundingClientRect().left-container.getBoundingClientRect().left-(container.clientWidth-active.offsetWidth)/2)
-  },[id,showCountryTabs,editor,props.split,props.docked,props.toolHost])
+    if(container && active && !verticalToolbar)container.scrollLeft=Math.max(0,container.scrollLeft+active.getBoundingClientRect().left-container.getBoundingClientRect().left-(container.clientWidth-active.offsetWidth)/2)
+  },[id,showCountryTabs,editor,props.split,props.toolbarPlacement,props.toolHost])
   drawingEdit.current=(scene,position,tool='pen',point)=>{
     const instance=editorRef.current;if(!instance||instance.isDestroyed||!instance.isEditable)return
     const target=position===undefined?null:instance.state.doc.nodeAt(position)
@@ -255,12 +258,12 @@ export default function RecordEditor(props:Props) {
   const alignment=editor.getAttributes('paragraph').textAlign||editor.getAttributes('heading').textAlign||'left'
   const listType=editor.isActive('taskItem')?'taskItem':'listItem'
   const toolbar=props.active&&(
-    <div className="record-format-bar" role="toolbar" aria-label={props.split||board?text('Инструменты записи «{0}»','Note tools for {0}',countryName):text('Форматирование записи','Note formatting')}
+    <div className="record-format-bar" role="toolbar" aria-orientation={verticalToolbar?"vertical":"horizontal"} aria-label={props.split||board?text('Инструменты записи «{0}»','Note tools for {0}',countryName):text('Форматирование записи','Note formatting')}
       onMouseDown={event=>{
         const target=event.target as HTMLElement
         if(target.closest('button')&&!target.closest('.canvas-palette'))event.preventDefault()
       }}>
-      <ToolbarGrip docked={props.docked} move={props.moveToolbar} language={language}/>
+      <ToolbarGrip placement={props.toolbarPlacement} move={props.moveToolbar} language={language}/>
       <div className="record-editor-modes"><button type="button" data-record-tool="country-search" aria-label={text('Найти страну для записи','Find a country for a note')} title={text('Найти страну','Find country')} onClick={onFindCountry}><Search size={15}/></button><button type="button" data-record-view="edit" aria-label={text('Редактировать текст','Edit text')} title={text('Текст','Edit')} aria-pressed={!preview&&!board} onClick={()=>{closeCanvas();setPreview(false)}}><Type size={15}/></button><button type="button" data-record-view="canvas" data-record-tool="drawing" aria-pressed={!!board}
         title={text('Холст','Canvas')} aria-label={text('Холст','Canvas')} onClick={()=>{if(preview)editor.setEditable(true,false);setPreview(false);openCanvas()}}><PencilRuler/></button>
       <button type="button" data-record-view="preview" aria-label={text('Просмотр записи','Preview note')} title={text('Просмотр','Preview')} aria-pressed={preview} onClick={()=>{closeCanvas();setPreview(true)}}><BookOpen size={15}/></button></div>
@@ -328,7 +331,7 @@ export default function RecordEditor(props:Props) {
     </div>
   )
   return <div className="records-rich-editor" ref={root} data-focus={focusMode} data-preview={preview} data-board={!!board} data-image-text={imageTextMode}>
-    {props.split||props.docked ? toolbar&&props.toolHost&&createPortal(toolbar,props.toolHost) : toolbar}
+    {props.split||props.toolbarPlacement!=='top' ? toolbar&&props.toolHost&&createPortal(toolbar,props.toolHost) : toolbar}
     {imageTextMode&&<div className="record-painter-hint">{text('Нажмите на изображение в том месте, где нужна надпись. Для обычной надписи откройте рисование и выберите «Текст».','Click the image where you want to add text. For a plain label, open Drawing and choose Text.')}<button type="button" onClick={()=>setImageTextMode(false)} aria-label={text('Отменить выбор изображения','Cancel image selection')}><X size={12}/></button></div>}
     {countryMenu&&createPortal(<div className="record-country-menu" role="menu" style={{left:countryMenu.x,top:countryMenu.y}}><button type="button" role="menuitem" onClick={()=>{onTogglePin(countryMenu.id);setCountryMenu(null)}}>{countryTabs.find(country=>country.id===countryMenu.id)?.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')}</button></div>,document.body)}
     <div className="record-editor-content">
@@ -348,9 +351,24 @@ export default function RecordEditor(props:Props) {
   </div>
 }
 
-function ToolbarGrip({docked,move,language}:{docked:boolean;move:()=>void;language:Language}){
+function toolbarDropTarget(dock:HTMLElement,x:number,y:number):ToolbarPlacement|undefined{
+  const header=dock.querySelector('.note-dock')?.getBoundingClientRect()
+  if(header?.width&&x>=header.left-6&&x<=header.right+6&&y>=header.top-7&&y<=header.bottom+7)return 'header'
+  const workspace=dock.querySelector('.records-workspace')?.getBoundingClientRect()
+  const panel=dock.querySelector('.records-panel')?.getBoundingClientRect()
+  if(!workspace||!panel||x<panel.left||x>workspace.right||y<workspace.top-7||y>workspace.bottom)return
+  const edge=Math.min(84,workspace.width*.2)
+  if(y>workspace.top+26){
+    if(x<=workspace.left+edge)return 'left'
+    if(x>=workspace.right-edge)return 'right'
+  }
+  if(y<=workspace.top+55)return 'top'
+}
+
+function ToolbarGrip({placement,move,language}:{placement:ToolbarPlacement;move:(position:ToolbarPlacement)=>void;language:Language}){
   const text=translator(language)
-  const label=docked?text('Вернуть инструменты над записью','Return tools to note'):text('Перенести инструменты в шапку атласа','Move tools to atlas header')
+  const label=text('Переместить панель инструментов','Move note toolbar')
+  const hint=text('Перетащите панель к краю. Можно использовать клавиши ←, → и ↑.','Drag to an edge. You can also use Left, Right and Up.')
   const origin=useRef<{x:number;y:number;dock:HTMLElement}|null>(null)
   const dragged=useRef(false)
   const cancel=()=>{
@@ -363,13 +381,15 @@ function ToolbarGrip({docked,move,language}:{docked:boolean;move:()=>void;langua
     window.addEventListener('blur',cancel)
     return()=>{cancel();window.removeEventListener('keydown',escape,true);window.removeEventListener('blur',cancel)}
   },[])
-  const overTarget=(dock:HTMLElement,x:number,y:number)=>{
-    const target=dock.querySelector(docked?'.records-workspace':'.note-dock')
-    if(!target)return false
-    const box=target.getBoundingClientRect()
-    return x>=box.left-6&&x<=box.right+6&&y>=box.top-7&&y<=box.bottom+7
-  }
-  return <button type="button" className="note-toolbar-grip" title={label} aria-label={label}
+  return <button type="button" className="note-toolbar-grip" title={hint} aria-label={label} aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp"
+    onKeyDown={event=>{
+      const position=event.key==='ArrowLeft'?'left':event.key==='ArrowRight'?'right':event.key==='ArrowUp'?'top':null
+      if(position){
+        event.preventDefault()
+        move(position)
+        requestAnimationFrame(()=>document.querySelector<HTMLElement>('.dock .note-toolbar-grip')?.focus({preventScroll:true}))
+      }
+    }}
     onPointerDown={event=>{
       const dock=event.currentTarget.closest<HTMLElement>('.dock')
       if(!dock||event.button!==0||!event.isPrimary)return
@@ -382,15 +402,15 @@ function ToolbarGrip({docked,move,language}:{docked:boolean;move:()=>void;langua
       if(!start||!event.currentTarget.hasPointerCapture(event.pointerId))return
       if(!dragged.current&&Math.hypot(event.clientX-start.x,event.clientY-start.y)<4)return
       dragged.current=true
-      start.dock.dataset.movingTools=overTarget(start.dock,event.clientX,event.clientY)?'over':'drag'
+      start.dock.dataset.movingTools=toolbarDropTarget(start.dock,event.clientX,event.clientY)??'drag'
     }}
     onPointerUp={event=>{
-      const drop=origin.current&&dragged.current&&overTarget(origin.current.dock,event.clientX,event.clientY)
+      const drop=origin.current&&dragged.current&&toolbarDropTarget(origin.current.dock,event.clientX,event.clientY)
       cancel()
-      if(drop)move()
+      if(drop)move(drop)
     }}
     onPointerCancel={cancel} onLostPointerCapture={cancel}
-    onClick={event=>{if(!event.detail||!dragged.current)move()}}>
+    onClick={event=>{if(!event.detail||!dragged.current)move(placement==='top'?'header':'top')}}>
     <GripVertical/>
   </button>
 }

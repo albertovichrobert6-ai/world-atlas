@@ -180,11 +180,21 @@
 .record-format-bar .record-country-tabs{flex:0 1 auto;width:max-content;max-width:min(360px,28%);min-width:76px;margin-inline-start:auto}
 .note-dock .record-format-bar .record-country-tabs{max-width:90px}
 .note-dock .record-country-tab span{display:none}
-.dock[data-moving-tools] .note-dock:empty,.dock[data-moving-tools]:has(.note-dock:not(:empty)) .records-workspace:before{
-  content:"";height:37px;border:1px dashed var(--record-note);background:color-mix(in srgb,var(--record-note) 12%,transparent);border-radius:6px;pointer-events:none}
-.dock[data-moving-tools]:has(.note-dock:not(:empty)) .records-workspace{position:relative}
-.dock[data-moving-tools]:has(.note-dock:not(:empty)) .records-workspace:before{position:absolute;inset:2px 3px auto;z-index:6}
-.dock[data-moving-tools=over] .note-dock:empty,.dock[data-moving-tools=over]:has(.note-dock:not(:empty)) .records-workspace:before{border-style:solid;background:color-mix(in srgb,var(--record-note) 35%,transparent)}
+.dock[data-moving-tools] .records-workspace{position:relative}
+.dock[data-moving-tools] .note-dock:empty,
+.dock[data-moving-tools]:is([data-moving-tools=top],[data-moving-tools=left],[data-moving-tools=right]) .records-workspace::before{
+  content:"";
+  border:1px dashed var(--record-note);
+  background:color-mix(in srgb,var(--record-note) 12%,transparent);
+  border-radius:6px;
+  pointer-events:none;
+}
+.dock[data-moving-tools] .note-dock:empty{height:37px}
+.dock[data-moving-tools=header] .note-dock{outline:2px solid var(--record-note);outline-offset:-2px;border-radius:6px}
+.dock[data-moving-tools] .records-workspace::before{position:absolute;z-index:6}
+.dock[data-moving-tools=top] .records-workspace::before{inset:2px 3px auto;height:37px}
+.dock[data-moving-tools=left] .records-workspace::before{inset:3px auto 3px 3px;width:62px}
+.dock[data-moving-tools=right] .records-workspace::before{inset:3px 3px 3px auto;width:62px}
 @media(max-width:1250px){
   :is(.dock-head:has(.note-dock:not(:empty,[hidden])),.dock[data-moving-tools] .dock-head) .dock-tabs button:not(.active) span{display:none}
 }
@@ -194,4 +204,68 @@
 
 @media(max-width:900px){
   :is(.dock-head:has(.note-dock:not(:empty,[hidden])),.dock[data-moving-tools] .dock-head) .dock-tabs button{padding-inline:3px}
+}
+
+.records-workspace:is([data-toolbar-placement=left],[data-toolbar-placement=right]){
+  flex-direction:row;
+}
+.records-workspace[data-toolbar-placement=right]>.record-shared-tools{order:1}
+.records-workspace:is([data-toolbar-placement=left],[data-toolbar-placement=right])>.record-shared-tools{
+  display:flex;
+  width:66px;
+  min-height:0;
+}
+.record-format-bar[aria-orientation=vertical]{
+  flex:1;
+  flex-direction:column;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:0 3px 4px;
+  border-block-end:0;
+  border-inline:1px solid var(--line);
+}
+.record-format-bar[aria-orientation=vertical] :is(.record-editor-modes,.record-editor-layout,.record-format-scroll,.record-tool-group,.note-tool-strip,.drawing-toolbar,.drawing-toolbar>div,.record-country-tabs){
+  flex-direction:column;
+  flex:none;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  padding:0;
+  overflow:visible;
+}
+.record-format-bar[aria-orientation=vertical] .record-format-scroll{gap:4px}
+.record-format-bar[aria-orientation=vertical] :is(.record-editor-modes,.record-tool-group,.drawing-toolbar>div){
+  border-inline-end:0;
+  border-block-end:1px solid var(--line);
+  padding-block-end:4px;
+}
+.record-format-bar[aria-orientation=vertical] .record-editor-layout{
+  border-inline-start:0;
+  border-block-start:1px solid var(--line);
+  padding-block-start:4px;
+}
+.record-format-bar[aria-orientation=vertical] .note-scroll{display:none}
+.records-panel .record-format-bar[aria-orientation=vertical] .note-toolbar-grip{
+  position:sticky;
+  inset-block-start:0;
+  z-index:2;
+  width:100%;
+  background:var(--panel2);
+}
+.record-format-bar[aria-orientation=vertical] .canvas-tools-slot{flex:none;width:100%}
+.record-format-bar[aria-orientation=vertical] select{max-width:100%}
+.record-format-bar[aria-orientation=vertical] .drawing-toolbar>label{
+  flex-direction:column;
+  gap:2px;
+  font-size:9px;
+}
+.record-format-bar[aria-orientation=vertical] .record-country-tabs{margin:0}
+.record-format-bar[aria-orientation=vertical] .record-country-tab span{display:none}
+.record-format-bar[aria-orientation=vertical] .record-country-tab-wrap{max-width:100%}
+.records-panel .record-format-bar[aria-orientation=vertical] .record-country-tab-wrap .record-country-tab{
+  flex:none;
+  width:28px;
+  padding:0 2px;
+  justify-content:center;
 }

@@ -11,7 +11,7 @@ import { NoteIcon } from './NoteIcon'
 import { useWorkspace } from './WorkspaceContext'
 import { readWorkspaceJson } from './workspaceModel'
 import { useNotePanes, type PaneLayout } from './useNotePanes'
-import RecordEditor from './RecordEditor'
+import RecordEditor, { type ToolbarPlacement } from './RecordEditor'
 const SPLIT_KEY='world-atlas-note-panes'
 const FLAG_RAIL_WIDTH=56
 const SIDEBAR_MIN=190
@@ -83,13 +83,17 @@ export default function RecordsPanel(props:Props) {
     if(!Array.isArray(layout.ids)||!layout.ids.includes(selected?.id))return []
     return [...new Set(layout.ids.filter((id):id is string=>typeof id==='string'))].slice(0,4)
   })
-  const [docked,setDocked]=useState(()=>readWorkspaceJson(storage,'world-atlas-note-toolbar',false))
-  const toolbarDocked=docked&&!props.headerHidden
-  const moveToolbar=()=>{
-    const next=!toolbarDocked
-    if(next&&props.headerHidden)props.setHeaderHidden(false)
+  const [toolbarPlacement,setToolbarPlacement]=useState<ToolbarPlacement>(()=>{
+    const saved=readWorkspaceJson<unknown>(storage,'world-atlas-note-toolbar',false)
+    if(saved==='left'||saved==='right')return saved
+    return saved===true||saved==='header'?'header':'top'
+  })
+  const placement=toolbarPlacement==='header'&&props.headerHidden?'top':toolbarPlacement
+  const toolbarAtSide=placement==='left'||placement==='right'
+  const moveToolbar=(next:ToolbarPlacement)=>{
+    if(next==='header'&&props.headerHidden)props.setHeaderHidden(false)
     try{storage.setItem('world-atlas-note-toolbar',JSON.stringify(next))}catch{}
-    setDocked(next)
+    setToolbarPlacement(next)
   }
   const [toolHost,setToolHost]=useState<HTMLDivElement|null>(null)
   const [solo,setSolo]=useState(false)
@@ -279,8 +283,8 @@ export default function RecordsPanel(props:Props) {
           {renderActions(place)}
         </div>)}{!candidates.length&&<p>{text(places.length?'Страны не найдены':'Сначала добавьте страну в атлас',places.length?'No matching countries':'Add a country to the atlas first')}</p>}</div>
       </div>}
-    {selected?<div className="records-workspace">
-      <div className="record-shared-tools" ref={setToolHost} hidden={!split}/>
+    {selected?<div className="records-workspace" data-toolbar-placement={placement}>
+      <div className="record-shared-tools" ref={setToolHost} hidden={placement==='header'||(!split&&!toolbarAtSide)}/>
       <div className="records-panes">
         <div className="records-grid" ref={grid} style={gridStyle} data-count={solo?1:documents.length} data-solo={solo} data-rows={rows} data-dragging={!!drag}>
           {documents.map((place,index)=>{
@@ -302,8 +306,8 @@ export default function RecordsPanel(props:Props) {
                 countSlotId={`${sidebarId}-count-${place.id}`}
                 onFocusHandled={onFocusHandled} note={place.note||''} noteHtml={place.noteHtml}
                 language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode}
-                active={current} split={split} toolHost={toolbarDocked?props.noteDock:toolHost}
-                docked={toolbarDocked} moveToolbar={moveToolbar} canSplit={canSplit}
+                active={current} split={split} toolHost={placement==='header'?props.noteDock:toolHost}
+                toolbarPlacement={placement} moveToolbar={moveToolbar} canSplit={canSplit}
                 showCountryTabs={focusMode||collapsed} headerHidden={props.headerHidden}
                 onToggleHeader={()=>props.setHeaderHidden(!props.headerHidden)}
                 onSplit={()=>{setPickerQuery('');setPickerMode(pickerMode==='split'?null:'split')}}
