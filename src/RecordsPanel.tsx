@@ -19,6 +19,7 @@ const SIDEBAR_MAX=440
 const COLLAPSE_AT=140
 const HIDE_AT=16
 const SIDEBAR_WIDTH_KEY='world-atlas-notes-sidebar-width'
+const PICKER_NOTES_ONLY_KEY='world-atlas-notes-picker-notes-only'
 
 type Props={noteDock:HTMLDivElement|null;headerHidden:boolean;setHeaderHidden:(hidden:boolean)=>void;places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void}
 
@@ -71,12 +72,18 @@ export default function RecordsPanel(props:Props) {
     return()=>panel.removeEventListener('wheel',scrollOverMenu)
   },[])
   const [pickerMode,setPickerMode]=useState<'select'|'split'|null>(null)
-  const [pickerNotesOnly,setPickerNotesOnly]=useState(false)
+  const [pickerNotesOnly,setPickerNotesOnly]=useState(()=>readWorkspaceJson<unknown>(storage,PICKER_NOTES_ONLY_KEY,false)===true)
+  const pickerList=useRef<HTMLDivElement>(null)
+  const togglePickerFilter=()=>{
+    const notesOnly=!pickerNotesOnly
+    setPickerNotesOnly(notesOnly)
+    if(pickerList.current)pickerList.current.scrollTop=0
+    try { storage.setItem(PICKER_NOTES_ONLY_KEY,JSON.stringify(notesOnly)) } catch {}
+  }
   const pickerOpen=pickerMode!==null
   const setPickerOpen=(open:boolean)=>setPickerMode(open?'select':null)
   const [pickerQuery,setPickerQuery]=useState('')
   const picker=useRef<HTMLDivElement>(null)
-  const pickerList=useRef<HTMLDivElement>(null)
   const noted = places.filter(hasPlaceNote)
   const selected = places.find(place => place.id === selectedId) ?? draft ?? noted[0] ?? null
   const visiblePlaces = draft ? [...places, draft] : places
@@ -282,7 +289,7 @@ export default function RecordsPanel(props:Props) {
         <header><b>{pickerMode==='split'?text('Открыть рядом','Open side by side'):text('Новая запись','New note')}</b>
           <button type="button" className="records-picker-count" aria-pressed={pickerNotesOnly}
             aria-label={text('Только страны с записями','Only countries with notes')} title={pickerFilterLabel}
-            onClick={()=>{setPickerNotesOnly(!pickerNotesOnly);if(pickerList.current)pickerList.current.scrollTop=0}}>
+            onClick={togglePickerFilter}>
             <Check size={12} aria-hidden="true"/>{savedCountryCount}
           </button>
           <button type="button" onClick={()=>setPickerOpen(false)} aria-label={text('Закрыть','Close')}><X size={14}/></button>
