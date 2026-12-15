@@ -15,7 +15,7 @@ type View={x:number;y:number;zoom:number}
 export type DrawingCamera={view:View;width:number;height:number}
 type Drag={kind:'pan'|'draw'|'move'|'resize'|'erase';start:Point;client:Point;base:DrawingScene;view:View;id?:string;corner?:string;points?:Point[]}
 // Only the active board renders controls in the note toolbar.
-type Props={toolbarHost:HTMLDivElement|null;initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;language:Language;lightMode:boolean;camera:RefObject<DrawingCamera|null>;onSaveCamera:(camera:DrawingCamera)=>void;onSave:(scene:DrawingScene)=>void}
+type Props={toolbarHost:HTMLDivElement|null;initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;initialFilled:boolean;language:Language;lightMode:boolean;camera:RefObject<DrawingCamera|null>;onSaveCamera:(camera:DrawingCamera)=>void;onFillChange:(filled:boolean)=>void;onSave:(scene:DrawingScene)=>void}
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
 const tools:Array<[Tool,string,string,typeof Pencil,string]>=[['select','Выделение','Select',MousePointer2,'V'],['pen','Карандаш','Pencil',Pencil,'P'],['erase','Ластик','Eraser',Eraser,'E'],['rect','Прямоугольник','Rectangle',Square,'R'],['ellipse','Эллипс','Ellipse',Circle,'O'],['diamond','Ромб','Diamond',Diamond,'D'],['line','Линия','Line',Slash,'L'],['arrow','Стрелка','Arrow',ArrowUpRight,'A'],['text','Текст в точке','Text at point',Type,'T'],['hand','Перемещение холста','Pan canvas',Hand,'H']]
 function textSize(value:string,size:number,bold=false){
@@ -24,7 +24,7 @@ function textSize(value:string,size:number,bold=false){
   const lines=value.split('\n')
   return {width:Math.max(24,...lines.map(line=>context.measureText(line||' ').width+12)),height:Math.max(size*1.3,lines.length*size*1.3)}
 }
-export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen',initialTextPoint,language,lightMode,camera,onSaveCamera,onSave}:Props){
+export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen',initialTextPoint,initialFilled,language,lightMode,camera,onSaveCamera,onFillChange,onSave}:Props){
   const text=translator(language)
   const [scene,setScene]=useState<DrawingScene>(()=>parseDrawingScene(initial)||blankDrawing()),sceneRef=useRef(scene)
   const [past,setPast]=useState<DrawingScene[]>([]),[future,setFuture]=useState<DrawingScene[]>([]),[tool,setTool]=useState<Tool>(initialTool),[selected,setSelected]=useState<string|null>(null)
@@ -33,7 +33,7 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
   const [fillColor,setFillColor]=useState('#ffdc88')
   const [color,setColor]=useState(initial.background==='#202b33'?'#95ddbd':'#2463d5'),[fill,setFill]=useState('none'),[strokeWidth,setStrokeWidth]=useState(3),[fontSize,setFontSize]=useState(28),[bold,setBold]=useState(false),[editing,setEditing]=useState<string|null>(null)
   const [view,setView]=useState<View>({x:0,y:0,zoom:1}),viewRef=useRef(view),[space,setSpace]=useState(false),[error,setError]=useState('')
-  const [filled,setFilled]=useState(false),filledRef=useRef(false)
+  const [filled,setFilled]=useState(initialFilled),filledRef=useRef(initialFilled)
   const viewport=useRef<HTMLDivElement>(null),svg=useRef<SVGSVGElement>(null),root=useRef<HTMLElement>(null),input=useRef<HTMLTextAreaElement>(null),file=useRef<HTMLInputElement>(null),drag=useRef<Drag|null>(null),editBase=useRef<DrawingScene|null>(null)
   const selectedShape=scene.shapes.find(shape=>shape.id===selected),editedShape=scene.shapes.find(shape=>shape.id===editing)
   const show=(next:DrawingScene)=>{sceneRef.current=linkDrawingShapes(next);setScene(sceneRef.current)}
@@ -79,7 +79,7 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
     const {x,y,zoom}=previous.view
     showView({x:x+(rect.width-previous.width)/2,y:y+(rect.height-previous.height)/2,zoom})
   }
-  const setFillMode=(value:boolean)=>{filledRef.current=value;setFilled(value)}
+  const setFillMode=(value:boolean)=>{filledRef.current=value;setFilled(value);onFillChange(value)}
   const toggleFillMode=()=>{
     setFillMode(!filledRef.current)
     if(filledRef.current)fit()

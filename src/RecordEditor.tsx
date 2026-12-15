@@ -29,10 +29,13 @@ import { useWorkspace } from './WorkspaceContext'
 import { NOTE_CAMERAS_KEY, readWorkspaceJson } from './workspaceModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-function isDrawingCamera(camera:DrawingCamera|undefined):camera is DrawingCamera {
+type SavedCanvas=Partial<DrawingCamera>&{open?:boolean;filled?:boolean}
+
+function isDrawingCamera(camera:SavedCanvas|undefined):camera is DrawingCamera {
   if(!camera?.view)return false
   const {width,height,view:{x,y,zoom}}=camera
-  return [width,height,x,y,zoom].every(Number.isFinite)&&width>0&&height>0&&zoom>=.06&&zoom<=5
+  return typeof width==='number'&&typeof height==='number'&&width>0&&height>0
+    &&[width,height,x,y,zoom].every(Number.isFinite)&&zoom>=.06&&zoom<=5
 }
 
 export type ToolbarPlacement='top'|'left'|'right'|'header'
@@ -58,12 +61,12 @@ export default function RecordEditor(props:Props) {
   },[props.countSlotId])
   const [canvasHost,setCanvasHost]=useState<HTMLDivElement|null>(null)
   const [preview,setPreview]=useState(false),[menu,setMenu]=useState<Menu>(null),[error,setError]=useState(''),[imageTextMode,setImageTextMode]=useState(false)
-  const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number}}|null>(null)
+  const [board,setBoard]=useState<{scene:DrawingScene;tool:'pen'|'select'|'text';point?:{x:number;y:number};filled:boolean}|null>(null)
   const drawingCamera=useRef<DrawingCamera|null>(null)
-  const saveDrawingCamera=(camera:DrawingCamera)=>{
+  const saveCanvas=(patch:SavedCanvas)=>{
     try {
-      const saved=readWorkspaceJson<Record<string,DrawingCamera>>(storage,NOTE_CAMERAS_KEY,{})
-      storage.setItem(NOTE_CAMERAS_KEY,JSON.stringify({...saved,[props.id]:camera}))
+      const saved=readWorkspaceJson<Record<string,SavedCanvas>>(storage,NOTE_CAMERAS_KEY,{})
+      storage.setItem(NOTE_CAMERAS_KEY,JSON.stringify({...saved,[id]:{...saved[id],...patch}}))
     } catch {}
   }
   const [url,setUrl]=useState(''),[label,setLabel]=useState(''),[rows,setRows]=useState(3),[columns,setColumns]=useState(3)
@@ -166,10 +169,24 @@ export default function RecordEditor(props:Props) {
   drawingEdit.current=(scene,position,tool='pen',point)=>{
     const instance=editorRef.current;if(!instance||instance.isDestroyed||!instance.isEditable)return
     const target=position===undefined?null:instance.state.doc.nodeAt(position)
-    const saved=readWorkspaceJson<Record<string,DrawingCamera>>(storage,NOTE_CAMERAS_KEY,{})[props.id]
+    const saved=readWorkspaceJson<Record<string,SavedCanvas>>(storage,NOTE_CAMERAS_KEY,{})[id]
     drawingCamera.current=isDrawingCamera(saved)?saved:null
     boardBookmark.current=target&&position!==undefined?NodeSelection.create(instance.state.doc,position).getBookmark():instance.state.selection.getBookmark()
-    setBoard({scene,tool,point});setImageTextMode(false);setMenu(null)
+    setBoard({scene,tool,point,filled:saved?.filled===true});setImageTextMode(false);setMenu(null)
+    if(saved?.open!==true)saveCanvas({open:true})
+  }
+  const openCanvas=()=>{
+    if(!editor||board)return
+    let first:number|undefined
+    editor.state.doc.descendants((node,pos)=>{
+      if(first===undefined&&node.type.name==='noteDrawing')first=pos
+    })
+    if(first!==undefined){
+      drawingEdit.current(editor.state.doc.nodeAt(first)!.attrs.scene,first,'select')
+    }else{
+      drawingEdit.current({...blankDrawing(),background:lightMode?'#ffffff':'#202b33'})
+      boardBookmark.current=null
+    }
   }
   imageAction.current=(image,event)=>{
     const instance=editorRef.current;if(!instance||!instance.isEditable)return false
@@ -192,6 +209,9 @@ export default function RecordEditor(props:Props) {
     lastEmitted.current={note:note||'',html:noteHtml||''}
   },[editor,note,noteHtml])
   useEffect(()=>{if(editor&&!editor.isDestroyed){editor.setEditable(!preview,false);editor.view.dispatch(editor.state.tr.setMeta('addToHistory',false))}},[editor,preview])
+  useEffect(()=>{
+    if(editor&&readWorkspaceJson<Record<string,SavedCanvas>>(storage,NOTE_CAMERAS_KEY,{})[id]?.open===true)openCanvas()
+  },[editor,id,storage])
   useEffect(() => {
     if (!editor || !focusRequest) return
     if(board){onFocusHandled(focusRequest);return}
@@ -275,19 +295,6 @@ export default function RecordEditor(props:Props) {
     if(textMode){setImageTextMode(value=>!value);return}
     drawingEdit.current(blankDrawing())
   }
-  const openCanvas=()=>{
-    if(board)return
-    let first:number|undefined
-    editor.state.doc.descendants((node,pos)=>{
-      if(first===undefined&&node.type.name==='noteDrawing')first=pos
-    })
-    if(first!==undefined){
-      drawingEdit.current(editor.state.doc.nodeAt(first)!.attrs.scene,first,'select')
-    }else{
-      drawingEdit.current({...blankDrawing(),background:lightMode?'#ffffff':'#202b33'})
-      boardBookmark.current=null
-    }
-  }
   const saveDrawing=(scene:DrawingScene)=>{
     if(editor.isDestroyed)return
     const {state,view}=editor
@@ -301,6 +308,7 @@ export default function RecordEditor(props:Props) {
     boardBookmark.current=NodeSelection.create(editor.state.doc,at).getBookmark()
   }
   const closeCanvas=()=>{
+    if(board)saveCanvas({open:false})
     boardBookmark.current=null
     setBoard(null)
   }
@@ -390,7 +398,7 @@ export default function RecordEditor(props:Props) {
       <EditorContent editor={editor} className="record-editor-prose" onClick={event=>{if(!preview&&!event.ctrlKey)return;const link=(event.target as HTMLElement).closest('a');if(link&&safeNoteLink(link.getAttribute('href')||'')){event.preventDefault();window.open(link.href,'_blank','noopener,noreferrer')}}}/>
     </div>
     {countHost&&createPortal(<span className="records-country-count">{words} {words===1?text('слово','word'):text(countLabel(words,'слово','слова','слов'),'words')} · {noteText.length} {noteText.length===1?text('знак','character'):text(countLabel(noteText.length,'знак','знака','знаков'),'characters')}</span>,countHost)}
-    {board&&<Suspense fallback={null}><NoteDrawingEditor toolbarHost={props.active ? canvasHost : null} initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} language={language} lightMode={lightMode} camera={drawingCamera} onSaveCamera={saveDrawingCamera} onSave={saveDrawing}/></Suspense>}
+    {board&&<Suspense fallback={null}><NoteDrawingEditor toolbarHost={props.active ? canvasHost : null} initial={board.scene} initialTool={board.tool} initialTextPoint={board.point} initialFilled={board.filled} language={language} lightMode={lightMode} camera={drawingCamera} onSaveCamera={saveCanvas} onFillChange={filled=>saveCanvas({...drawingCamera.current,filled})} onSave={saveDrawing}/></Suspense>}
     {menu&&createPortal(<section ref={popup} className={`record-editor-popover${lightMode?' is-light':''}`} style={popupStyle} role="dialog" aria-label={text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}>
       <header><b>{text(({link:'Ссылка',image:'Изображение',table:'Таблица',color:'Цвет текста',highlight:'Цвет выделения'})[menu],({link:'Link',image:'Image',table:'Table',color:'Text color',highlight:'Highlight color'})[menu])}</b><button type="button" onClick={()=>{setMenu(null);editor.commands.focus()}} aria-label={text('Закрыть инструмент','Close tool')}><X size={15}/></button></header>
       {(menu==='link'||menu==='image')&&<form onSubmit={event=>{event.preventDefault();if(menu==='link')insertLink();else insertImage()}}><label>{menu==='link'?text('Адрес ссылки','Link URL'):text('Адрес изображения','Image URL')}<input autoFocus value={url.startsWith('data:')?'':url} onChange={event=>setUrl(event.target.value)} placeholder="https://…" aria-label={text('Адрес','URL')}/></label><label>{menu==='link'?text('Текст ссылки','Link text'):text('Описание изображения','Image description')}<input value={label} onChange={event=>setLabel(event.target.value)} aria-label={text('Описание','Description')}/></label>{menu==='image'&&<label className="record-image-file">{url.startsWith('data:')?<><Check size={13}/>{text('Файл выбран','File selected')}</>:text('Или выберите изображение','Or choose an image')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" onChange={event=>void imageFile(event.target.files?.[0])}/></label>}<div className="record-popover-actions">{menu==='link'&&editor.isActive('link')&&<button type="button" onClick={()=>{withSelection().unsetLink().run();setMenu(null)}}>{text('Убрать ссылку','Remove link')}</button>}<button className="record-apply" type="submit">{text('Применить','Apply')}</button></div></form>}
