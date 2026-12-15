@@ -184,7 +184,10 @@ export default function App() {
     if (compareVisible) setCompareOpened(true)
   }, [compareVisible])
   const [noteDock,setNoteDock]=useState<HTMLDivElement|null>(null)
-  const [hideNotesHeader,setHideNotesHeader]=useState(false)
+  const [hideNotesHeader,setHideNotesHeader]=useState(()=>readWorkspaceJson(storage,'world-atlas-notes-header-hidden',false))
+  useEffect(()=>{
+    try { storage.setItem('world-atlas-notes-header-hidden',JSON.stringify(hideNotesHeader)) } catch {}
+  },[hideNotesHeader,storage])
   const notesHeaderHidden=hideNotesHeader&&dockExpanded&&data.dockTab==='Записи'
   const [draggedDockTab, setDraggedDockTab] = useState<string | null>(null)
   const [draggedDockAction, setDraggedDockAction] = useState<string | null>(null)

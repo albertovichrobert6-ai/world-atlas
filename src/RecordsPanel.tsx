@@ -48,7 +48,28 @@ export default function RecordsPanel(props:Props) {
     return next
   })
   const [pinMenu,setPinMenu]=useState<{id:string;x:number;y:number}|null>(null)
-  const [focusMode,setFocusMode]=useState(false)
+  const [focusMode,setSidebarHidden]=useState(()=>readWorkspaceJson(storage,'world-atlas-notes-sidebar-hidden',false))
+  const setFocusMode=(hidden:boolean)=>{
+    setSidebarHidden(hidden)
+    try { storage.setItem('world-atlas-notes-sidebar-hidden',JSON.stringify(hidden)) } catch {}
+  }
+  const panelRef=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    const panel=panelRef.current
+    if(!panel)return
+    const scrollOverMenu=(event:WheelEvent)=>{
+      if(event.ctrlKey||event.metaKey||!event.cancelable||event.defaultPrevented||!event.deltaY)return
+      const menu=(event.target as Element).closest('.record-pane-actions')
+      const editor=menu?.closest('.records-document')?.querySelector<HTMLElement>('.record-editor-content')
+      if(!editor||editor.clientHeight===0)return
+      const previous=editor.scrollTop
+      const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?editor.clientHeight:1)
+      editor.scrollTop+=delta
+      if(editor.scrollTop!==previous)event.preventDefault()
+    }
+    panel.addEventListener('wheel',scrollOverMenu,{passive:false})
+    return()=>panel.removeEventListener('wheel',scrollOverMenu)
+  },[])
   const [pickerMode,setPickerMode]=useState<'select'|'split'|null>(null)
   const pickerOpen=pickerMode!==null
   const setPickerOpen=(open:boolean)=>setPickerMode(open?'select':null)
@@ -146,6 +167,7 @@ export default function RecordsPanel(props:Props) {
     const expand=restore?text('Вернуть разделение','Restore split'):text('Развернуть запись','Expand note')
     return <span className="record-pane-actions" role="group" aria-label={name}
       onClick={event=>event.stopPropagation()}>
+      <FlagImage className="record-pane-flag" code={getFlagCode(place)} width={14} alt="" hideTooltip/>
       {!solo&&<span className="record-pane-grip" {...handle(place.id)}
         title={text('Перетащите запись «{0}», чтобы поменять местами','Drag {0} to swap panes',name)}>
         <GripVertical size={14}/>
@@ -184,7 +206,7 @@ export default function RecordsPanel(props:Props) {
       }}><Trash2 size={12}/></button>}
     </span>
   }
-  return <section className="records-panel" data-sidebar-collapsed={collapsed}
+  return <section ref={panelRef} className="records-panel" data-sidebar-collapsed={collapsed}
     style={sidebarWidth===null?undefined:{'--records-sidebar-width':`${sidebarWidth}px`} as CSSProperties}
     aria-label={text('Записи о странах','Country notes')}>
     <aside className="records-sidebar" id={sidebarId}>
@@ -222,7 +244,7 @@ export default function RecordsPanel(props:Props) {
             if(move.pointerId!==pointerId)return
             width=Math.round(Math.max(0,Math.min(max,startWidth+move.clientX-startX)))
             setSidebarWidth(Math.max(FLAG_RAIL_WIDTH,width))
-            setFocusMode(Boolean(selected)&&width<=HIDE_AT)
+            setSidebarHidden(Boolean(selected)&&width<=HIDE_AT)
           },options)
           const finish=(end:PointerEvent)=>{
             if(end.pointerId!==pointerId)return
