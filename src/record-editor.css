@@ -265,7 +265,7 @@
 }
 .record-format-bar[aria-orientation=vertical] .record-country-tabs{margin:0}
 .record-format-bar[aria-orientation=vertical] .record-country-tab span{display:none}
-.record-format-bar[aria-orientation=vertical] .record-country-tab-wrap{max-width:100%}
+.record-format-bar[aria-orientation=vertical] .record-country-tab-wrap{width:100%;max-width:none;justify-content:center}
 .records-panel .record-format-bar[aria-orientation=vertical] .record-country-tab-wrap .record-country-tab{
   flex:none;
   width:28px;
