@@ -15,7 +15,7 @@ type View={x:number;y:number;zoom:number}
 export type DrawingCamera={view:View;width:number;height:number}
 type Drag={kind:'pan'|'draw'|'move'|'resize'|'erase';start:Point;client:Point;base:DrawingScene;view:View;id?:string;corner?:string;points?:Point[]}
 // Only the active board renders controls in the note toolbar.
-type Props={toolbarHost:HTMLDivElement|null;initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;language:Language;lightMode:boolean;camera:RefObject<DrawingCamera|null>;fullscreen:boolean;onToggleFullscreen:()=>void;onSave:(scene:DrawingScene)=>void}
+type Props={toolbarHost:HTMLDivElement|null;initial:DrawingScene;initialTool?:Tool;initialTextPoint?:Point;language:Language;lightMode:boolean;camera:RefObject<DrawingCamera|null>;onSaveCamera:(camera:DrawingCamera)=>void;fullscreen:boolean;onToggleFullscreen:()=>void;onSave:(scene:DrawingScene)=>void}
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
 const tools:Array<[Tool,string,string,typeof Pencil,string]>=[['select','Выделение','Select',MousePointer2,'V'],['pen','Карандаш','Pencil',Pencil,'P'],['erase','Ластик','Eraser',Eraser,'E'],['rect','Прямоугольник','Rectangle',Square,'R'],['ellipse','Эллипс','Ellipse',Circle,'O'],['diamond','Ромб','Diamond',Diamond,'D'],['line','Линия','Line',Slash,'L'],['arrow','Стрелка','Arrow',ArrowUpRight,'A'],['text','Текст в точке','Text at point',Type,'T'],['hand','Перемещение холста','Pan canvas',Hand,'H']]
 function textSize(value:string,size:number,bold=false){
@@ -24,7 +24,7 @@ function textSize(value:string,size:number,bold=false){
   const lines=value.split('\n')
   return {width:Math.max(24,...lines.map(line=>context.measureText(line||' ').width+12)),height:Math.max(size*1.3,lines.length*size*1.3)}
 }
-export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen',initialTextPoint,language,lightMode,camera,fullscreen,onToggleFullscreen,onSave}:Props){
+export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen',initialTextPoint,language,lightMode,camera,onSaveCamera,fullscreen,onToggleFullscreen,onSave}:Props){
   const text=translator(language)
   const [scene,setScene]=useState<DrawingScene>(()=>parseDrawingScene(initial)||blankDrawing()),sceneRef=useRef(scene)
   const [past,setPast]=useState<DrawingScene[]>([]),[future,setFuture]=useState<DrawingScene[]>([]),[tool,setTool]=useState<Tool>(initialTool),[selected,setSelected]=useState<string|null>(null)
@@ -54,6 +54,7 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
     const rect=viewport.current?.getBoundingClientRect()
     if(rect?.width&&rect.height)camera.current={view:next,width:rect.width,height:rect.height}
   }
+  const saveView=()=>{if(camera.current)onSaveCamera(camera.current)}
   const remember=(before:DrawingScene)=>{setPast(items=>[...items.slice(-39),before]);setFuture([])}
   const commit=(next:DrawingScene)=>{if(JSON.stringify(next)===JSON.stringify(sceneRef.current))return;remember(sceneRef.current);show(next);persist(sceneRef.current)}
   const updateShape=(id:string,patch:Partial<DrawingShape>,rememberChange=true)=>{
@@ -67,10 +68,12 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
     const current=sceneRef.current,zoom=Math.max(.06,Math.min(1.6,(rect.width-24)/current.width,(rect.height-18)/current.height))
     showView({x:(rect.width-current.width*zoom)/2,y:(rect.height-current.height*zoom)/2,zoom})
   }
+  const fitAndSave=()=>{fit();saveView()}
   const zoomTo=(next:number,anchor?:Point)=>{
     const rect=viewport.current?.getBoundingClientRect();if(!rect)return
     const current=viewRef.current,point=anchor||{x:rect.width/2,y:rect.height/2},zoom=clamp(next,.06,5),ratio=zoom/current.zoom
     showView({zoom,x:point.x-(point.x-current.x)*ratio,y:point.y-(point.y-current.y)*ratio})
+    saveView()
   }
   useEffect(()=>{
     if(root.current?.closest('[data-current=true]'))root.current.focus({preventScroll:true})
@@ -184,7 +187,8 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
   const end=()=>{
     const action=drag.current
     drag.current=null
-    if(!action||action.kind==='pan')return
+    if(!action)return
+    if(action.kind==='pan'){saveView();return}
     const shape=sceneRef.current.shapes.find(item=>item.id===action.id)
     if(action.kind==='draw'&&shape?.type==='arrow'){
       const from=drawingNodeAt(action.base,action.start)
@@ -213,7 +217,7 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
         if(src.length>=1_200_000)throw new Error('image too large')
       }
       const next=fitDrawingImage(image.naturalWidth,image.naturalHeight,src)
-      commit({...next,shapes:sceneRef.current.shapes});setError('');requestAnimationFrame(fit)
+      commit({...next,shapes:sceneRef.current.shapes});setError('');requestAnimationFrame(fitAndSave)
     }catch{setError(text('Не удалось открыть изображение.','Could not open the image.'))}
   }
   const key=(event:React.KeyboardEvent)=>{
@@ -273,7 +277,7 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
           const scale=Math.min(width/scene.width,height/scene.height)
           const shapes=scene.shapes.map(shape=>({...shape,x:shape.x*scale,y:shape.y*scale,width:shape.width*scale,height:shape.height*scale,
             ...(shape.fontSize?{fontSize:clamp(shape.fontSize*scale,8,180)}:{})}))
-          commit({...scene,width,height,shapes});requestAnimationFrame(fit)
+          commit({...scene,width,height,shapes});requestAnimationFrame(fitAndSave)
         }}>
         {Array.from(new Set([scene.width+'x'+scene.height,'960x600','1440x810','1000x1000','800x1200','1920x1200'])).map(size=><option key={size} value={size}>{size.replace('x',' × ')}</option>)}
       </select></span></label>
@@ -306,9 +310,9 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
     </div>
     <footer><span>{error||(tool==='arrow'?text('Протяните стрелку между двумя фигурами, чтобы связать их','Drag between two shapes to connect them'):text(tool==='text'?'Нажмите в любой точке, чтобы добавить текст':'Пробел + мышь — перемещение · Колесо — масштаб · Ctrl+Z — отмена',tool==='text'?'Click anywhere to add text':'Space + drag — pan · Wheel — zoom · Ctrl+Z — undo'))}</span><div>
       {button('zoom-out',text('Уменьшить','Zoom out'),<Minus size={14}/>,()=>zoomTo(viewRef.current.zoom/1.2))}
-      {button('fit',text('Уместить холст','Fit canvas'),<b>{Math.round(view.zoom*100)}%</b>,fit)}
+      {button('fit',text('Уместить холст','Fit canvas'),<b>{Math.round(view.zoom*100)}%</b>,fitAndSave)}
       {button('zoom-in',text('Увеличить','Zoom in'),<Plus size={14}/>,()=>zoomTo(viewRef.current.zoom*1.2))}
-      {button('fullscreen',fullscreen?text('Выйти из полноэкранного холста','Exit full-screen canvas'):text('Развернуть холст на весь экран','Expand canvas to full screen'),fullscreen?<Minimize2 size={15}/>:<Maximize2 size={15}/>,onToggleFullscreen,false,fullscreen)}
+      {button('fullscreen',fullscreen?text('Вернуть размер панели заметок','Restore Notes panel size'):text('Развернуть панель заметок на весь экран','Expand Notes panel to full screen'),fullscreen?<Minimize2 size={15}/>:<Maximize2 size={15}/>,onToggleFullscreen,false,fullscreen)}
     </div></footer>
   </section>
 }

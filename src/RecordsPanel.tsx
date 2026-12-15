@@ -106,12 +106,7 @@ export default function RecordsPanel(props:Props) {
   }
   const [toolHost,setToolHost]=useState<HTMLDivElement|null>(null)
   const toolbarCountryAnchor=useRef<ToolbarCountryAnchor|null>(null)
-  const [noteSolo,setSolo]=useState(false)
-  const [canvasOwnsFullscreen,setCanvasOwnsFullscreen]=useState(false)
-  const solo=noteSolo||(props.isFullscreen&&canvasOwnsFullscreen)
-  useEffect(()=>{
-    if(!props.isFullscreen)setCanvasOwnsFullscreen(false)
-  },[props.isFullscreen])
+  const [solo,setSolo]=useState(false)
   const active=selected?.id
   const countryList=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
@@ -133,17 +128,6 @@ export default function RecordsPanel(props:Props) {
   }
   const documents=openIds.map(id=>available.get(id)!)
   const split=documents.length>1
-  const canvasFullscreen=props.isFullscreen&&(!split||solo)
-  const toggleCanvasFullscreen=()=>{
-    if(!props.isFullscreen){
-      setCanvasOwnsFullscreen(true)
-      props.onToggleFullscreen()
-    }else if(canvasOwnsFullscreen||!split){
-      props.onToggleFullscreen()
-    }else{
-      setSolo(!solo)
-    }
-  }
   const {rows,sizes,tree,grid,gridStyle,position,handle,drag,toggle,dividers,suppressClick,closeSlot}=useNotePanes(layout,openIds,solo,setPanes,language,onSelect)
   useEffect(()=>{
     try{
@@ -210,11 +194,7 @@ export default function RecordsPanel(props:Props) {
         {rows?<Columns2 size={12}/>:<Rows2 size={12}/>}
       </button>}
       <button type="button" aria-pressed={restore} aria-label={expand} title={expand}
-        onClick={()=>{
-          if(restore&&canvasOwnsFullscreen){toggleCanvasFullscreen();return}
-          if(place.id!==active)onSelect(place.id)
-          setSolo(!restore)
-        }}>
+        onClick={()=>{if(place.id!==active)onSelect(place.id);setSolo(!restore)}}>
         {restore?<Minimize2 size={12}/>:<Maximize2 size={12}/>}
       </button>
       <button type="button" aria-label={text('Закрыть панель: {0}','Close pane: {0}',name)}
@@ -349,7 +329,7 @@ export default function RecordsPanel(props:Props) {
                 onFocusHandled={onFocusHandled} note={place.note||''} noteHtml={place.noteHtml}
                 language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode}
                 active={current} split={split} toolHost={placement==='header'?props.noteDock:toolHost}
-                canvasFullscreen={canvasFullscreen} onToggleCanvasFullscreen={toggleCanvasFullscreen}
+                canvasFullscreen={props.isFullscreen} onToggleCanvasFullscreen={props.onToggleFullscreen}
                 toolbarPlacement={placement} moveToolbar={moveToolbar} canSplit={canSplit}
                 showCountryTabs={focusMode||collapsed} headerHidden={props.headerHidden}
                 onToggleHeader={()=>props.setHeaderHidden(!props.headerHidden)}
