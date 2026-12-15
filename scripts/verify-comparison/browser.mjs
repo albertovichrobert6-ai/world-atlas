@@ -74,6 +74,8 @@ try {
     assert.deepEqual(headData, await page.locator('.is-data-summary .compare-summary-value strong').allTextContents())
     const places = async (selector) => page.locator(selector).evaluateAll(nodes => nodes.map(el => el.querySelector('.compare-place-values')?.textContent || ''))
     const positions = async () => (await places('.compare-final-score')).map(text => text.match(/\d+/g)?.map(Number))
+    const medals = () => page.locator('.compare-final-score').evaluateAll(nodes =>
+      nodes.map(node => node.querySelector('.compare-rank-badge[data-medal] svg')?.closest('.compare-rank-badge').dataset.medal ?? null))
     const finalRow = page.locator('.compare-final-row')
     const oldLegend = finalRow.getByText(/Two places show the position|Два места показывают позицию/)
     const sharedNotice = page.locator('.compare-shared-coverage-link')
@@ -85,6 +87,9 @@ try {
     if (screenshotCase) {
       assert.deepEqual(headData.map(text => text.replace(',','.')), ['8.0','7.63','7.61','7.8','4.3','8.3'])
       assert.deepEqual(await positions(), [[6],[3],[4],[2],[5],[1]])
+      assert.deepEqual(await medals(), [null,'bronze',null,'silver',null,'gold'])
+      assert.match(await page.locator('.compare-final-score [data-medal="gold"]').getAttribute('title'), /Provisional position|Предварительное место/)
+      assert.equal(await page.locator('.compare-final-score[data-rank]').count(),0)
       assert.deepEqual((await inScore.locator('b').allTextContents()).map(Number), [22,26,27,26,23,27])
       assert.equal(await page.locator('[data-limited-data],.compare-coverage-warning').count(),0)
       assert.equal(await sharedNotice.count(),1)
@@ -138,7 +143,7 @@ try {
       assert.ok(warnings.every(({top,scoreBottom}) => top >= scoreBottom && top === warnings[0].top))
       assert.equal(await sharedNotice.count(),1)
       assert.match(await sharedNotice.innerText(), /19\/28.*5\/7/)
-      assert.equal(await page.locator('.compare-final-score [data-medal]').count(),0)
+      assert.deepEqual(await medals(), ['bronze','silver',null,'gold',null])
       await page.locator('.compare-trust-options button').nth(1).click()
       assert.deepEqual(await positions(),expected)
       await page.locator('.compare-trust-options button').nth(2).click()

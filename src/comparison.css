@@ -146,9 +146,9 @@
 .compare-workspace [data-medal=silver] { --cmp-medal: var(--cmp-rank-silver); }
 .compare-workspace [data-medal=bronze] { --cmp-medal: var(--cmp-rank-bronze); }
 .compare-rank-badge[data-medal] { border-color: color-mix(in srgb,var(--cmp-medal) 55%,transparent); background: color-mix(in srgb,var(--cmp-medal) 13%,var(--cmp-bg)); color: var(--cmp-medal); font-weight: 650; }
-.compare-place-values, .compare-official-place { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.compare-place-values, .compare-primary-place { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .compare-place-values { max-width: 100%; flex-wrap: wrap; }
-.compare-official-place > svg { flex: none; }
+.compare-primary-place > svg { flex: none; }
 .compare-provisional-place { color: var(--cmp-subtle); }
 .compare-workspace [data-limited-data] .compare-provisional-place { color: var(--cmp-warning); }
 .compare-place-divider { color: var(--cmp-muted); }

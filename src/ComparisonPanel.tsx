@@ -80,20 +80,23 @@ function placeDescription(total: CountryTotals | undefined, language: Language) 
     'Position among all scores is {0}. Position by data coverage is {1}.', formatPlace(overall, language, true), place)
 }
 
-function ComparisonPlace({ total, language, badge = false, title }: { total: CountryTotals | undefined; language: Language; badge?: boolean; title?: string }) {
+function ComparisonPlace({ total, language, badge = false, showProvisionalMedals = false, title }: {
+  total: CountryTotals | undefined; language: Language; badge?: boolean; showProvisionalMedals?: boolean; title?: string
+}) {
   const officialRank = total?.rank ?? null
   const { primary, overall } = displayedComparisonPlaces(total)
   if (primary == null) return null
-  const medal = rankMedal(officialRank)
+  const medalEligible = officialRank != null || (showProvisionalMedals && total?.warning === 'low-shared-data')
+  const medal = badge && medalEligible ? rankMedal(primary) : undefined
   const description = placeDescription(total, language)
-  return <span className={badge ? 'compare-rank-badge' : 'compare-header-place'} data-medal={badge ? medal : undefined} title={badge ? [description, officialRank != null ? title : null].filter(Boolean).join(' ') : undefined}>
+  return <span className={badge ? 'compare-rank-badge' : 'compare-header-place'} data-medal={medal} title={badge ? [description, officialRank != null ? title : null].filter(Boolean).join(' ') : undefined}>
     <span className="compare-place-values" aria-hidden="true">
       {overall!=null&&<>
         <span className="compare-provisional-place">{formatPlace(overall,language)}</span>
         <span className="compare-place-divider">/</span>
       </>}
-      <span className={officialRank != null ? 'compare-official-place' : overall == null ? 'compare-provisional-place' : undefined}>
-        {badge&&medal&&<Medal size={13}/>}{formatPlace(primary,language)}
+      <span className={medal || officialRank != null ? 'compare-primary-place' : overall == null ? 'compare-provisional-place' : undefined}>
+        {medal&&<Medal size={13} aria-hidden="true"/>}{formatPlace(primary,language)}
       </span>
     </span>
     {badge&&<span className="sr-only">{description}</span>}
@@ -637,7 +640,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
         return <div className="compare-final-score" key={country.code} data-country={country.code} data-rank={total?.rank??undefined} data-limited-data={limitedData||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
           <div className="compare-final-result">
             <strong>{formatFinalScore(total)}</strong>
-            <ComparisonPlace total={total} language={language} badge title={rankExplanation}/>
+            <ComparisonPlace total={total} language={language} badge showProvisionalMedals={showSharedCoverageNotice} title={rankExplanation}/>
           </div>
           {limitedData&&<button type="button" className="compare-coverage-warning" onClick={()=>showCoverage(country.code)}>
             {text('Мало данных','Limited data')}
