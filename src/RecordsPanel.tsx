@@ -158,7 +158,8 @@ export default function RecordsPanel(props:Props) {
     .sort((a,b)=>Number(b.id===active)-Number(a.id===active)||byPinnedThenName(a,b))
   const toolbarCountries=toolbarAtSide?[...listed].sort(byPinnedThenName):listed
   const candidates=places.filter(place=>(pickerMode!=='split'||!openIds.includes(place.id))&&
-    (!pickerNotesOnly||hasPlaceNote(place))&&search(place,pickerQuery)).sort(byPinnedThenName)
+    (!pickerNotesOnly||hasPlaceNote(place))&&search(place,pickerQuery))
+    .sort((a,b)=>Number(hasPlaceNote(b))-Number(hasPlaceNote(a))||byPinnedThenName(a,b))
   const pickerFilterLabel=pickerNotesOnly?text('Показать все страны','Show all countries'):text('Показать только страны с записями','Show only countries with notes')
   useEffect(()=>{
     if(!pickerOpen)return
