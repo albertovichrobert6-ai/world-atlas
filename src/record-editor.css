@@ -125,18 +125,27 @@
 .records-document[data-target=true][data-edge=top]:after{bottom:50%}
 .records-document[data-target=true][data-edge=bottom]:after{top:50%}
 .records-grid:not([data-count="1"])>.records-document{position:absolute;inset:0;overflow:hidden}
-.record-divider{position:absolute;touch-action:none;z-index:2;display:grid;place-items:center;outline:none}
+.record-divider{position:absolute;touch-action:none;z-index:2;outline:none}
 .record-divider[aria-orientation=vertical]{width:10px;translate:-50% 0;cursor:col-resize}
 .record-divider[aria-orientation=horizontal]{height:10px;translate:0 -50%;cursor:row-resize}
-.record-divider:after{content:"";background:var(--subtle);border-radius:4px;width:3px;height:24px}
-.record-divider[aria-orientation=horizontal]:after{width:24px;height:3px}
+.record-divider::before,.record-divider::after{
+  content:"";
+  position:absolute;
+  top:50%;
+  left:50%;
+  translate:-50% -50%;
+  pointer-events:none;
+}
+.record-divider::before{width:2px;height:100%}
+.record-divider[aria-orientation=horizontal]::before{width:100%;height:2px}
+.record-divider::after{background:var(--subtle);border-radius:4px;width:3px;height:min(24px,100%)}
+.record-divider[aria-orientation=horizontal]::after{width:min(24px,100%);height:3px}
+.record-divider:is(:hover,:focus-visible,:active)::before{background:color-mix(in srgb,var(--record-note) 55%,transparent)}
 .record-divider:is(:hover,:focus-visible,:active):after{background:var(--record-note)}
-.record-divider[aria-orientation=vertical]:is(:hover,:focus-visible,:active):after{height:100%}
-.record-divider[aria-orientation=horizontal]:is(:hover,:focus-visible,:active):after{width:100%}
 .records-document[data-source=true]{opacity:.65}
 .records-document[data-target=true]:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 0 2px var(--record-note);border-radius:6px;background:color-mix(in srgb,var(--record-note) 24%,transparent)}
 .records-grid[data-solo=true]>[data-current=false]{display:none}
-.records-grid:not([data-count="1"])>.records-document[data-current=true]:before{content:"";position:absolute;inset:0;box-shadow:inset 0 2px var(--record-note),inset 0 0 0 1px color-mix(in srgb,var(--record-note) 50%,transparent);pointer-events:none;z-index:2}
+.records-grid:not([data-count="1"])>.records-document[data-current=true]:before{content:"";position:absolute;inset:3px;border:1px solid color-mix(in srgb,var(--record-note) 64%,transparent);border-radius:3px;pointer-events:none;z-index:2}
 .records-country-count-slot{min-width:0;margin-inline-start:auto;max-width:70%;color:var(--muted);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .records-country-count-slot:empty{display:none}
 .record-pane-actions{display:flex;position:absolute;bottom:6px;right:18px;gap:2px}

@@ -74,7 +74,7 @@ export function useNotePanes(layout:PaneLayout,ids:string[],solo:boolean,swap:(i
     if(typeof t==='number'){positions[t]=box;return}
     const {rows:horizontal,a,b}=t
     const length=horizontal?box.height:box.width
-    const cut=Math.max(minimum(a,horizontal),Math.min(length-minimum(b,horizontal),length*t.ratio/100))
+    const cut=Math.max(minimum(a,horizontal),Math.min(length-minimum(b,horizontal),Math.round(length*t.ratio/100)))
     const style=horizontal?{...box,top:box.top+cut,height:10}:{...box,left:box.left+cut,width:10}
     const change=(value:number)=>{
       const ratio=limit(Math.round(value*10)/10)
