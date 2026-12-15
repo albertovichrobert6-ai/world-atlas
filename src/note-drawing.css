@@ -29,6 +29,9 @@
 .drawing-toolbar>*{flex:none}
 .records-panel .note-canvas button{color:var(--draw-muted);font-size:12px}
 .records-panel .note-canvas button[aria-pressed=true]{color:var(--record-note);background:color-mix(in srgb,var(--record-note) 14%,transparent)}
+.note-canvas>footer button[data-drawing-tool=fullscreen],
+.records-panel .note-canvas>footer button[data-drawing-tool=fullscreen]:is(:hover,[aria-pressed=true]){background:transparent}
+.note-canvas>footer button[data-drawing-tool=fullscreen]:focus-visible{outline:1px solid currentColor!important;outline-offset:-2px}
 .note-canvas{--draw-bg:var(--panel);--draw-panel:var(--panel2);--draw-text:var(--text);--draw-muted:var(--muted)}
 .drawing-toolbar::-webkit-scrollbar{height:5px}
 .note-canvas .drawing-text-input{background:var(--draw-panel);min-height:20px;min-width:80px}
