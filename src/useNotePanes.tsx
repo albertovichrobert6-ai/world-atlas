@@ -60,12 +60,11 @@ function handlePosition(divider:Divider,dividers:Divider[]):number|undefined{
     const joint=other.box[axis]+other.cut-box[axis]
     return joint>=0&&joint<=length?[joint]:[]
   })
-  // Fit the 24px handle with 8px of space between its end and each joint.
+  if(!joints.length)return
+  // Keep the 24px handle to the left of, or above, the first joint as it moves.
   const clearance=20
-  if(joints.every(joint=>Math.abs(center-joint)>=clearance))return
-  return joints.flatMap(joint=>[joint-clearance,joint+clearance])
-    .filter(candidate=>candidate>=12&&candidate<=length-12&&joints.every(joint=>Math.abs(candidate-joint)>=clearance))
-    .sort((a,b)=>Math.abs(a-center)-Math.abs(b-center)||a-b)[0]
+  const before=Math.min(...joints)-clearance
+  return before>=12 ? Math.min(center,before) : Math.min(length-12,Math.max(...joints)+clearance)
 }
 
 export function useNotePanes(layout:PaneLayout,ids:string[],solo:boolean,swap:(ids:string[])=>void,language:Language,select:(id:string)=>void){

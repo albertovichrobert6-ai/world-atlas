@@ -71,10 +71,12 @@ export default function RecordsPanel(props:Props) {
     return()=>panel.removeEventListener('wheel',scrollOverMenu)
   },[])
   const [pickerMode,setPickerMode]=useState<'select'|'split'|null>(null)
+  const [pickerNotesOnly,setPickerNotesOnly]=useState(false)
   const pickerOpen=pickerMode!==null
   const setPickerOpen=(open:boolean)=>setPickerMode(open?'select':null)
   const [pickerQuery,setPickerQuery]=useState('')
   const picker=useRef<HTMLDivElement>(null)
+  const pickerList=useRef<HTMLDivElement>(null)
   const noted = places.filter(hasPlaceNote)
   const selected = places.find(place => place.id === selectedId) ?? draft ?? noted[0] ?? null
   const visiblePlaces = draft ? [...places, draft] : places
@@ -148,7 +150,9 @@ export default function RecordsPanel(props:Props) {
   const listed=visiblePlaces.filter(place=>hasPlaceNote(place)||pinnedCountries.includes(place.id)||openIds.includes(place.id))
     .sort((a,b)=>Number(b.id===active)-Number(a.id===active)||byPinnedThenName(a,b))
   const toolbarCountries=toolbarAtSide?[...listed].sort(byPinnedThenName):listed
-  const candidates=places.filter(place=>(pickerMode!=='split'||!openIds.includes(place.id))&&search(place,pickerQuery)).sort(byPinnedThenName)
+  const candidates=places.filter(place=>(pickerMode!=='split'||!openIds.includes(place.id))&&
+    (!pickerNotesOnly||hasPlaceNote(place))&&search(place,pickerQuery)).sort(byPinnedThenName)
+  const pickerFilterLabel=pickerNotesOnly?text('Показать все страны','Show all countries'):text('Показать только страны с записями','Show only countries with notes')
   useEffect(()=>{
     if(!pickerOpen)return
     const outside=(event:PointerEvent)=>{if((event.target as HTMLElement).closest('.records-empty>button,[data-record-tool=country-search],[data-record-tool=split]'))return;if(!picker.current?.contains(event.target as Node))setPickerOpen(false)}
@@ -276,14 +280,20 @@ export default function RecordsPanel(props:Props) {
     {pinMenu&&createPortal(<div className={`records-pin-menu${props.lightMode?' is-light':''}`} role="menu" style={{left:pinMenu.x,top:pinMenu.y}}><button type="button" role="menuitem" onClick={()=>{togglePin(pinMenu.id);setPinMenu(null)}}>{pinnedCountries.includes(pinMenu.id)?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')}</button></div>,document.body)}
     {pickerOpen&&<div className="records-picker" ref={picker} role="dialog" aria-label={text('Выбрать страну для записи','Choose a country to write about')} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setPickerOpen(false)}}}>
         <header><b>{pickerMode==='split'?text('Открыть рядом','Open side by side'):text('Новая запись','New note')}</b>
-          <output className="records-picker-count" aria-label={text('Страны с сохранёнными заметками','Countries with saved notes')} title={text('Страны с сохранёнными заметками','Countries with saved notes')}><Check size={12} aria-hidden="true"/>{savedCountryCount}</output>
+          <button type="button" className="records-picker-count" aria-pressed={pickerNotesOnly}
+            aria-label={text('Только страны с записями','Only countries with notes')} title={pickerFilterLabel}
+            onClick={()=>{setPickerNotesOnly(!pickerNotesOnly);if(pickerList.current)pickerList.current.scrollTop=0}}>
+            <Check size={12} aria-hidden="true"/>{savedCountryCount}
+          </button>
           <button type="button" onClick={()=>setPickerOpen(false)} aria-label={text('Закрыть','Close')}><X size={14}/></button>
         </header>
         <input autoFocus value={pickerQuery} onChange={event=>setPickerQuery(event.target.value)} placeholder={text('Найти страну в атласе','Find a country in the atlas')} aria-label={text('Найти страну для записи','Find a country for a note')}/>
-        <div>{candidates.map(place=><div className="records-picker-row" key={place.id} data-note-place={place.id} style={{'--record-category':getCategoryColor(place.category)} as CSSProperties}>
+        <div ref={pickerList}>{candidates.map(place=><div className="records-picker-row" key={place.id} data-note-place={place.id} style={{'--record-category':getCategoryColor(place.category)} as CSSProperties}>
           <button type="button" className="records-picker-select" onClick={()=>pick(place.id)}>{flag(place)}<span>{getLabel(place)}</span></button>
           {renderActions(place)}
-        </div>)}{!candidates.length&&<p>{text(places.length?'Страны не найдены':'Сначала добавьте страну в атлас',places.length?'No matching countries':'Add a country to the atlas first')}</p>}</div>
+        </div>)}{!candidates.length&&<p>{pickerNotesOnly
+          ?text('Нет подходящих стран с записями','No matching countries with notes')
+          :text(places.length?'Страны не найдены':'Сначала добавьте страну в атлас',places.length?'No matching countries':'Add a country to the atlas first')}</p>}</div>
       </div>}
     {selected?<div className="records-workspace" data-toolbar-placement={placement}>
       <div className="record-shared-tools" ref={setToolHost} hidden={placement==='header'||(!split&&!toolbarAtSide)}/>
