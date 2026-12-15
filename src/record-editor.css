@@ -20,7 +20,10 @@
 .record-align-select>select{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:auto}
 .record-painter-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:5px 13px;background:color-mix(in srgb,var(--record-note) 8%,var(--panel));color:var(--record-note);font-size:10px}
 .record-painter-hint button{display:grid;place-items:center;padding:2px}
-.record-editor-content{min-width:0;min-height:0;flex:1;display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.record-editor-content{min-width:0;min-height:0;flex:1;display:flex;flex-direction:column;overflow:auto;scrollbar-width:auto;scrollbar-color:auto;overscroll-behavior-x:contain}
+.record-editor-content::-webkit-scrollbar{width:7px;height:7px}
+.record-editor-content::-webkit-scrollbar-button{display:none;width:0;height:0}
+.record-editor-content::-webkit-scrollbar-thumb{border:0}
 .record-editor-prose{min-width:0;flex:1;display:flex;flex-direction:column}
 .records-document .record-edit-surface{display:block;flex:1;min-height:70px;width:100%;height:auto;resize:none;padding:20px 28px 22px;color:var(--text);background:transparent;outline:none;border:0;font-family:inherit;font-size:15px!important;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;cursor:text}
 .record-edit-surface>*:first-child{margin-top:0!important}
@@ -136,7 +139,7 @@
 .records-grid:not([data-count="1"])>.records-document[data-current=true]:before{content:"";position:absolute;inset:0;box-shadow:inset 0 2px var(--record-note),inset 0 0 0 1px color-mix(in srgb,var(--record-note) 50%,transparent);pointer-events:none;z-index:2}
 .records-country-count-slot{min-width:0;margin-inline-start:auto;max-width:70%;color:var(--muted);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .records-country-count-slot:empty{display:none}
-.record-pane-actions{display:flex;position:absolute;bottom:6px;right:10px;gap:2px}
+.record-pane-actions{display:flex;position:absolute;bottom:6px;right:18px;gap:2px}
 .record-pane-actions button{display:grid;place-items:center;width:19px;height:19px;padding:0;color:var(--muted)}
 .record-pane-actions button:hover,.record-pane-actions button:focus-visible{color:var(--record-note);background:var(--panel2)}
 .record-pane-actions button:last-child:hover{color:#ed938d}
@@ -145,7 +148,7 @@
 .record-pane-grip:active{cursor:grabbing}
 .records-document>.record-pane-actions{z-index:3;opacity:0;pointer-events:none;background:var(--panel);padding:2px 3px;border-radius:6px;box-shadow:0 2px 8px #0002;align-items:center}
 .records-document:is([data-corner],[data-source=true])>.record-pane-actions,.records-document>.record-pane-actions:has(:focus-visible,.record-pane-grip:active){opacity:1;pointer-events:auto}
-.records-grid:not([data-count="1"]) .record-edit-surface{padding:14px 18px 24px}
+.records-grid:not([data-count="1"]) .record-edit-surface{padding:14px 10px 24px 18px}
 .records-rich-editor[data-board=true]>.record-editor-content{display:none}
 .record-canvas-title{flex:1;min-width:0;font-size:12px;color:var(--record-note);padding-left:6px;overflow:hidden}
 :is(.records-panel,.note-dock) .record-format-bar [data-record-view][aria-pressed=true]{background:color-mix(in srgb,var(--record-note) 12%,transparent)}

@@ -260,7 +260,7 @@ export default function RecordsPanel(props:Props) {
                 if(!split||event.buttons||!event.currentTarget.contains(event.target as Node))return
                 const pane=event.currentTarget
                 const rect=pane.getBoundingClientRect()
-                pane.toggleAttribute('data-corner',rect.right-event.clientX<122&&rect.bottom-event.clientY<44)
+                pane.toggleAttribute('data-corner',rect.right-event.clientX<132&&rect.bottom-event.clientY<44)
               }}
               onPointerLeave={event=>event.currentTarget.removeAttribute('data-corner')}>
               {split&&paneActions(place)}
