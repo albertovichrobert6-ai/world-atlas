@@ -16,7 +16,7 @@ import Image from '@tiptap/extension-image'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import { Placeholder } from '@tiptap/extensions'
-import { GripVertical, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Columns2, Code2, FilePlus2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Minus, PencilRuler, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
+import { PanelTopClose, PanelTopOpen, GripVertical, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Columns2, Code2, FilePlus2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Minus, PencilRuler, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
 import { cleanNoteHtml, initialNoteHtml, safeNoteImage, safeNoteLink } from './noteFormatting'
 import './record-editor.css'
 import { NoteToolStrip } from './NoteToolStrip'
@@ -25,7 +25,7 @@ import { NoteDrawing } from './NoteDrawing'
 import { blankDrawing, drawingText, fitDrawingImage, parseDrawingScene, type DrawingScene } from './noteDrawingModel'
 const NoteDrawingEditor=lazy(()=>import('./NoteDrawingEditor'))
 
-type Props={countSlotId:string;docked:boolean;moveToolbar:()=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
+type Props={showCountryTabs:boolean;headerHidden:boolean;onToggleHeader:()=>void;countSlotId:string;docked:boolean;moveToolbar:()=>void;toolHost:HTMLDivElement|null;active:boolean;split:boolean;canSplit:boolean;onSplit:()=>void;id:string;countryName:string;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;note:string;noteHtml?:string;language:Language;lightMode:boolean;focusMode:boolean;setFocusMode:(value:boolean)=>void;onFindCountry:()=>void;countryTabs:{id:string;name:string;code:string;pinned:boolean;canPin:boolean}[];onSelectCountry:(id:string)=>void;onTogglePin:(id:string)=>void;onChange:(note:string,html:string)=>void}
 type Menu='link'|'image'|'table'|'color'|'highlight'|null
 const palette=['#25333b','#6b7b86','#dce7ed','#c44e52','#cf852b','#3f9a70','#3976c6','#8060b7']
 const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
@@ -33,6 +33,8 @@ const highlights=['#fff0a8','#c5ebd7','#c9e1fa','#e5d5f5','#f9cbd2','#f8d9b7']
 export default function RecordEditor(props:Props) {
   const {id,countryName,focusRequest,onFocusHandled,note,noteHtml,language,lightMode,onChange,focusMode,setFocusMode,onFindCountry,countryTabs,onSelectCountry,onTogglePin}=props
   const text=translator(language)
+  const showCountryTabs=props.active&&props.showCountryTabs
+  const headerToggleLabel=props.headerHidden?text('Показать верхнюю панель атласа','Show atlas header'):text('Скрыть верхнюю панель атласа','Hide atlas header')
   const localeRef=useRef({language,countryName})
   localeRef.current={language,countryName}
   const [countHost,setCountHost]=useState<HTMLElement|null>(null)
@@ -87,7 +89,7 @@ export default function RecordEditor(props:Props) {
   },[editor,language,countryName])
   useEffect(()=>{
     const tabs=countryTabsRef.current
-    if(!tabs||!focusMode)return
+    if(!tabs)return
     const wheel=(event:WheelEvent)=>{
       if(event.ctrlKey||event.metaKey||tabs.scrollWidth<=tabs.clientWidth||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
       event.preventDefault()
@@ -95,11 +97,11 @@ export default function RecordEditor(props:Props) {
     }
     tabs.addEventListener('wheel',wheel,{passive:false})
     return()=>tabs.removeEventListener('wheel',wheel)
-  },[focusMode,editor,props.split,props.docked])
+  },[showCountryTabs,editor,props.split,props.docked,props.toolHost])
   useEffect(()=>{
     const container=countryTabsRef.current, active=container?.querySelector<HTMLElement>('[aria-current="true"]')
     if(container && active)container.scrollLeft=Math.max(0,container.scrollLeft+active.getBoundingClientRect().left-container.getBoundingClientRect().left-(container.clientWidth-active.offsetWidth)/2)
-  },[id,focusMode,editor,props.split,props.docked])
+  },[id,showCountryTabs,editor,props.split,props.docked,props.toolHost])
   drawingEdit.current=(scene,position,tool='pen',point)=>{
     const instance=editorRef.current;if(!instance||instance.isDestroyed||!instance.isEditable)return
     const target=position===undefined?null:instance.state.doc.nodeAt(position)
@@ -305,10 +307,14 @@ export default function RecordEditor(props:Props) {
           <span className="record-align-select">{alignment==='center'?<AlignCenter/>:alignment==='right'?<AlignRight/>:alignment==='justify'?<AlignJustify/>:<AlignLeft/>}<select aria-label={text('Выравнивание текста','Text alignment')} title={text('Выравнивание текста','Text alignment')} disabled={readonly} value={alignment} onChange={event=>run(e=>e.chain().focus().setTextAlign(event.target.value).run())}><option value="left">{text('По левому краю','Align left')}</option><option value="center">{text('По центру','Center')}</option><option value="right">{text('По правому краю','Align right')}</option><option value="justify">{text('По ширине','Justify')}</option></select></span>
         </div>
       </NoteToolStrip>}
-      {focusMode&&!props.split ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
+      {showCountryTabs ? <div className="record-country-tabs" ref={countryTabsRef} role="group" aria-label={text('Страны с записями','Countries with notes')}>
         {countryTabs.map(country=><div className="record-country-tab-wrap" key={country.id} onContextMenu={event=>{if(!country.canPin)return;event.preventDefault();setCountryMenu({id:country.id,x:Math.min(event.clientX,window.innerWidth-190),y:Math.min(event.clientY,window.innerHeight-50)})}}><button type="button" className="record-country-tab" aria-current={country.id===id} aria-label={country.name} title={country.name} onClick={()=>onSelectCountry(country.id)}><FlagImage code={country.code} width={21} alt=""/><span>{country.name}</span></button>{country.canPin&&<button type="button" className="record-country-pin-button" aria-pressed={country.pinned} aria-label={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} title={country.pinned?text('Открепить страну','Unpin country'):text('Закрепить страну','Pin country')} onClick={()=>onTogglePin(country.id)}><NotePinIcon size={10} filled={country.pinned}/></button>}</div>)}
       </div> : null}
       <div className="record-editor-layout">
+        <button type="button" data-record-tool="atlas-header" aria-pressed={props.headerHidden}
+          title={headerToggleLabel} aria-label={headerToggleLabel} onClick={props.onToggleHeader}>
+          {props.headerHidden?<PanelTopOpen/>:<PanelTopClose/>}
+        </button>
         <button type="button" data-record-tool="split" disabled={!props.canSplit} onClick={props.onSplit}
           title={text('Открыть запись рядом','Open note side by side')} aria-label={text('Открыть запись рядом','Open note side by side')}><Columns2/></button>
         <button type="button" data-record-tool="focus" aria-pressed={focusMode}

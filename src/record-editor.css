@@ -174,7 +174,10 @@
 .note-dock .record-format-bar button{cursor:pointer}
 .note-dock .record-format-bar button:disabled{opacity:.35;cursor:default}
 .note-dock .record-format-bar button:hover:not(:disabled){background:var(--panel2)}
-.note-dock .record-format-bar .record-country-tabs{display:none}
+.dock-head[data-notes-header-hidden]{display:none}
+.record-format-bar .record-country-tabs{flex:0 1 auto;width:max-content;max-width:min(360px,28%);min-width:76px;margin-inline-start:auto}
+.note-dock .record-format-bar .record-country-tabs{max-width:90px}
+.note-dock .record-country-tab span{display:none}
 .dock[data-moving-tools] .note-dock:empty,.dock[data-moving-tools]:has(.note-dock:not(:empty)) .records-workspace:before{
   content:"";height:37px;border:1px dashed var(--record-note);background:color-mix(in srgb,var(--record-note) 12%,transparent);border-radius:6px;pointer-events:none}
 .dock[data-moving-tools]:has(.note-dock:not(:empty)) .records-workspace{position:relative}

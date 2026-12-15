@@ -20,7 +20,7 @@ const COLLAPSE_AT=140
 const HIDE_AT=16
 const SIDEBAR_WIDTH_KEY='world-atlas-notes-sidebar-width'
 
-type Props={noteDock:HTMLDivElement|null;places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void}
+type Props={noteDock:HTMLDivElement|null;headerHidden:boolean;setHeaderHidden:(hidden:boolean)=>void;places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean;isFullscreen:boolean;onToggleFullscreen:()=>void}
 
 export default function RecordsPanel(props:Props) {
   const {places,draft,selectedId,focusRequest,onFocusHandled,language,getLabel,getFlagCode,getCategoryLabel,getCategoryColor,onSelect,onChange,onLocate}=props
@@ -63,9 +63,12 @@ export default function RecordsPanel(props:Props) {
     return [...new Set(layout.ids.filter((id):id is string=>typeof id==='string'))].slice(0,4)
   })
   const [docked,setDocked]=useState(()=>readWorkspaceJson(storage,'world-atlas-note-toolbar',false))
+  const toolbarDocked=docked&&!props.headerHidden
   const moveToolbar=()=>{
-    try{storage.setItem('world-atlas-note-toolbar',JSON.stringify(!docked))}catch{}
-    setDocked(!docked)
+    const next=!toolbarDocked
+    if(next&&props.headerHidden)props.setHeaderHidden(false)
+    try{storage.setItem('world-atlas-note-toolbar',JSON.stringify(next))}catch{}
+    setDocked(next)
   }
   const [toolHost,setToolHost]=useState<HTMLDivElement|null>(null)
   const [solo,setSolo]=useState(false)
@@ -277,8 +280,10 @@ export default function RecordsPanel(props:Props) {
                 countSlotId={`${sidebarId}-count-${place.id}`}
                 onFocusHandled={onFocusHandled} note={place.note||''} noteHtml={place.noteHtml}
                 language={language} lightMode={props.lightMode} focusMode={focusMode} setFocusMode={setFocusMode}
-                active={current} split={split} toolHost={docked?props.noteDock:toolHost}
-                docked={docked} moveToolbar={moveToolbar} canSplit={canSplit}
+                active={current} split={split} toolHost={toolbarDocked?props.noteDock:toolHost}
+                docked={toolbarDocked} moveToolbar={moveToolbar} canSplit={canSplit}
+                showCountryTabs={focusMode||collapsed} headerHidden={props.headerHidden}
+                onToggleHeader={()=>props.setHeaderHidden(!props.headerHidden)}
                 onSplit={()=>{setPickerQuery('');setPickerMode(pickerMode==='split'?null:'split')}}
                 onFindCountry={()=>{setPickerQuery('');setPickerMode(pickerMode==='select'?null:'select')}}
                 countryTabs={listed.map(item=>({id:item.id,name:getLabel(item),code:getFlagCode(item),pinned:pinnedCountries.includes(item.id),canPin:item.id!==draft?.id}))}
