@@ -16,7 +16,7 @@ import Image from '@tiptap/extension-image'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import { Placeholder } from '@tiptap/extensions'
-import { PanelTopClose, PanelTopOpen, GripVertical, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Columns2, Code2, FilePlus2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Minus, PencilRuler, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
+import { PanelTopClose, PanelTopOpen, GripVertical, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, BookOpen, Braces, Check, Code2, FilePlus2, Heading2, Heading3, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, ListTodo, Minus, PencilRuler, TextCursorInput, PanelLeftClose, PanelLeftOpen, Quote, Redo2, Search, Strikethrough, Subscript as SubscriptIcon, Superscript as SuperscriptIcon, Table2, Type, Underline, Undo2, X } from 'lucide-react'
 import { cleanNoteHtml, initialNoteHtml, safeNoteImage, safeNoteLink } from './noteFormatting'
 import './record-editor.css'
 import { NoteToolStrip } from './NoteToolStrip'
@@ -380,7 +380,12 @@ export default function RecordEditor(props:Props) {
           {props.headerHidden?<PanelTopOpen/>:<PanelTopClose/>}
         </button>
         <button type="button" data-record-tool="split" disabled={!props.canSplit} onClick={props.onSplit}
-          title={text('Открыть запись рядом','Open note side by side')} aria-label={text('Открыть запись рядом','Open note side by side')}><Columns2/></button>
+          title={text('Открыть запись рядом','Open note side by side')} aria-label={text('Открыть запись рядом','Open note side by side')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 6H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M11 6v16"/>
+            <path d="M18 2v6m-3-3h6"/>
+          </svg>
+        </button>
         <button type="button" data-record-tool="focus" aria-pressed={focusMode}
           title={text(focusMode?'Показать список стран':'Сосредоточиться на записи',focusMode?'Show countries':'Focus on note')}
           aria-label={text('Скрыть или показать список стран','Toggle country list')}
