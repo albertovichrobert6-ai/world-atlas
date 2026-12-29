@@ -107,17 +107,6 @@
 
 .country-sheet .country-head-action:hover { color: var(--card-text); }
 .country-sheet .country-compare[aria-pressed=true] { color: var(--card-accent); }
-.country-sheet .country-favorite[aria-pressed=true] { color: #e95738; }
-.country-favorite svg {
-  fill: transparent;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linejoin: round;
-  transition: stroke 180ms ease 185ms;
-  overflow: visible;
-}
-.country-favorite[aria-pressed=true] svg { fill: currentColor; }
-
 .country-rating-row {
   display: flex;
   align-items: center;
@@ -171,14 +160,16 @@
 .country-star-fill {
   fill: #e95738;
   stroke: none;
-  opacity: clamp(0, var(--country-rating-visual) * .6 - var(--country-star-index), 1);
+  /* Only the leading star is partially painted. Keep its silhouette visible. */
+  --fraction: clamp(0, var(--country-rating-visual) * .6 - var(--country-star-index), 1);
+  clip-path: inset(0 calc(100% - var(--fraction) * 100%) 0 0);
 }
 .country-rating-value {
   position: relative;
   display: grid;
   grid-column: 2;
   grid-row: 1;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
 }
 .country-rating-value > * { grid-area: 1 / 1; }
@@ -209,7 +200,7 @@
   outline: none;
 }
 
-.country-rating-number:focus, .country-note-widget textarea:focus { border-color: var(--card-accent); }
+.country-rating-number:hover, .country-rating-number:focus, .country-note-widget textarea:focus { border-color: var(--card-accent); }
 
 .country-category-palette {
   --swatch-width: 29px;

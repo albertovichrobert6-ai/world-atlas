@@ -1,4 +1,4 @@
-import { AtlasActionIcon } from './AtlasActionIcon'
+import { AtlasActionIcon, FavoriteIcon } from './AtlasActionIcon'
 import { animateAtlasControl } from './atlasControlMotion'
 import { translator } from './translate'
 import { type Language } from './language'
@@ -6,7 +6,7 @@ import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
 import { createPortal } from 'react-dom'
 import { useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties } from 'react'
-import { Columns2, Rows2, GripVertical, Check, Maximize2, Minimize2, MapPin, Plus, Star, X } from 'lucide-react'
+import { Columns2, Rows2, GripVertical, Check, Maximize2, Minimize2, MapPin, Plus, X } from 'lucide-react'
 import { hasPlaceNote, noteExcerpt, type NotePlace } from './countryNotes'
 import './records.css'
 import { NoteIcon } from './NoteIcon'
@@ -218,8 +218,8 @@ export default function RecordsPanel(props:Props) {
         event.stopPropagation()
         animateAtlasControl(event, place.favorite ? 'unfavorite' : 'favorite')
         props.onToggleFavorite(place.id)
-      }}><Star size={12} fill={place.favorite?'currentColor':'none'}/></button>
-      {hasPlaceNote(place)&&<button type="button" className="records-delete-button" onPointerDown={event=>animateAtlasControl(event,'delete')} title={deleteLabel} aria-label={`${deleteLabel}: ${name}`} onClick={event=>{
+      }}><FavoriteIcon size={13}/></button>
+      {hasPlaceNote(place)&&<button type="button" className="records-delete-button" title={deleteLabel} aria-label={`${deleteLabel}: ${name}`} onClick={event=>{
         event.stopPropagation()
         if(window.confirm(text("Удалить запись о стране «{0}»? Страна останется в атласе.", "Delete the note about {0}? The country will remain in the atlas.", name)))props.onDelete(place.id)
       }}><AtlasActionIcon action="delete" size={12}/></button>}

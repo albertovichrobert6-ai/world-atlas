@@ -1,9 +1,10 @@
+import { AtlasActionIcon } from './AtlasActionIcon'
 import { translator } from './translate'
 import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Pencil, Plus, X } from 'lucide-react'
 import type { CompareCountry, Criterion, CriterionGroup } from './comparisonModel'
 import InlineName from './InlineName'
 import { MAX_COMPARISON_COUNTRIES } from './comparisonLimits'
@@ -66,7 +67,7 @@ export default function ComparisonManager(props: Props) {
               {action(text('Изменить название раздела','Edit section name'),()=>props.onEditGroup(group),<Pencil size={13}/>)}
               {action(text('Поднять раздел','Move section up'),()=>props.onMoveGroup(group.id,-1),<ArrowUp size={13}/>,groupIndex===0)}
               {action(text('Опустить раздел','Move section down'),()=>props.onMoveGroup(group.id,1),<ArrowDown size={13}/>,groupIndex===groups.length-1)}
-              {action(text('Удалить раздел','Delete section'),()=>props.onDeleteGroup(group.id),<Trash2 size={13}/>)}
+              {action(text('Удалить раздел','Delete section'),()=>props.onDeleteGroup(group.id),<AtlasActionIcon action="delete" size={13}/>)}
             </div></header>
             <label className="compare-manager-expanded"><input type="checkbox" checked={Boolean(openGroups[group.id])} onChange={()=>props.onToggleGroup(group.id)}/>{text('Раскрыт в таблице','Expanded in the table')}</label>
             {criteria.map(criterion=>{
@@ -77,7 +78,7 @@ export default function ComparisonManager(props: Props) {
                   {action(text('Изменить название критерия','Edit criterion name'),()=>props.onEditCriterion(group,criterion),<Pencil size={13}/>)}
                   {action(text('Поднять критерий','Move criterion up'),()=>props.onMoveCriterion(group.id,criterion.id,-1),<ArrowUp size={13}/>,index===0)}
                   {action(text('Опустить критерий','Move criterion down'),()=>props.onMoveCriterion(group.id,criterion.id,1),<ArrowDown size={13}/>,index===group.criteria.length-1)}
-                  {action(text('Удалить критерий','Delete criterion'),()=>props.onDeleteCriterion(group.id,criterion.id),<Trash2 size={13}/>)}
+                  {action(text('Удалить критерий','Delete criterion'),()=>props.onDeleteCriterion(group.id,criterion.id),<AtlasActionIcon action="delete" size={13}/>)}
                 </div>
                 <label className="compare-manager-transfer"><span>{text('Раздел','Section')}</span><select aria-label={`${text('Перенести критерий','Move criterion')}: ${label}`} value={group.id} onChange={event=>props.onTransferCriterion(group.id,event.target.value,criterion.id)}>{groups.map(target=><option key={target.id} value={target.id}>{groupName(target)}</option>)}</select></label>
               </div>

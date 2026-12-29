@@ -1,3 +1,4 @@
+import { FavoriteIcon } from './AtlasActionIcon'
 import { translator } from './translate'
 import { type Language, localeFor } from './language'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
@@ -231,10 +232,7 @@ export default function CountrySheet({
           setMotion({ category: mark.category, jump: false })
         }
       }}>
-      <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
-        <path d="M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z"/>
-        <path d="M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z" className="country-favorite-fill"/>
-      </svg>
+      <FavoriteIcon/>
     </button>
     <button type="button" className="country-head-action" onClick={onClose} aria-label={text('Закрыть карточку страны', 'Close country details')}>
       <X size={21} strokeWidth={1.7}/>

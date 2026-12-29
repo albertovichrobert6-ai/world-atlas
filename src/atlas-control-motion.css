@@ -3,8 +3,8 @@
   --atlas-control-time: 260ms;
 }
 
-.country-favorite svg,
-.country-favorite-fill,
+.atlas-favorite,
+.atlas-favorite-core,
 .app-settings-trigger > svg > path,
 .app-settings-trigger > svg > circle,
 .map-search-clock-minute,
@@ -12,30 +12,20 @@
   transform-box: view-box;
   transform-origin: center;
 }
-.country-favorite svg .country-favorite-fill {
-  fill: #e95738;
-  stroke: none;
-  opacity: 0;
-}
-.country-favorite[aria-pressed=true] svg > path:first-child { fill: none; }
-.country-favorite[aria-pressed=true] svg .country-favorite-fill { opacity: 1; }
-.country-sheet[data-motion=off] .country-favorite-fill { transition: none; }
+.atlas-favorite { overflow: visible; }
+.atlas-favorite-core { opacity: 0; }
+[aria-pressed=true] > .atlas-favorite .atlas-favorite-core { opacity: 1; }
 
 .atlas-action-icon { overflow: visible; }
 .atlas-trash-lid { transform-origin: 12.5% 29%; }
-.atlas-trash-piece { opacity: 0; color: #ea7a65; }
+.atlas-trash-piece { transform-box: fill-box; transform-origin: center; opacity: 0; color: #ea7a65; }
 .atlas-transfer-arrow { color: #e95738; }
 
 .map-search-clock-minute,
-.map-search-clock-hour { transition: transform 650ms cubic-bezier(.58,0,.24,1); }
+.map-search-clock-hour { transition: transform 630ms cubic-bezier(.42,0,.36,1); }
 .app-settings-trigger > svg { overflow: visible; }
 .map-search-history-toggle[aria-expanded=true] .map-search-clock-minute { transform: rotate(360deg); }
 .map-search-history-toggle[aria-expanded=true] .map-search-clock-hour { transform: rotate(180deg); }
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .atlas-trash-lid { transition: transform 160ms var(--atlas-control-ease); }
-  button:enabled:hover .atlas-trash-lid { transform: rotate(-12deg); }
-}
 
 .app-settings-transfer button,
 .workspace-backup button {
@@ -65,82 +55,55 @@
   white-space: nowrap;
 }
 .atlas-day-night {
-  position: relative;
   justify-self: end;
   width: 66px;
   height: 32px;
-  border: 1px solid var(--line);
-  overflow: hidden;
-  border-radius: 999px;
-  background: #e6e2d3;
-  cursor: pointer;
-  isolation: isolate;
 }
-.atlas-day-night-sky,
-.atlas-day-night-sky::before { position: absolute; inset: 0; pointer-events: none; }
-.atlas-day-night-sky {
-  background: linear-gradient(155deg, #263449, #101722);
-  opacity: 0;
-  transition: opacity var(--atlas-control-time) ease;
-}
-.atlas-day-night-sky::before {
-  content: '';
-  background: radial-gradient(circle at 18% 44%, #f5eafa 0 1px, transparent 1.5px),
-    radial-gradient(circle at 35% 22%, #ccdeee 0 1px, transparent 1.5px),
-    radial-gradient(circle at 45% 68%, #f5eafa 0 .8px, transparent 1.4px),
-    radial-gradient(circle at 12% 72%, #d7ecf8 0 .6px, transparent 1.2px),
-    radial-gradient(circle at 53% 37%, #e0edfa 0 .8px, transparent 1.4px);
-}
-.atlas-day-night::before {
-  content: '';
-  position: absolute;
-  right: 3px;
-  bottom: -6px;
-  width: 35px;
-  height: 15px;
-  border-radius: 50%;
-  background: #f7f4e9;
-  box-shadow: -8px -4px 0 -2px #f7f4e9, 9px -5px 0 -1px #f7f4e9;
-  transition: transform var(--atlas-control-time) var(--atlas-control-ease);
-}
-.atlas-day-night-thumb {
-  width: 24px;
-  height: 24px;
-  position: absolute;
-  top: 3px;
-  left: 3px;
+.map-topbar :is(.atlas-day-night, .projection-toggle) {
   display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #ee835b;
-  box-shadow: 0 1px 5px #0004;
-  transition: transform var(--atlas-control-time) var(--atlas-control-ease), background-color 200ms ease, color 200ms ease;
+  place-content: stretch;
+  padding: 0;
+  border: 2px solid #161511;
+  border-radius: 999px;
+  background: #f3f0e5;
+  overflow: hidden;
+  cursor: pointer;
 }
-.atlas-day-night-moon {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 31% 35%, #bbc3d2 0 2px, transparent 2.5px),
-    radial-gradient(circle at 68% 53%, #c3cada 0 3px, transparent 3.5px),
-    radial-gradient(circle at 40% 75%, #c9d2e0 0 1.6px, transparent 2px),
-    #e8edf5;
+.map-topbar :is(.atlas-day-night, .projection-toggle)[aria-checked=true] { background: #100f0d; }
+.day-night-scene { width: 100%; height: 100%; display: block; pointer-events: none; }
+.sky-disc { transition: transform 325ms cubic-bezier(.49,0,.32,1); }
+.sky-shadow {
+  transform-origin: 17px 18px;
+  transform: scale(.18);
+  transition: transform 155ms cubic-bezier(.6,0,.62,1) 145ms;
+}
+.sky-moon { opacity: 0; transition: opacity 115ms ease-in-out 110ms; }
+.sky-stars > * {
+  transform-box: fill-box;
+  transform-origin: center;
   opacity: 0;
-  transform: rotate(-42deg);
-  transition: transform var(--atlas-control-time) var(--atlas-control-ease), opacity 180ms ease;
+  transform: scale(.35);
+  transition: opacity 90ms, transform 125ms ease-in;
 }
-.atlas-day-night[aria-checked=true]::before { transform: translateY(120%); }
-.atlas-day-night[aria-checked=true] .atlas-day-night-sky { opacity: 1; }
-.atlas-day-night[aria-checked=true] .atlas-day-night-thumb { transform: translateX(34px); }
-.atlas-day-night[aria-checked=true] .atlas-day-night-moon { opacity: 1; transform: none; }
+[aria-checked=true] > .day-night-scene .sky-disc { transform: translateX(44px); }
+[aria-checked=true] > .day-night-scene .sky-shadow {
+  transform: scale(1);
+  transition: transform 150ms cubic-bezier(.53,0,.45,1) 25ms;
+}
+[aria-checked=true] > .day-night-scene .sky-moon { opacity: 1; transition-delay: 80ms; }
+[aria-checked=true] > .day-night-scene .sky-stars > * {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 120ms, transform 190ms cubic-bezier(.16,1.52,.38,1);
+  transition-delay: var(--reveal, 135ms);
+}
+.sky-stars > :nth-child(2) { --reveal: 220ms; }
+.sky-stars > :nth-child(3) { --reveal: 175ms; }
+.sky-stars > :nth-child(4) { --reveal: 110ms; }
+.sky-stars > :nth-child(5) { --reveal: 155ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-settings-trigger > svg > path,
   .map-search-clock-minute,
   .map-search-clock-hour,
-  .country-favorite svg .country-favorite-fill,
-  .atlas-day-night::before,
-  .atlas-day-night-sky,
-  .atlas-day-night-thumb,
-  .atlas-day-night-moon { transition: none; }
+  .day-night-scene * { transition: none !important; }
 }

@@ -9,7 +9,7 @@ const step = 1
 const formatters = Object.fromEntries(languages.map(({ code, locale }) => [
   code, new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
 ]))
-const normalize = (rating: number) => Math.round(Math.max(0, Math.min(maximum, rating)) / step) * step
+const normalize = (rating: number) => Math.round(Math.max(0, Math.min(maximum, rating)) * 10) / 10
 
 function pointerRating(event: PointerEvent<HTMLDivElement>) {
   const { left, width } = event.currentTarget.getBoundingClientRect()
@@ -32,12 +32,12 @@ export function CountryRating({ value, unrated, language, onCommit }: {
   onCommit: (score: number) => void
 }) {
   const pointer = useRef<number | null>(null)
-  const [dragging, setDragging] = useState(false)
+  const pressX = useRef(0)
   const [preview, setPreview] = useState<number | null>(null)
   const [draft, setDraft] = useState<string | null>(null)
   const typed = typedRating(draft)
   const savedScore = unrated ? null : normalize(value)
-  const score = preview ?? typed ?? savedScore
+  const score = preview ?? savedScore
   const formatted = formatters[language].format(score ?? 0)
   const rating = useRef<HTMLDivElement>(null)
   const counter = useRef<HTMLSpanElement>(null)
@@ -48,22 +48,25 @@ export function CountryRating({ value, unrated, language, onCommit }: {
     const container = rating.current!
     const label = counter.current!
     const from = visual.current
-    const instant = preview !== null || draft !== null || container.closest('[data-motion="off"]') ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const preference = container.closest<HTMLElement>('[data-motion]')?.dataset.motion
+    const instant = preference === 'off' ||
+      (preference !== 'on' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    const duration = preview !== null ? 90 : 1000
     const start = performance.now()
     let frame = 0
     function draw(now: number) {
-      const t = instant || from === target ? 1 : Math.min(1, Math.max(0, (now - start) / 900))
+      const t = instant || from === target ? 1 : Math.min(1, Math.max(0, (now - start) / duration))
       // Ease through the tenths and the star colours on the same timeline.
-      const progress = t < .5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3
+      const progress = t ** 3 * (10 - 15 * t + 6 * t ** 2)
       visual.current = from + (target - from) * progress
-      label.textContent = formatters[language].format(visual.current)
+      const text = formatters[language].format(visual.current)
+      if (text !== label.textContent) label.textContent = text
       container.style.setProperty('--country-rating-visual', String(visual.current))
       if (t < 1) frame = requestAnimationFrame(draw)
     }
     draw(start)
     return () => cancelAnimationFrame(frame)
-  }, [target, language, preview, draft])
+  }, [target, language, preview])
 
   const commit = (next: number) => {
     if (unrated || next !== value) onCommit(next)
@@ -73,7 +76,6 @@ export function CountryRating({ value, unrated, language, onCommit }: {
     const id = pointer.current
     pointer.current = null
     if (id !== null && slider.hasPointerCapture(id)) slider.releasePointerCapture(id)
-    setDragging(false)
     setPreview(null)
   }
 
@@ -88,7 +90,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
   return <div ref={rating} className="country-rating" data-unrated={score === null}>
     <div
       className="country-rating-stars"
-      data-dragging={dragging}
+      data-dragging={preview !== null}
       role="slider"
       tabIndex={0}
       aria-label={translate(language, 'Личная оценка страны', 'Personal country rating')}
@@ -104,10 +106,13 @@ export function CountryRating({ value, unrated, language, onCommit }: {
         event.currentTarget.focus({ preventScroll: true })
         event.currentTarget.setPointerCapture(event.pointerId)
         pointer.current = event.pointerId
-        setDragging(true)
+        pressX.current = event.clientX
       }}
       onPointerMove={event => {
-        if (pointer.current === event.pointerId && event.buttons) setPreview(pointerRating(event))
+        if (pointer.current !== event.pointerId || !event.buttons) return
+        // Tiny movements during a click must not skip the full rating animation.
+        if (preview === null && Math.abs(event.clientX - pressX.current) < 4) return
+        setPreview(pointerRating(event))
       }}
       onPointerLeave={() => { if (pointer.current === null) setPreview(null) }}
       onPointerUp={event => endPointer(event, true)}
@@ -155,7 +160,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
       inputMode="decimal"
       aria-label={translate(language, 'Оценка страны от 0 до 10', 'Country rating from 0 to 10')}
       value={draft ?? formatted}
-      onFocus={() => setPreview(null)}
+      onFocus={event => { setPreview(null); event.currentTarget.select() }}
       onChange={event => setDraft(event.currentTarget.value)}
       onBlur={() => {
         if (typed !== null) commit(typed)

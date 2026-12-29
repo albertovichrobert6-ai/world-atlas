@@ -1,7 +1,8 @@
+import { AtlasActionIcon } from './AtlasActionIcon'
 import { translate, translator } from './translate'
 import { type Language } from './language'
 import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
-import { ArrowUpRight, BringToFront, Diamond, Grid3X3, Magnet, Slash, StickyNote, Circle, Copy, Eraser, Hand, ImagePlus, Maximize2, Minimize2, Minus, MousePointer2, Pencil, Plus, Redo2, SendToBack, Square, Trash2, Type, Undo2 } from 'lucide-react'
+import { ArrowUpRight, BringToFront, Diamond, Grid3X3, Magnet, Slash, StickyNote, Circle, Copy, Eraser, Hand, ImagePlus, Maximize2, Minimize2, Minus, MousePointer2, Pencil, Plus, Redo2, SendToBack, Square, Type, Undo2 } from 'lucide-react'
 import { blankDrawing, drawingNodeAt, linkDrawingShapes, fitDrawingImage, parseDrawingScene, type DrawingScene, type DrawingShape } from './noteDrawingModel'
 import { createPortal } from 'react-dom'
 import { NoteToolStrip } from './NoteToolStrip'
@@ -296,7 +297,7 @@ export default function NoteDrawingEditor({toolbarHost,initial,initialTool='pen'
       </select></span></label>
       <label>{text('Текст','Text')}<select aria-label={text('Размер надписи','Label font size')} value={Math.round(selectedShape?.fontSize||fontSize)} onChange={event=>{const value=Number(event.target.value);setFontSize(value);if(selectedShape?.type==='text')updateShape(selectedShape.id,{fontSize:value,...textSize(selectedShape.text||'',value,selectedShape.bold)})}}>{fontSizes.map(value=><option key={value}>{value}</option>)}</select></label>
       <button type="button" data-drawing-tool="bold" title={text('Жирная надпись','Bold label')} aria-pressed={selectedShape?.type==='text'?selectedShape.bold:bold} onClick={()=>{const next=!(selectedShape?.type==='text'?selectedShape.bold:bold);setBold(next);if(selectedShape?.type==='text')updateShape(selectedShape.id,{bold:next,...textSize(selectedShape.text||'',selectedShape.fontSize||28,next)})}}><b>{translate(language, "B", "B")}</b></button>
-      <div className="drawing-object-tools">{button('front',text('На передний план','Bring to front'),<BringToFront size={16}/>,()=>reorder(true),!selectedShape)}{button('back',text('На задний план','Send to back'),<SendToBack size={16}/>,()=>reorder(false),!selectedShape)}{button('duplicate',text('Дублировать','Duplicate'),<Copy size={16}/>,duplicate,!selectedShape)}{button('delete',text('Удалить объект','Delete object'),<Trash2 size={16}/>,remove,!selectedShape)}</div>
+      <div className="drawing-object-tools">{button('front',text('На передний план','Bring to front'),<BringToFront size={16}/>,()=>reorder(true),!selectedShape)}{button('back',text('На задний план','Send to back'),<SendToBack size={16}/>,()=>reorder(false),!selectedShape)}{button('duplicate',text('Дублировать','Duplicate'),<Copy size={16}/>,duplicate,!selectedShape)}{button('delete',text('Удалить объект','Delete object'),<AtlasActionIcon action="delete" size={16}/>,remove,!selectedShape)}</div>
       <input ref={file} hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={event=>{void imageFile(event.target.files?.[0]);event.target.value=''}}/>
       </NoteToolStrip>
     </div>,toolbarHost

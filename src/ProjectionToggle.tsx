@@ -10,20 +10,31 @@ export default function ProjectionToggle({ projection, onChange, language }: {
     aria-label={text('Плоская карта', 'Flat map')}
     title={flat ? text('Переключить на глобус', 'Switch to globe') : text('Переключить на плоскую карту', 'Switch to flat map')}
     data-projection={flat ? 'mercator' : 'globe'} onClick={() => onChange(flat ? 'globe' : 'mercator')}>
-    <svg viewBox="0 0 78 38" width="78" height="38" aria-hidden="true">
-      <path fill="#ded9cc" d="M30 38Q38 32 51 29T78 14V38Z"/>
-      <g className="projection-night">
-        <path fill="#111216" d="M0 0H78V38H0Z"/>
-        <path fill="#fffbed" d="M12 7l.85 3.15L16 11l-3.15.85L12 15l-.85-3.15L8 11l3.15-.85Z M36 15l.7 2.3L39 18l-2.3.7L36 21l-.7-2.3L33 18l2.3-.7Z"/>
-        <g fill="#fffbed"><circle cx="29" cy="7" r="1.1"/><circle cx="11" cy="27" r="1"/><circle cx="22" cy="23" r="1.4"/></g>
-      </g>
-      <g className="projection-orb">
-        <circle cx="19" cy="19" r="14" fill="#e95738"/>
-        <g className="projection-moon">
-          <circle cx="19" cy="19" r="14" fill="#fffdf3"/>
-          <g fill="#e2ded6"><circle cx="14" cy="14" r="3.3"/><circle cx="23" cy="21" r="4.3"/><circle cx="15" cy="26" r="1.8"/></g>
+    <DayNightScene/>
+  </button>
+}
+
+// The expanding sky travels with the disc. Stars stay fixed to the track.
+export function DayNightScene() {
+  return <svg className="day-night-scene" viewBox="0 0 78 36" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#f3f0e5" d="M0 0h78v36H0z"/>
+    <path fill="#d9d6cd" d="M32 36Q39 30 48 28T78 13V36Z"/>
+    <g className="sky-disc">
+      <circle className="sky-shadow" cx="17" cy="18" r="68" fill="#100f0d"/>
+      <circle cx="17" cy="18" r="13.4" fill="#e75336"/>
+      <g className="sky-moon">
+        <circle cx="17" cy="18" r="13.4" fill="#fffdf4"/>
+        <g fill="#e2dfd7">
+          <circle cx="12" cy="13" r="3.3"/>
+          <circle cx="21" cy="20" r="4.3"/>
+          <circle cx="13" cy="25" r="1.8"/>
         </g>
       </g>
-    </svg>
-  </button>
+    </g>
+    <g className="sky-stars" fill="#fffdf4">
+      <path d="M12 6q.4 3.6 4 4-3.6.4-4 4-.4-3.6-4-4 3.6-.4 4-4Z"/>
+      <path d="M36 15q.3 2.7 3 3-2.7.3-3 3-.3-2.7-3-3 2.7-.3 3-3Z"/>
+      <circle cx="29" cy="7" r="1.1"/><circle cx="11" cy="27" r="1"/><circle cx="22" cy="23" r="1.4"/>
+    </g>
+  </svg>
 }
