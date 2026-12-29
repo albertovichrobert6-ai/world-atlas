@@ -267,11 +267,19 @@
   background: var(--cmp-surface); color: var(--rating-ink); font-size: 12px; font-variant-numeric: tabular-nums;
 }
 .compare-rating-entry:invalid { border-color: var(--cmp-negative); }
+@property --atlas-rating-position {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
 .compare-score-control {
+  --atlas-rating-position: var(--rating-target);
+  transition: --atlas-rating-position 160ms cubic-bezier(.23, 1, .32, 1);
   --compare-score-height: 22px;
   --compare-thumb-size: 10px;
   position: relative; flex: 1; min-width: 25px; height: var(--compare-score-height);
 }
+.compare-score-control[data-dragging] { transition-duration: 36ms; transition-timing-function: linear; }
 .compare-score-track {
   position: absolute; inset-inline: calc(var(--compare-thumb-size) / 2); top: calc(50% - 2px);
   height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--cmp-text) 12%, transparent); pointer-events: none;
@@ -283,32 +291,51 @@
 }
 .compare-cell:is([data-tone=neutral],[data-tone=equal]) .compare-data-bar,
 .compare-rating-fill { background: var(--rating-accent); }
-.compare-rating-fill { inset-inline-start: var(--rating-start); width: var(--rating-progress); }
+.compare-rating-fill {
+  inset-inline: min(var(--rating-baseline), var(--atlas-rating-position))
+    calc(100% - max(var(--rating-baseline), var(--atlas-rating-position)));
+}
+.compare-rating-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--atlas-rating-position);
+  width: var(--compare-thumb-size);
+  height: var(--compare-thumb-size);
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--cmp-bg);
+  border-radius: 50%;
+  background: var(--rating-accent);
+  transition: scale 140ms cubic-bezier(.23, 1, .32, 1);
+}
+.compare-score-control:focus-within .compare-rating-thumb { scale: 1.15; }
+@media (hover: hover) and (pointer: fine) {
+  .compare-score-control:hover .compare-rating-thumb { scale: 1.15; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compare-score-control, .compare-rating-thumb { transition: none; }
+}
+@media (forced-colors: active) {
+  .compare-rating-thumb { forced-color-adjust: none; background: Highlight; border-color: Canvas; }
+}
 .compare-direct-rating {
-  --rating-thumb-shadow: 0 0 0 1px var(--cmp-bg);
   appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: var(--compare-score-height);
   margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-y; border-radius: 6px;
 }
 .compare-direct-rating:active {
-  --rating-thumb-shadow: 0 0 0 1px var(--cmp-bg), 0 0 7px color-mix(in srgb, var(--rating-accent) 48%, transparent);
   cursor: grabbing;
 }
 .compare-workspace .compare-direct-rating:focus-visible { outline-offset: 0; }
 .compare-direct-rating::-webkit-slider-runnable-track { height: var(--compare-score-height); background: transparent; }
 .compare-direct-rating::-webkit-slider-thumb {
-  appearance: none; -webkit-appearance: none; width: var(--compare-thumb-size); height: var(--compare-thumb-size);
+  appearance: none; width: var(--compare-thumb-size); height: var(--compare-thumb-size);
   margin-top: calc((var(--compare-score-height) - var(--compare-thumb-size)) / 2);
-  border: 1px solid var(--cmp-bg); border-radius: 50%;
-  background: var(--rating-accent); box-shadow: var(--rating-thumb-shadow); transition: transform 140ms ease-out;
+  background: transparent;
 }
-.compare-direct-rating::-webkit-slider-thumb:hover { transform: scale(1.15); }
 .compare-direct-rating::-moz-range-track { height: var(--compare-score-height); background: transparent; }
 .compare-direct-rating::-moz-range-thumb {
   box-sizing: border-box; width: var(--compare-thumb-size); height: var(--compare-thumb-size);
-  border: 1px solid var(--cmp-bg); border-radius: 50%;
-  background: var(--rating-accent); box-shadow: var(--rating-thumb-shadow); transition: transform 140ms ease-out;
+  border: none; background: transparent;
 }
-.compare-direct-rating::-moz-range-thumb:hover { transform: scale(1.15); }
 .compare-group-editor > .compare-save-rating { border: 1px solid var(--cmp-you); background: var(--cmp-you); color: var(--cmp-bg); font-weight: 700; }
 .compare-editable-name { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; line-height: inherit; text-align: left; overflow-wrap: anywhere; }
 .compare-workspace .compare-editable-name, .compare-manager .compare-editable-name { cursor: text; }
@@ -464,8 +491,6 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.compare-cell,.compare-category-average,.compare-category-track > i,.compare-completion-track i,.compare-group-title > svg) { transition: none; }
   .compare-group > .compare-criterion-row { animation: none; }
-  .compare-direct-rating::-webkit-slider-thumb { transition: none; }
-  .compare-direct-rating::-moz-range-thumb { transition: none; }
 }
 
 .compare-profile-controls{flex-wrap:wrap;flex-shrink:0}.compare-profile-controls select{max-width:100%;min-width:180px;border:1px solid var(--cmp-line);border-radius:8px;background:var(--cmp-bg);color:var(--cmp-text);padding:8px;color-scheme:dark}.compare-profile-controls select option{background:#1b222a;color:#edf1f3}.compare-modal-backdrop.is-light .compare-profile-controls select{color-scheme:light}.compare-modal-backdrop.is-light .compare-profile-controls select option{background:#fff;color:#213039}

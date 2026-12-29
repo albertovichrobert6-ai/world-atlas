@@ -1,3 +1,4 @@
+import { animateAtlasControl } from './atlasControlMotion'
 import { translator } from './translate'
 import { type Language } from './language'
 import { FlagImage } from './FlagImage'
@@ -214,11 +215,10 @@ export default function RecordsPanel(props:Props) {
       <button type="button" title={locateLabel} aria-label={`${locateLabel}: ${name}`} onClick={event=>{event.stopPropagation();setPickerOpen(false);onLocate(place.id)}}><MapPin size={12}/></button>
       <button type="button" className="records-favorite-button" aria-pressed={Boolean(place.favorite)} aria-label={favoriteLabel} title={favoriteLabel} onClick={event=>{
         event.stopPropagation()
-        const icon=event.currentTarget.querySelector('svg')
-        if(icon&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)icon.animate([{transform:'scale(1)'},{transform:place.favorite?'scale(.65) rotate(-12deg)':'scale(1.45) rotate(12deg)'},{transform:'scale(1)'}],{duration:360,easing:'ease-out'})
+        animateAtlasControl(event, place.favorite ? 'unfavorite' : 'favorite')
         props.onToggleFavorite(place.id)
       }}><Star size={12} fill={place.favorite?'currentColor':'none'}/></button>
-      {hasPlaceNote(place)&&<button type="button" className="records-delete-button" title={deleteLabel} aria-label={`${deleteLabel}: ${name}`} onClick={event=>{
+      {hasPlaceNote(place)&&<button type="button" className="records-delete-button" onPointerDown={event=>animateAtlasControl(event,'delete')} title={deleteLabel} aria-label={`${deleteLabel}: ${name}`} onClick={event=>{
         event.stopPropagation()
         if(window.confirm(text("Удалить запись о стране «{0}»? Страна останется в атласе.", "Delete the note about {0}? The country will remain in the atlas.", name)))props.onDelete(place.id)
       }}><Trash2 size={12}/></button>}

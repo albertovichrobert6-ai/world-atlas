@@ -7,6 +7,7 @@ import { CountryCategoryPalette, type CategoryMotion, type CardMotionPreference 
 import { CountryCardTooltip, useCountryCardTooltip } from './CountryCardTooltip'
 import { CountryRating } from './CountryRating'
 import { CountryLanguagesFact } from './CountryLanguagesFact'
+import { animateAtlasControl } from './atlasControlMotion'
 import { savedPlaceRating } from './favoritePlaces'
 import { FlagImage } from './FlagImage'
 import type { CountryProfile } from './countryProfile'
@@ -224,11 +225,17 @@ export default function CountrySheet({
       <CompareIcon size={19}/>
     </button>}
     <button type="button" className="country-head-action country-favorite" aria-pressed={Boolean(mark.favorite)}
-      aria-label={favoriteLabel} onClick={() => {
-        if (reportSave(onCommit({ favorite: !mark.favorite }))) setMotion({ category: mark.category, jump: false })
+      aria-label={favoriteLabel} title={favoriteLabel} onClick={event => {
+        if (reportSave(onCommit({ favorite: !mark.favorite }))) {
+          animateAtlasControl(event, mark.favorite ? 'unfavorite' : 'favorite')
+          setMotion({ category: mark.category, jump: false })
+        }
       }}>
       <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
         <path d="M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z"/>
+      </svg>
+      <svg className="country-favorite-rays" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+        <path d="M16 3V0M25 7l2-2M29 16h3M25 25l2 2M16 29v3M7 25l-2 2M3 16H0M7 7 5 5"/>
       </svg>
     </button>
     <button type="button" className="country-head-action" onClick={onClose} aria-label={text('Закрыть карточку страны', 'Close country details')}>

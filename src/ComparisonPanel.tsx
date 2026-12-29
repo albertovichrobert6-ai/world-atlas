@@ -185,12 +185,10 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
   const previewRating = sliderDraft ?? displayedRating
   const sliderValue = previewRating ?? data ?? 5
   const reference = data ?? 0
-  const adjusted = previewRating ?? reference
   const ratingStyle = {
     '--rating-color': getRatingColor(previewRating ?? data),
     '--rating-baseline': `${reference * 10}%`,
-    '--rating-start': `${Math.min(reference, adjusted) * 10}%`,
-    '--rating-progress': `${Math.abs(adjusted - reference) * 10}%`,
+    '--rating-target': `${sliderValue * 10}%`,
   } as CSSProperties
   const gap = data!=null&&displayedRating!=null ? displayedRating-data : null
   const tone = gap===null?'neutral':gap>.04?'higher':gap<-.04?'lower':'equal'
@@ -265,10 +263,11 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
       </span>}
     </div>
     <div className="compare-cell-bottom">
-      <div className="compare-score-control">
+      <div className="compare-score-control" data-dragging={sliderDraft !== null || undefined}>
         <div className="compare-score-track" aria-hidden="true">
           {data!==null&&<span className="compare-data-bar"/>}
-          <span className="compare-rating-fill"/>
+          {(data !== null || previewRating !== null) && <span className="compare-rating-fill"/>}
+          <span className="compare-rating-thumb"/>
         </div>
         <input ref={ratingButton} className="compare-direct-rating" type="range" min="0" max="10" step="any" value={sliderValue}
           aria-label={`${country.name} · ${criterionLabel} · ${text('Ваша оценка','Your rating')}`}
