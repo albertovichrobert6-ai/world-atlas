@@ -4,6 +4,8 @@ import { languages, type Language } from './language'
 import { translate } from './translate'
 
 const maximum = 10
+const starCount = 5
+const starOutline = 'M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z'
 const step = 1
 const getRatingColor = createRatingColorScale([0, 2.5, 5, 7.5, 10])
 const formatters = Object.fromEntries(languages.map(({ code, locale }) => [
@@ -13,9 +15,9 @@ const normalize = (rating: number) => Math.round(Math.max(0, Math.min(maximum, r
 
 function pointerRating(event: PointerEvent<HTMLDivElement>) {
   const { left, width } = event.currentTarget.getBoundingClientRect()
-  // Each tenth of the track contains one bar; zero is reached to its left.
-  const bar = Math.floor((event.clientX - left) / width * maximum)
-  return normalize(bar + 1)
+  // Each star is worth two points, one point for each half.
+  const position = Math.floor((event.clientX - left) / width * maximum)
+  return normalize(position + 1)
 }
 
 function typedRating(draft: string | null) {
@@ -39,7 +41,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
   const savedScore = unrated ? null : normalize(value)
   const score = preview ?? typed ?? savedScore
   const formatted = formatters[language].format(score ?? 0)
-  const activeBar = preview !== null ? Math.ceil(preview) - 1 : -1
+  const activeStar = preview !== null && preview > 0 ? Math.ceil(preview / 2) - 1 : -1
 
   const commit = (next: number) => {
     if (unrated || next !== value) onCommit(next)
@@ -69,7 +71,8 @@ export function CountryRating({ value, unrated, language, onCommit }: {
   return <div className="country-rating" data-unrated={score === null}
     style={{ '--country-rating-color': getRatingColor(score) } as CSSProperties}>
     <div
-      className="country-rating-bars"
+      className="country-rating-stars"
+      style={{ '--country-star-target': (score ?? 0) / 2 } as CSSProperties}
       data-dragging={dragging}
       role="slider"
       tabIndex={0}
@@ -122,11 +125,12 @@ export function CountryRating({ value, unrated, language, onCommit }: {
         commit(normalize(next))
       }}
     >
-      {Array.from({ length: maximum }, (_, index) =>
-        <span key={index} aria-hidden="true" data-active={index === activeBar || undefined} style={{
-          '--bar-height': `${7 + 2 * index}px`,
-          '--bar-fill': Math.max(0, Math.min(1, (score ?? 0) - index)),
-        } as CSSProperties}/>,
+      {Array.from({ length: starCount }, (_, index) =>
+        <span key={index} aria-hidden="true" data-active={index === activeStar || undefined}
+          style={{ '--country-star-index': index } as CSSProperties}>
+          <svg viewBox="0 0 24 24" className="country-star-outline"><path d={starOutline}/></svg>
+          <svg viewBox="0 0 24 24" className="country-star-fill"><path d={starOutline}/></svg>
+        </span>,
       )}
     </div>
     <input

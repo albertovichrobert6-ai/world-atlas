@@ -279,7 +279,7 @@
   --compare-thumb-size: 10px;
   position: relative; flex: 1; min-width: 25px; height: var(--compare-score-height);
 }
-.compare-score-control[data-dragging] { transition-duration: 36ms; transition-timing-function: linear; }
+.compare-score-control[data-dragging] { transition-duration: 62ms; transition-timing-function: linear; }
 .compare-score-track {
   position: absolute; inset-inline: calc(var(--compare-thumb-size) / 2); top: calc(50% - 2px);
   height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--cmp-text) 12%, transparent); pointer-events: none;

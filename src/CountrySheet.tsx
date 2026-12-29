@@ -233,9 +233,7 @@ export default function CountrySheet({
       }}>
       <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
         <path d="M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z"/>
-      </svg>
-      <svg className="country-favorite-rays" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-        <path d="M16 3V0M25 7l2-2M29 16h3M25 25l2 2M16 29v3M7 25l-2 2M3 16H0M7 7 5 5"/>
+        <path d="M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z" className="country-favorite-fill"/>
       </svg>
     </button>
     <button type="button" className="country-head-action" onClick={onClose} aria-label={text('Закрыть карточку страны', 'Close country details')}>

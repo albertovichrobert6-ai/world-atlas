@@ -11,7 +11,9 @@ type SearchResult = { geometry: { coordinates: number[] }; properties: Record<st
 function RecentIcon({ size }: { size: number }) {
   return <svg className="map-search-clock" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="10" fill="currentColor"/>
-    <path className="map-search-clock-hands" d="M12 6.6v5.5l3.7 2.9" fill="none" stroke="var(--panel2)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="12" cy="12" r="7.5" fill="var(--panel2)"/>
+    <path className="map-search-clock-minute" d="M12 6.6V12" stroke="var(--green)" strokeWidth="1.65" strokeLinecap="round"/>
+    <path className="map-search-clock-hour" d="M12 12l3.7 2.9" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round"/>
   </svg>
 }
 
