@@ -24,14 +24,13 @@
 .map-topbar .map-search-history .map-search-history-remove{width:28px;min-height:28px;flex:none;display:grid;place-items:center;padding:0;margin-right:5px;color:var(--muted)}
 .map-topbar .map-search-history .map-search-history-remove:hover{color:var(--text);background:var(--line)}
 .map-topbar .header-actions{height:40px;flex:none;gap:6px}
-.map-topbar .projection-toggle{position:relative;flex:0 0 80px;width:80px;height:40px;padding:0;border:1px solid #91b6c33d;border-radius:999px;overflow:hidden;background:#193440;box-shadow:inset 0 2px 5px #0004,0 4px 12px #0002;cursor:pointer;isolation:isolate}
-.projection-toggle-scene{position:absolute;inset:0;overflow:hidden;border-radius:inherit;background:radial-gradient(ellipse at 70% 100%,#547e8b66,transparent 75%)}
-.projection-toggle-scene::before{content:'';position:absolute;inset:auto -1px -1px;height:19px;background:#68889577;clip-path:polygon(0 72%,14% 35%,28% 65%,40% 25%,55% 62%,69% 32%,83% 68%,100% 25%,100% 100%,0 100%)}
-.projection-toggle-scene::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 47% 19%,#cae1dfaa 0 .8px,transparent 1px),radial-gradient(circle at 72% 14%,#cae1df88 0 .8px,transparent 1px),radial-gradient(circle at 88% 39%,#cae1df88 0 .7px,transparent 1px);pointer-events:none}
-.projection-toggle-scene>svg{position:absolute;top:9px;color:#b5cfd2;opacity:.85}
-.projection-toggle-globe{left:10px}.projection-toggle-map{right:10px}
-.projection-toggle-thumb{position:absolute;left:3px;top:3px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#f0f6f5;color:#244752;box-shadow:0 2px 5px #0004,inset 0 1px 1px #fff;transition:transform .2s ease}
-.projection-toggle[data-projection=mercator] .projection-toggle-thumb{transform:translateX(40px)}
+.map-topbar .projection-toggle{position:relative;flex:0 0 80px;width:80px;height:40px;padding:0;border:1.75px solid #16191d;border-radius:999px;overflow:hidden;background:#f8f4e8;display:grid;place-content:center;box-shadow:inset 0 2px 5px #0004,0 4px 12px #0002;cursor:pointer;isolation:isolate}
+.projection-night{clip-path:circle(0 at 19px 19px);transition:clip-path 210ms ease-in 85ms}
+.projection-orb{transition:transform 300ms cubic-bezier(.42,0,.32,1)}
+.projection-moon{opacity:0;transition:opacity 135ms linear 80ms}
+.projection-toggle[data-projection=mercator] .projection-night{clip-path:circle(64px at 19px 19px);transition:clip-path 180ms ease-out}
+.projection-toggle[data-projection=mercator] .projection-orb{transform:translateX(40px)}
+.projection-toggle[data-projection=mercator] .projection-moon{opacity:1}
 .projection-toggle:hover{border-color:var(--green)}
 .map-topbar .lang-toggle,.map-topbar .header-actions>.icon-btn{flex:none;width:36px;height:40px;min-height:0;border-radius:11px}
 .map-topbar button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
@@ -40,6 +39,6 @@
   .map-topbar .header-actions>.icon-btn{display:none}
   .map-topbar .lang-toggle{width:34px}
 }
-@media(prefers-reduced-motion:reduce){.projection-toggle-thumb{transition:none}}
+@media(prefers-reduced-motion:reduce){.projection-toggle[data-projection] :is(.projection-night,.projection-orb,.projection-moon){transition:none}}
 
 .map-topbar .header-actions > .icon-btn.app-settings-trigger{width:40px;height:40px;border-radius:50%;padding:0}

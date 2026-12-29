@@ -13,10 +13,9 @@
   transform-origin: center;
 }
 .country-favorite svg .country-favorite-fill {
-  fill: currentColor;
+  fill: #e95738;
   stroke: none;
   opacity: 0;
-  transition: opacity 130ms ease;
 }
 .country-favorite[aria-pressed=true] svg > path:first-child { fill: none; }
 .country-favorite[aria-pressed=true] svg .country-favorite-fill { opacity: 1; }
@@ -25,17 +24,17 @@
 .atlas-action-icon { overflow: visible; }
 .atlas-trash-lid { transform-origin: 12.5% 29%; }
 .atlas-trash-piece { opacity: 0; color: #ea7a65; }
-.atlas-transfer-arrow { color: var(--green); }
+.atlas-transfer-arrow { color: #e95738; }
 
 .map-search-clock-minute,
-.map-search-clock-hour { transition: transform var(--atlas-control-time) var(--atlas-control-ease); }
-.app-settings-trigger[aria-expanded=true] > svg > circle { stroke: var(--green); }
+.map-search-clock-hour { transition: transform 650ms cubic-bezier(.58,0,.24,1); }
+.app-settings-trigger > svg { overflow: visible; }
 .map-search-history-toggle[aria-expanded=true] .map-search-clock-minute { transform: rotate(360deg); }
-.map-search-history-toggle[aria-expanded=true] .map-search-clock-hour { transform: rotate(105deg); }
+.map-search-history-toggle[aria-expanded=true] .map-search-clock-hour { transform: rotate(180deg); }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .atlas-trash-lid { transition: transform 160ms var(--atlas-control-ease); }
-  button:enabled:hover .atlas-trash-lid { transform: rotate(-20deg) translateY(-1px); }
+  button:enabled:hover .atlas-trash-lid { transform: rotate(-12deg); }
 }
 
 .app-settings-transfer button,
@@ -47,54 +46,6 @@
 }
 .app-settings-transfer button svg,
 .workspace-backup button svg { flex: none; }
-
-.projection-toggle .projection-toggle-thumb {
-  isolation: isolate;
-  transition: transform 390ms cubic-bezier(.65, 0, .35, 1);
-}
-.projection-toggle-thumb::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  z-index: -1;
-  background: #f3ac7f;
-  opacity: 0;
-  transition: opacity 310ms ease;
-}
-.projection-toggle[data-projection=mercator] .projection-toggle-thumb::before { opacity: 1; }
-
-.projection-toggle-scene {
-  background: linear-gradient(155deg, #203748, #101c29);
-}
-.projection-toggle-scene .projection-daylight {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(157deg, #faedce 0 52%, #d2e0d9 53%);
-  opacity: 0;
-  transition: opacity 390ms cubic-bezier(.65, 0, .35, 1);
-}
-.projection-toggle[data-projection=mercator] .projection-daylight { opacity: 1; }
-.projection-toggle[data-projection=mercator] .projection-toggle-scene > svg { color: #355161; }
-.projection-toggle-thumb > svg {
-  grid-area: 1 / 1;
-  transition: opacity 200ms ease, transform var(--atlas-control-time) var(--atlas-control-ease);
-}
-.projection-toggle-thumb .projection-thumb-map,
-.projection-toggle[data-projection=mercator] .projection-thumb-globe {
-  opacity: 0;
-  transform: translateY(36%) rotate(-24deg) scale(.8);
-}
-.projection-toggle[data-projection=mercator] .projection-thumb-map {
-  opacity: 1;
-  transform: none;
-}
-.projection-toggle-scene::before,
-.projection-toggle-scene::after {
-  transition: transform 390ms cubic-bezier(.65, 0, .35, 1), opacity 230ms ease;
-}
-.projection-toggle[data-projection=mercator] .projection-toggle-scene::before { transform: translate(-8%, 35%) scaleX(1.13); }
-.projection-toggle[data-projection=mercator] .projection-toggle-scene::after { opacity: 0; }
 
 .app-appearance {
   display: grid;
@@ -188,12 +139,6 @@
   .map-search-clock-minute,
   .map-search-clock-hour,
   .country-favorite svg .country-favorite-fill,
-  .projection-toggle-scene .projection-daylight,
-  .projection-toggle .projection-toggle-thumb,
-  .projection-toggle-thumb::before,
-  .projection-toggle-thumb > svg,
-  .projection-toggle-scene::before,
-  .projection-toggle-scene::after,
   .atlas-day-night::before,
   .atlas-day-night-sky,
   .atlas-day-night-thumb,

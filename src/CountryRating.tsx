@@ -1,5 +1,4 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { createRatingColorScale } from './comparisonRatingColor'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { languages, type Language } from './language'
 import { translate } from './translate'
 
@@ -7,9 +6,8 @@ const maximum = 10
 const starCount = 6
 const starOutline = 'M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z'
 const step = 1
-const getRatingColor = createRatingColorScale([0, 2.5, 5, 7.5, 10])
 const formatters = Object.fromEntries(languages.map(({ code, locale }) => [
-  code, new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+  code, new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
 ]))
 const normalize = (rating: number) => Math.round(Math.max(0, Math.min(maximum, rating)) / step) * step
 
@@ -41,7 +39,31 @@ export function CountryRating({ value, unrated, language, onCommit }: {
   const savedScore = unrated ? null : normalize(value)
   const score = preview ?? typed ?? savedScore
   const formatted = formatters[language].format(score ?? 0)
-  const activeStar = preview !== null && preview > 0 ? Math.ceil(preview / maximum * starCount) - 1 : -1
+  const rating = useRef<HTMLDivElement>(null)
+  const counter = useRef<HTMLSpanElement>(null)
+  const target = score ?? 0
+  const visual = useRef(target)
+
+  useLayoutEffect(() => {
+    const container = rating.current!
+    const label = counter.current!
+    const from = visual.current
+    const instant = preview !== null || draft !== null || container.closest('[data-motion="off"]') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const start = performance.now()
+    let frame = 0
+    function draw(now: number) {
+      const t = instant || from === target ? 1 : Math.min(1, Math.max(0, (now - start) / 900))
+      // Ease through the tenths and the star colours on the same timeline.
+      const progress = t < .5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3
+      visual.current = from + (target - from) * progress
+      label.textContent = formatters[language].format(visual.current)
+      container.style.setProperty('--country-rating-visual', String(visual.current))
+      if (t < 1) frame = requestAnimationFrame(draw)
+    }
+    draw(start)
+    return () => cancelAnimationFrame(frame)
+  }, [target, language, preview, draft])
 
   const commit = (next: number) => {
     if (unrated || next !== value) onCommit(next)
@@ -61,34 +83,9 @@ export function CountryRating({ value, unrated, language, onCommit }: {
     if (!apply) return
     const next = pointerRating(event)
     commit(next)
-    const slider = event.currentTarget
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || slider.closest('[data-motion="off"]')) return
-
-    const star = slider.children.item(Math.ceil(next / maximum * starCount) - 1)
-    if (!star) return
-    for (const animation of star.getAnimations()) {
-      if (!(animation instanceof CSSTransition)) animation.cancel()
-    }
-    star.animate([
-      { scale: '1' },
-      { scale: '1.22', offset: .43 },
-      { scale: '1' },
-    ], { duration: 290, easing: 'cubic-bezier(.23, 1, .32, 1)' })
   }
 
-  function previewPointer(event: PointerEvent<HTMLDivElement>) {
-    if (pointer.current === event.pointerId ||
-      (pointer.current === null && event.pointerType === 'mouse' && event.buttons === 0 && draft === null)) {
-      setPreview(pointerRating(event))
-    }
-  }
-
-  return <div className="country-rating" data-unrated={score === null} data-previewing={preview !== null || undefined}
-    data-dragging={dragging || undefined}
-    style={{
-      '--country-rating-color': getRatingColor(score),
-      '--country-rating-target': score ?? 0,
-    } as CSSProperties}>
+  return <div ref={rating} className="country-rating" data-unrated={score === null}>
     <div
       className="country-rating-stars"
       data-dragging={dragging}
@@ -108,10 +105,10 @@ export function CountryRating({ value, unrated, language, onCommit }: {
         event.currentTarget.setPointerCapture(event.pointerId)
         pointer.current = event.pointerId
         setDragging(true)
-        setPreview(pointerRating(event))
       }}
-      onPointerEnter={previewPointer}
-      onPointerMove={previewPointer}
+      onPointerMove={event => {
+        if (pointer.current === event.pointerId && event.buttons) setPreview(pointerRating(event))
+      }}
       onPointerLeave={() => { if (pointer.current === null) setPreview(null) }}
       onPointerUp={event => endPointer(event, true)}
       onPointerCancel={event => endPointer(event, false)}
@@ -144,7 +141,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
       }}
     >
       {Array.from({ length: starCount }, (_, index) =>
-        <span key={index} aria-hidden="true" data-active={index === activeStar || undefined}
+        <span key={index} aria-hidden="true"
           style={{ '--country-star-index': index } as CSSProperties}>
           <svg viewBox="0 0 24 24" className="country-star-outline"><path d={starOutline}/></svg>
           <svg viewBox="0 0 24 24" className="country-star-fill"><path d={starOutline}/></svg>
@@ -173,7 +170,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
         }
       }}
     />
-    <span className="country-rating-counter" aria-hidden="true"/>
+    <span ref={counter} className="country-rating-counter" aria-hidden="true"/>
     </span>
     <span className="country-rating-limit">/10</span>
   </div>

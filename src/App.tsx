@@ -62,7 +62,7 @@ import {
   Layers2, LocateFixed, Map as MapIcon, Maximize2,
   LassoSelect, MoreHorizontal, Mountain, Navigation, PanelBottom, Pencil, Pin, Plus, Ruler, Search,
   Shrink, Star, Table2, Target, Thermometer,
-  Settings, Waves, X
+  Waves, X
 } from 'lucide-react'
 
 maplibregl.addProtocol('pmtiles', new Protocol().tile)
@@ -1475,7 +1475,10 @@ export default function App() {
       <div className="header-actions"><ProjectionToggle projection={data.projection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={event=>{
         animateAtlasControl(event,'settings')
         setSettingsOpen(open=>!open)
-      }}><Settings size={21} aria-hidden="true"/></button></div>
+      }}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+        <path d="M10 1h4l.35 3 1.65.7 2.4-1.9 2.8 2.8-1.9 2.4.7 1.65 3 .35v4l-3 .35-.7 1.65 1.9 2.4-2.8 2.8-2.4-1.9-1.65.7L14 23h-4l-.35-3L8 19.3l-2.4 1.9-2.8-2.8L4.7 16 4 14.35 1 14v-4l3-.35L4.7 8 2.8 5.6l2.8-2.8L8 4.7 9.65 4Z"/>
+        <circle cx="12" cy="12" r="3.5" stroke="#e96143"/>
+      </svg></button></div>
       {settingsOpen && <section className="app-settings" aria-label={t('Настройки','Settings')}>
         <div className="app-settings-head"><b>{settingsHelp?t('Справка','Help'):t('Настройки','Settings')}</b><button type="button" aria-label={t('Закрыть','Close')} onClick={()=>{setSettingsOpen(false);setSettingsHelp(false)}}><X size={17}/></button></div>
         {settingsHelp ? <div className="app-settings-help">
