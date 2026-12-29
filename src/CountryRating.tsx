@@ -4,7 +4,7 @@ import { languages, type Language } from './language'
 import { translate } from './translate'
 
 const maximum = 10
-const starCount = 5
+const starCount = 6
 const starOutline = 'M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z'
 const step = 1
 const getRatingColor = createRatingColorScale([0, 2.5, 5, 7.5, 10])
@@ -15,7 +15,7 @@ const normalize = (rating: number) => Math.round(Math.max(0, Math.min(maximum, r
 
 function pointerRating(event: PointerEvent<HTMLDivElement>) {
   const { left, width } = event.currentTarget.getBoundingClientRect()
-  // Each star is worth two points, one point for each half.
+  // Distribute the ten selectable points across the full width of the stars.
   const position = Math.floor((event.clientX - left) / width * maximum)
   return normalize(position + 1)
 }
@@ -41,7 +41,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
   const savedScore = unrated ? null : normalize(value)
   const score = preview ?? typed ?? savedScore
   const formatted = formatters[language].format(score ?? 0)
-  const activeStar = preview !== null && preview > 0 ? Math.ceil(preview / 2) - 1 : -1
+  const activeStar = preview !== null && preview > 0 ? Math.ceil(preview / maximum * starCount) - 1 : -1
 
   const commit = (next: number) => {
     if (unrated || next !== value) onCommit(next)
@@ -58,7 +58,22 @@ export function CountryRating({ value, unrated, language, onCommit }: {
   function endPointer(event: PointerEvent<HTMLDivElement>, apply: boolean) {
     if (pointer.current !== event.pointerId) return
     clearPreview(event.currentTarget)
-    if (apply) commit(pointerRating(event))
+    if (!apply) return
+    const next = pointerRating(event)
+    commit(next)
+    const slider = event.currentTarget
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || slider.closest('[data-motion="off"]')) return
+
+    const star = slider.children.item(Math.ceil(next / maximum * starCount) - 1)
+    if (!star) return
+    for (const animation of star.getAnimations()) {
+      if (!(animation instanceof CSSTransition)) animation.cancel()
+    }
+    star.animate([
+      { scale: '1' },
+      { scale: '1.22', offset: .43 },
+      { scale: '1' },
+    ], { duration: 290, easing: 'cubic-bezier(.23, 1, .32, 1)' })
   }
 
   function previewPointer(event: PointerEvent<HTMLDivElement>) {
@@ -68,11 +83,14 @@ export function CountryRating({ value, unrated, language, onCommit }: {
     }
   }
 
-  return <div className="country-rating" data-unrated={score === null}
-    style={{ '--country-rating-color': getRatingColor(score) } as CSSProperties}>
+  return <div className="country-rating" data-unrated={score === null} data-previewing={preview !== null || undefined}
+    data-dragging={dragging || undefined}
+    style={{
+      '--country-rating-color': getRatingColor(score),
+      '--country-rating-target': score ?? 0,
+    } as CSSProperties}>
     <div
       className="country-rating-stars"
-      style={{ '--country-star-target': (score ?? 0) / 2 } as CSSProperties}
       data-dragging={dragging}
       role="slider"
       tabIndex={0}
@@ -133,6 +151,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
         </span>,
       )}
     </div>
+    <span className="country-rating-value">
     <input
       className="country-rating-number"
       type="text"
@@ -154,6 +173,8 @@ export function CountryRating({ value, unrated, language, onCommit }: {
         }
       }}
     />
+    <span className="country-rating-counter" aria-hidden="true"/>
+    </span>
     <span className="country-rating-limit">/10</span>
   </div>
 }

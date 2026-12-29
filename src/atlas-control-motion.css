@@ -6,6 +6,7 @@
 .country-favorite svg,
 .country-favorite-fill,
 .app-settings-trigger > svg > path,
+.app-settings-trigger > svg > circle,
 .map-search-clock-minute,
 .map-search-clock-hour {
   transform-box: view-box;
@@ -26,10 +27,8 @@
 .atlas-trash-piece { opacity: 0; color: #ea7a65; }
 .atlas-transfer-arrow { color: var(--green); }
 
-.app-settings-trigger > svg > path,
 .map-search-clock-minute,
 .map-search-clock-hour { transition: transform var(--atlas-control-time) var(--atlas-control-ease); }
-.app-settings-trigger[aria-expanded=true] > svg > path { transform: rotate(90deg); }
 .app-settings-trigger[aria-expanded=true] > svg > circle { stroke: var(--green); }
 .map-search-history-toggle[aria-expanded=true] .map-search-clock-minute { transform: rotate(360deg); }
 .map-search-history-toggle[aria-expanded=true] .map-search-clock-hour { transform: rotate(105deg); }
@@ -50,32 +49,51 @@
 .workspace-backup button svg { flex: none; }
 
 .projection-toggle .projection-toggle-thumb {
-  transition: transform var(--atlas-control-time) var(--atlas-control-ease);
+  isolation: isolate;
+  transition: transform 390ms cubic-bezier(.65, 0, .35, 1);
+}
+.projection-toggle-thumb::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  z-index: -1;
+  background: #f3ac7f;
+  opacity: 0;
+  transition: opacity 310ms ease;
+}
+.projection-toggle[data-projection=mercator] .projection-toggle-thumb::before { opacity: 1; }
+
+.projection-toggle-scene {
+  background: linear-gradient(155deg, #203748, #101c29);
 }
 .projection-toggle-scene .projection-daylight {
   position: absolute;
   inset: 0;
-  background: linear-gradient(155deg, #446a79, #243e4d);
+  background: linear-gradient(157deg, #faedce 0 52%, #d2e0d9 53%);
   opacity: 0;
-  transition: opacity var(--atlas-control-time) ease;
+  transition: opacity 390ms cubic-bezier(.65, 0, .35, 1);
 }
 .projection-toggle[data-projection=mercator] .projection-daylight { opacity: 1; }
+.projection-toggle[data-projection=mercator] .projection-toggle-scene > svg { color: #355161; }
 .projection-toggle-thumb > svg {
   grid-area: 1 / 1;
-  transition: opacity 160ms ease, transform var(--atlas-control-time) var(--atlas-control-ease);
+  transition: opacity 200ms ease, transform var(--atlas-control-time) var(--atlas-control-ease);
 }
 .projection-toggle-thumb .projection-thumb-map,
 .projection-toggle[data-projection=mercator] .projection-thumb-globe {
   opacity: 0;
-  transform: translateY(28%) scale(.9);
+  transform: translateY(36%) rotate(-24deg) scale(.8);
 }
 .projection-toggle[data-projection=mercator] .projection-thumb-map {
   opacity: 1;
   transform: none;
 }
 .projection-toggle-scene::before,
-.projection-toggle-scene::after { transition: transform var(--atlas-control-time) var(--atlas-control-ease), opacity 200ms ease; }
-.projection-toggle[data-projection=mercator] .projection-toggle-scene::before { transform: translateX(-6%) scaleX(1.13); }
+.projection-toggle-scene::after {
+  transition: transform 390ms cubic-bezier(.65, 0, .35, 1), opacity 230ms ease;
+}
+.projection-toggle[data-projection=mercator] .projection-toggle-scene::before { transform: translate(-8%, 35%) scaleX(1.13); }
 .projection-toggle[data-projection=mercator] .projection-toggle-scene::after { opacity: 0; }
 
 .app-appearance {
@@ -172,6 +190,7 @@
   .country-favorite svg .country-favorite-fill,
   .projection-toggle-scene .projection-daylight,
   .projection-toggle .projection-toggle-thumb,
+  .projection-toggle-thumb::before,
   .projection-toggle-thumb > svg,
   .projection-toggle-scene::before,
   .projection-toggle-scene::after,

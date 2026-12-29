@@ -1472,7 +1472,10 @@ export default function App() {
     <header className="topbar map-topbar">
       <MapSearch query={query} onQueryChange={setQuery} results={results} searching={searching} failed={searchError} activeResult={activeResult} onActiveResult={setActiveResult} onChoose={chooseResult} language={data.language}
         recentCountries={recentCountries} onChooseRecent={code => { void openCatalogCountry(code) }} onRemoveRecent={code => setRecentCountries(current => current.filter(item => item !== code))}/>
-      <div className="header-actions"><ProjectionToggle projection={data.projection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(open=>!open)}><Settings size={21} aria-hidden="true"/></button></div>
+      <div className="header-actions"><ProjectionToggle projection={data.projection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={event=>{
+        animateAtlasControl(event,'settings')
+        setSettingsOpen(open=>!open)
+      }}><Settings size={21} aria-hidden="true"/></button></div>
       {settingsOpen && <section className="app-settings" aria-label={t('Настройки','Settings')}>
         <div className="app-settings-head"><b>{settingsHelp?t('Справка','Help'):t('Настройки','Settings')}</b><button type="button" aria-label={t('Закрыть','Close')} onClick={()=>{setSettingsOpen(false);setSettingsHelp(false)}}><X size={17}/></button></div>
         {settingsHelp ? <div className="app-settings-help">

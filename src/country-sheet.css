@@ -134,32 +134,32 @@
 
 .country-rating {
   --rating-ink: var(--country-rating-color);
+  --country-rating-visual: var(--country-rating-target);
   display: flex; align-items: center; gap: 5px; flex: none;
-  transition: --country-rating-color 130ms ease-out;
+  transition: --country-rating-color 140ms ease-out, --country-rating-visual 320ms cubic-bezier(.23, 1, .32, 1);
+}
+.country-rating[data-previewing] { transition-duration: 140ms, 125ms; }
+.country-rating[data-dragging] { transition-duration: 90ms, 72ms;
 }
 .app.light .country-rating { --rating-ink: color-mix(in srgb, var(--country-rating-color) 38%, var(--card-text)); }
-@property --country-star-rating {
+@property --country-rating-visual {
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
 }
 
 .country-rating-stars {
-  --country-star-rating: var(--country-star-target);
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
-  width: clamp(94px, 36cqw, 127px);
+  width: clamp(108px, 40cqw, 152px);
   height: 27px;
   cursor: pointer;
   touch-action: none;
   user-select: none;
-  transition: --country-star-rating 210ms cubic-bezier(.23, 1, .32, 1);
 }
 .country-rating-stars[data-dragging=true] {
   cursor: ew-resize;
-  transition-duration: 70ms;
-  transition-timing-function: linear;
 }
 .country-rating-stars > span {
   position: relative;
@@ -185,9 +185,26 @@
 .country-star-fill {
   fill: var(--rating-ink);
   stroke: var(--rating-ink);
-  clip-path: inset(0 calc(100% - 100% * clamp(0, var(--country-star-rating) - var(--country-star-index), 1)) 0 0);
+  clip-path: inset(0 calc(100% - 100% * clamp(0, var(--country-rating-visual) * .6 - var(--country-star-index), 1)) 0 0);
 }
-.country-rating[data-unrated=true] .country-rating-number { color: var(--card-subtle); }
+.country-rating-value {
+  position: relative;
+  display: grid;
+  margin-left: 6px;
+}
+.country-rating-value > * { grid-area: 1 / 1; }
+.country-rating-counter {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--rating-ink);
+  font-variant-numeric: tabular-nums;
+  counter-reset: country-score calc(var(--country-rating-visual));
+}
+.country-rating-counter::before { content: counter(country-score); }
+.country-rating-value:not(:focus-within) .country-rating-number { color: transparent; }
+.country-rating-value:focus-within .country-rating-counter { visibility: hidden; }
+.country-rating[data-unrated=true] .country-rating-counter { color: var(--card-subtle); }
 
 .country-sheet[data-motion=off] :is(.country-rating, .country-rating-stars, .country-rating-stars > span) { transition: none; }
 .country-sheet[data-motion=off] .country-rating-stars > span[data-active=true] { transform: none; }
@@ -201,7 +218,6 @@
 .country-rating-number {
   width: 38px;
   height: 30px;
-  margin-left: 6px;
   padding: 0;
   border: 1px solid var(--card-line);
   border-radius: 7px;
