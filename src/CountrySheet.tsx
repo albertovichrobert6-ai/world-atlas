@@ -230,7 +230,7 @@ export default function CountrySheet({
       aria-label={favoriteLabel} title={favoriteLabel} onClick={event => {
         if (reportSave(onCommit({ favorite: !mark.favorite }))) {
           animateAtlasControl(event, mark.favorite ? 'unfavorite' : 'favorite')
-          setMotion({ category: mark.category, jump: false })
+          setMotion(mark.favorite ? null : { category: mark.category, jump: false })
         }
       }}>
       <FavoriteIcon/>

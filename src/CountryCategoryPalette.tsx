@@ -38,8 +38,8 @@ function CategorySwatch({ name, color, active, favorite, motion, motionPreferenc
     const length = tick.getTotalLength()
     const checkDelay = motion.jump ? 70 : 150
     const animations = [tick.animate([
-      { strokeDasharray: String(length), strokeDashoffset: String(length) },
-      { strokeDasharray: String(length), strokeDashoffset: '0' },
+      { strokeDasharray: String(length), strokeDashoffset: String(length), opacity: 1 },
+      { strokeDasharray: String(length), strokeDashoffset: '0', opacity: 1 },
     ], { duration: 290, delay: checkDelay, easing: 'ease-out', fill: 'backwards' })]
 
     animations.push(group.animate([

@@ -257,6 +257,7 @@
   opacity: 0;
 }
 
+.country-category-swatch[aria-pressed=false] .country-swatch-check { transition: opacity .24s ease-out; }
 .country-category-swatch[aria-pressed=true] .country-swatch-check { opacity: 1; }
 .country-swatch-check-group { transition: transform .18s; }
 .country-category-swatch[data-favorite=true] .country-swatch-circle { opacity: 0; transform: scale(.8); }

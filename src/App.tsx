@@ -49,7 +49,7 @@ import MapDrawing from './MapDrawing'
 import { CountrySizeIcon } from './CountrySizeIcon'
 import { parseMapDrawings } from './mapDrawingModel'
 import { AtlasActionIcon } from './AtlasActionIcon'
-import { animateAtlasControl } from './atlasControlMotion'
+import { animateAtlasControl, controlMotionEnabled } from './atlasControlMotion'
 import ProjectionToggle, { DayNightScene } from './ProjectionToggle'
 import './dock-layout.css'
 import { countryBounds, localCountryNameExpression, mapNameExpression, normalizeLongitude } from './mapInteractions'
@@ -831,16 +831,57 @@ export default function App() {
     appliedMapLanguage.current = { map, language: data.language }
   }, [map, mapReady, data.language])
 
-  // Save the choice immediately, but apply all map constraints together after the switch settles.
+  // Keep the map constraints in sync with the projection that is actually on screen.
+  const [requestedProjection, setRequestedProjection] = useState(data.projection)
   const [mapProjection, setMapProjection] = useState(data.projection)
   useEffect(() => {
     if (!map || !mapReady) return
-    try {
-      if (map.getProjection()?.type === mapProjection) return
-      map.setProjection({ type: mapProjection as any })
-      map.resize()
-    } catch (error) { console.error('[World Atlas projection]', error) }
-  }, [map, mapReady, mapProjection])
+    const applyProjection = () => {
+      try {
+        if (map.getProjection()?.type !== requestedProjection) {
+          map.setProjection({ type: requestedProjection as 'globe' | 'mercator' })
+          map.resize()
+        }
+        setMapProjection(requestedProjection)
+      } catch (error) { console.error('[World Atlas projection]', error) }
+    }
+
+    const viewport = map.getCanvasContainer()
+    if (map.getProjection()?.type === requestedProjection || !controlMotionEnabled(viewport)) {
+      applyProjection()
+      return
+    }
+
+    // Let the new projection's tiles settle, with a deadline for slow tile providers.
+    const dimmed = .06
+    const outgoing = viewport.animate([{ opacity: 1 }, { opacity: dimmed }], {
+      duration: 160, easing: 'ease-in-out', fill: 'forwards',
+    })
+    let incoming: Animation | undefined
+    let revealDeadline: number | undefined
+    const reveal = () => {
+      if (incoming) return
+      window.clearTimeout(revealDeadline)
+      map.off('idle', reveal)
+      incoming = viewport.animate([{ opacity: dimmed }, { opacity: 1 }], {
+        duration: 280, easing: 'ease-out',
+      })
+      outgoing.cancel()
+    }
+    outgoing.onfinish = () => {
+      map.once('idle', reveal)
+      applyProjection()
+      revealDeadline = window.setTimeout(reveal, 650)
+      map.triggerRepaint()
+    }
+    return () => {
+      outgoing.onfinish = null
+      outgoing.cancel()
+      incoming?.cancel()
+      window.clearTimeout(revealDeadline)
+      map.off('idle', reveal)
+    }
+  }, [map, mapReady, requestedProjection, data.controlMotion])
   useEffect(() => {
     if (!map || !mapReady) return
     // Keep the flat view planar: perspective exposes the edges of the finite
@@ -1476,7 +1517,7 @@ export default function App() {
     <header className="topbar map-topbar">
       <MapSearch query={query} onQueryChange={setQuery} results={results} searching={searching} failed={searchError} activeResult={activeResult} onActiveResult={setActiveResult} onChoose={chooseResult} language={data.language}
         recentCountries={recentCountries} onChooseRecent={code => { void openCatalogCountry(code) }} onRemoveRecent={code => setRecentCountries(current => current.filter(item => item !== code))}/>
-      <div className="header-actions"><ProjectionToggle projection={data.projection} onSettled={setMapProjection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={event=>{
+      <div className="header-actions"><ProjectionToggle projection={data.projection} onSettled={setRequestedProjection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={event=>{
         animateAtlasControl(event,'settings')
         setSettingsOpen(open=>!open)
       }}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
