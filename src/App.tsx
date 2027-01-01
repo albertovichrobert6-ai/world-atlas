@@ -831,19 +831,21 @@ export default function App() {
     appliedMapLanguage.current = { map, language: data.language }
   }, [map, mapReady, data.language])
 
+  // Save the choice immediately, but apply all map constraints together after the switch settles.
+  const [mapProjection, setMapProjection] = useState(data.projection)
   useEffect(() => {
     if (!map || !mapReady) return
     try {
-      if (map.getProjection()?.type === data.projection) return
-      map.setProjection({ type: data.projection as any })
+      if (map.getProjection()?.type === mapProjection) return
+      map.setProjection({ type: mapProjection as any })
       map.resize()
     } catch (error) { console.error('[World Atlas projection]', error) }
-  }, [map, mapReady, data.projection])
+  }, [map, mapReady, mapProjection])
   useEffect(() => {
     if (!map || !mapReady) return
     // Keep the flat view planar: perspective exposes the edges of the finite
     // Mercator tile square even when its zoom already fills the viewport.
-    const flat = data.projection === 'mercator'
+    const flat = mapProjection === 'mercator'
     map.setMaxPitch(flat ? 0 : 70)
     if (flat) {
       map.dragRotate.disable()
@@ -853,7 +855,7 @@ export default function App() {
       map.dragRotate.enable()
       map.touchZoomRotate.enableRotation()
     }
-    const repeatWorld = data.projection !== 'mercator' || data.worldWrap !== false
+    const repeatWorld = mapProjection !== 'mercator' || data.worldWrap !== false
     if (map.getRenderWorldCopies() !== repeatWorld) map.setRenderWorldCopies(repeatWorld)
     // Avoid exact ±180: wrapped bounds would collapse to zero width.
     const bounds = map.getMaxBounds()
@@ -863,14 +865,14 @@ export default function App() {
       const center = map.getCenter()
       if (center.lng < -180 || center.lng >= 180) map.jumpTo({ center: [normalizeLongitude(center.lng), center.lat] })
     }
-  }, [map, mapReady, data.projection, data.worldWrap])
+  }, [map, mapReady, mapProjection, data.worldWrap])
 
   useEffect(() => {
     if (!map || !mapReady) return
     // With a single Mercator world, keep it large enough to cover the viewport,
     // including when the user rotates the map or resizes the lower panel.
     const updateMinimumZoom = () => {
-      if (data.projection !== 'mercator' || data.worldWrap !== false) {
+      if (mapProjection !== 'mercator' || data.worldWrap !== false) {
         if (map.getMinZoom() !== 0) map.setMinZoom(0)
         return
       }
@@ -892,7 +894,7 @@ export default function App() {
       map.off('rotate', updateMinimumZoom)
       map.off('pitch', updateMinimumZoom)
     }
-  }, [map, mapReady, data.projection, data.worldWrap])
+  }, [map, mapReady, mapProjection, data.worldWrap])
 
   useEffect(() => {
     if (map && (!dockExpanded || data.dockTab !== 'Легенда')) previewMapPinColor(map)
@@ -1474,7 +1476,7 @@ export default function App() {
     <header className="topbar map-topbar">
       <MapSearch query={query} onQueryChange={setQuery} results={results} searching={searching} failed={searchError} activeResult={activeResult} onActiveResult={setActiveResult} onChoose={chooseResult} language={data.language}
         recentCountries={recentCountries} onChooseRecent={code => { void openCatalogCountry(code) }} onRemoveRecent={code => setRecentCountries(current => current.filter(item => item !== code))}/>
-      <div className="header-actions"><ProjectionToggle projection={data.projection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={event=>{
+      <div className="header-actions"><ProjectionToggle projection={data.projection} onSettled={setMapProjection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={event=>{
         animateAtlasControl(event,'settings')
         setSettingsOpen(open=>!open)
       }}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">

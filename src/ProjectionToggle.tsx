@@ -1,12 +1,31 @@
+import { useLayoutEffect, useRef } from 'react'
 import { translator } from './translate'
 import { type Language } from './language'
 
-export default function ProjectionToggle({ projection, onChange, language }: {
+export default function ProjectionToggle({ projection, onChange, onSettled, language }: {
+  onSettled: (projection: "globe" | "mercator") => void
   projection: string; onChange: (projection: 'globe' | 'mercator') => void; language: Language
 }) {
   const flat = projection === 'mercator'
   const text = translator(language)
-  return <button type="button" className="projection-toggle" role="switch" aria-checked={flat}
+  const button = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const next = flat ? 'mercator' : 'globe'
+    // First-time shader compilation can stall the entire SVG transition.
+    // Wait for the actual scene, including the staggered stars, without a timer.
+    const animations = button.current?.querySelector('.day-night-scene')?.getAnimations({ subtree: true }) ?? []
+    if (!animations.length) {
+      onSettled(next)
+      return
+    }
+    let cancelled = false
+    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      if (!cancelled) onSettled(next)
+    })
+    return () => { cancelled = true }
+  }, [flat, onSettled])
+
+  return <button ref={button} type="button" className="projection-toggle" role="switch" aria-checked={flat}
     aria-label={text('Плоская карта', 'Flat map')}
     title={flat ? text('Переключить на глобус', 'Switch to globe') : text('Переключить на плоскую карту', 'Switch to flat map')}
     data-projection={flat ? 'mercator' : 'globe'} onClick={() => onChange(flat ? 'globe' : 'mercator')}>
