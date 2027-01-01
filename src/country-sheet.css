@@ -114,7 +114,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 9px;
-  margin: 17px 0 12px;
+  margin: 12px 0 12px;
 }
 
 .country-rating {
@@ -184,8 +184,6 @@
 .country-rating-value:not(:focus-within) .country-rating-number { color: transparent; }
 .country-rating-value:focus-within .country-rating-counter { visibility: hidden; }
 .country-rating[data-unrated=true] .country-rating-counter { color: var(--card-subtle); }
-
-.country-rating-limit { grid-row: 1; grid-column: 3; color: var(--card-muted); font-size: 11px; user-select: none; }
 
 .country-rating-number {
   width: 54px;
@@ -415,7 +413,7 @@
 .country-sheet[data-mode=mini] .country-sheet-scroll { padding-block: 13px 16px; }
 .country-sheet[data-mode=mini] .country-sheet-head { flex-wrap: wrap; }
 .country-sheet[data-mode=mini] .country-sheet-identity { flex: 1 1 130px; }
-.country-sheet[data-mode=mini] .country-rating-row { align-items: center; margin: 9px 0 0; }
+.country-sheet[data-mode=mini] .country-rating-row { align-items: center; margin: 6px 0 0; }
 .country-sheet[data-mode=mini] .country-sheet-actions { margin-inline-start: auto; }
 
 @container (max-width: 350px) {

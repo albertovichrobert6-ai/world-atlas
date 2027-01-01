@@ -176,6 +176,5 @@ export function CountryRating({ value, unrated, language, onCommit }: {
     />
     <span ref={counter} className="country-rating-counter" aria-hidden="true"/>
     </span>
-    <span className="country-rating-limit">/10</span>
   </div>
 }
