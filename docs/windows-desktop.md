@@ -1,6 +1,6 @@
 # World Atlas for Windows
 
-The [source ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) is the current download. Install Node.js 24 LTS and run `Start World Atlas.bat`. The launcher installs npm dependencies on the first run. [Source setup](../README.md#getting-started)
+The [source ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) is also available for running from source. Install Node.js 24 LTS and run `Start World Atlas.bat`. The launcher installs npm dependencies on the first run. [Source setup](../README.md#getting-started)
 
 The Windows builds include Electron and the local API. **WorldAtlas.exe** runs directly. **WorldAtlas-Setup.exe** installs for the current Windows user and creates shortcuts. Published Windows packages are listed in [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
 
@@ -9,10 +9,10 @@ The Windows builds include Electron and the local API. **WorldAtlas.exe** runs d
 | Download | Size |
 | --- | ---: |
 | Source ZIP | about 73 MiB |
-| `WorldAtlas.exe` portable build for Windows x64 | 169.65 MiB |
-| `WorldAtlas-Setup.exe` installer for Windows x64 | 179.42 MiB |
+| `WorldAtlas.exe` portable build for Windows x64 | 433.4 MiB |
+| `WorldAtlas-Setup.exe` installer for Windows x64 | 180.3 MiB |
 
-The source ZIP extracts to about **92 MiB**. Node.js, npm dependencies and profile data use additional disk space. The EXE sizes were measured in the December 9, 2026 Windows test build. [Build log](https://github.com/albertovichrobert6-ai/world-atlas/actions/runs/48314631659)
+The source ZIP extracts to about **92 MiB**. Node.js, npm dependencies and profile data use additional disk space. The EXE sizes are for World Atlas 0.1.1. The release includes checksums. These packages are unsigned, so Windows SmartScreen may show a warning.
 
 ## Data and migration
 

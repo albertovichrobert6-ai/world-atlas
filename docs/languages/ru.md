@@ -21,7 +21,7 @@
 
 ### Приложение Windows
 
-Сейчас атлас можно скачать как ZIP с исходным кодом. Инструкции по сборке и измеренные размеры файлов приведены в [руководстве для Windows](../windows-desktop.md). Опубликованные EXE появятся в разделе [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
+Скачайте последнюю сборку для Windows x64 на [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest). Для установки выберите **WorldAtlas-Setup.exe**, для запуска без установки — **WorldAtlas.exe**. Размеры файлов и перенос данных описаны в [руководстве для Windows](../windows-desktop.md).
 
 ## Возможности
 

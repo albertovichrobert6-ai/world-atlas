@@ -10,6 +10,10 @@
 
 ## Getting started
 
+### Windows app
+
+Download the latest Windows x64 release from [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest). Choose **WorldAtlas-Setup.exe** to install World Atlas with Start menu and desktop shortcuts, or **WorldAtlas.exe** to run the portable edition. The release includes SHA-256 checksums. See the [Windows guide](docs/windows-desktop.md) for profile locations, updates, and migration.
+
 ### Run from source in a desktop browser
 
 1. Download the [desktop/electron source ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/refs/heads/desktop/electron.zip) and choose **Extract All**. The download is about **73 MiB** and the extracted source is about **92 MiB**.
@@ -18,10 +22,6 @@
 4. Double-click **Start World Atlas.bat**. Keep the launcher window open while you use the atlas.
 
 If your Windows policy prevents running batch files, open a terminal in the folder containing `package.json` and run `npm.cmd ci` followed by `npm.cmd start`. The standard source launcher serves the [atlas in your browser](http://127.0.0.1:39173/). The bundled Node launcher uses port 5173 for its existing browser profile.
-
-### Windows app
-
-The source ZIP is the current download. For Windows builds, see the packaging instructions and measured download sizes in the [Windows guide](docs/windows-desktop.md). Published EXEs will appear under [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
 
 ## Features
 
@@ -69,6 +69,8 @@ The ring chart shows the average rating alongside individual country ratings, wi
 
 ## Data and storage
 
+For relocation planning, keep a shortlist in one workspace, compare published statistics with their sources and years, then record personal priorities alongside the data. For geography study, explore countries on the globe and keep country-specific notes and drawings in a separate workspace.
+
 - **Country data.** The catalog contains 250 countries and territories, with bundled facts, flags and boundaries. The country facts were reviewed on December 4, 2026. [Country facts audit](docs/country-facts-audit.md)
 - **Comparison data.** The December 5, 2026 snapshot covers 7,500 country–criterion cells. It contains 6,182 published values, of which 5,373 qualify for individual scores. The 30 criteria include 28 used in scoring and two for reference. [Comparison audit](docs/compare-verification/expansion.md) · [Methodology and API](docs/comparison-api.md)
 - **Local profiles.** Source mode uses the current browser profile. Windows packages use `%APPDATA%\WorldAtlas` and keep up to three copies of Local Storage and IndexedDB under `Backups`. Use the export and import controls in Workspaces to move a full atlas between profiles. [Windows guide](docs/windows-desktop.md)
@@ -110,3 +112,13 @@ npm.cmd run dist:installer
 Build outputs go to `dist/` and `release/`. The Windows GitHub Actions workflow builds from `desktop/electron`. Release tags start with `desktop-v`. [Build and signing guide](docs/windows-desktop.md)
 
 Flags are supplied by Flagpedia / Flagcdn and based on Wikimedia Commons artwork. [Flag artwork and attribution](docs/flags.md)
+
+## License and contributions
+
+The original World Atlas code is available under the [MIT License](LICENSE).
+Third-party dependencies, map data, imagery, flags, and statistics are subject
+to their respective upstream terms. See [flag attribution](docs/flags.md),
+[map and data notes](#data-and-storage), and
+[comparison sources](docs/comparison-api.md).
+
+Report reproducible problems or suggest features in [GitHub Issues](https://github.com/albertovichrobert6-ai/world-atlas/issues). For code changes, run `npm test` and `npm run build` before opening a pull request.
