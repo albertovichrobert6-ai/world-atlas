@@ -1,3 +1,4 @@
+import { controlMotionEnabled } from './atlasControlMotion'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { languages, type Language } from './language'
 import { translate } from './translate'
@@ -48,9 +49,7 @@ export function CountryRating({ value, unrated, language, onCommit }: {
     const container = rating.current!
     const label = counter.current!
     const from = visual.current
-    const preference = container.closest<HTMLElement>('[data-motion]')?.dataset.motion
-    const instant = preference === 'off' ||
-      (preference !== 'on' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    const instant = !controlMotionEnabled(container)
     const duration = preview !== null ? 90 : 1000
     const start = performance.now()
     let frame = 0

@@ -83,12 +83,12 @@ const preloadPanel = (key: string) => { void panelLoaders[key as keyof typeof pa
 export type Place = PlaceAddition & FavoriteFields & { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; noteHtml?:string; noteTitle?:string; score: number; customFields?: Record<string,string> }
 type CountrySelection = {code:string;lon:number;lat:number;placeId?:string;placeName?:string}
 type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
-type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: MapTheme; projection: string; worldWrap?: boolean; mapInertia: boolean; countryCardMotion: CardMotionPreference; hideScrollbars: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: Language }
+type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: MapTheme; projection: string; worldWrap?: boolean; mapInertia: boolean; countryCardMotion: CardMotionPreference; controlMotion: CardMotionPreference; hideScrollbars: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: Language }
 const keys = ['Обзор', 'Графики', 'Сравнение', 'Легенда', 'Записи', 'Таблица', 'Избранное', 'Рабочие пространства']
 const dockActions = ['locate', 'select', 'draw', 'measure', 'country-size', 'expand', 'collapse', 'fullscreen', 'layers', 'import', 'export', 'pin', 'favorites', 'compare']
 const previousDockOrder = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
 const previousDockActions = ['locate', 'select', 'measure', 'country-size', 'draw', 'layers', 'import', 'export', 'pin', 'favorites', 'compare', 'expand', 'collapse', 'fullscreen']
-const defaults: AtlasData = { places: [], placeActivity: [], category: defaultCategory, theme: DEFAULT_MAP_THEME, projection: 'globe', mapInertia: true, countryCardMotion: 'system', hideScrollbars: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
+const defaults: AtlasData = { places: [], placeActivity: [], category: defaultCategory, theme: DEFAULT_MAP_THEME, projection: 'globe', mapInertia: true, countryCardMotion: 'system', controlMotion: 'on', hideScrollbars: true, dockTab: 'Обзор', dockOrder: keys, dockActionOrder: dockActions, dockOpen: true, dockHeight: 236, pinned: false, dark: true, language: 'ru' }
 const defaultTableColumns: TableColumn[] = [
   { key: 'country', title: 'Страна', visible: true },
   { key: 'category', title: 'Категория', visible: true },
@@ -159,7 +159,7 @@ function load(storage:WorkspaceStorage): AtlasData {
     }
     const savedDockHeight=saved.dockHeight===226?defaults.dockHeight:Number(saved.dockHeight??defaults.dockHeight)
     const dockHeight=Math.max(57,Math.min(window.innerHeight,savedDockHeight))
-    return { ...defaults, ...saved, hideScrollbars: typeof saved.hideScrollbars === 'boolean' ? saved.hideScrollbars : defaults.hideScrollbars, language: isLanguage(saved.language) ? saved.language : defaults.language, theme: normalizeMapTheme(saved.theme), countryCardMotion: saved.countryCardMotion === 'on' || saved.countryCardMotion === 'off' ? saved.countryCardMotion : 'system', dockHeight, ...readCategorySettings(saved, places.filter(isCountryPlace)), places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategoryName), dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
+    return { ...defaults, ...saved, hideScrollbars: typeof saved.hideScrollbars === 'boolean' ? saved.hideScrollbars : defaults.hideScrollbars, language: isLanguage(saved.language) ? saved.language : defaults.language, theme: normalizeMapTheme(saved.theme), controlMotion: ['on','off','system'].includes(saved.controlMotion) ? saved.controlMotion : saved.countryCardMotion === 'off' ? 'off' : defaults.controlMotion, countryCardMotion: saved.countryCardMotion === 'on' || saved.countryCardMotion === 'off' ? saved.countryCardMotion : 'system', dockHeight, ...readCategorySettings(saved, places.filter(isCountryPlace)), places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategoryName), dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -1429,7 +1429,7 @@ export default function App() {
         : t('Не удалось загрузить копию данных стран','Could not import the country data backup'))
     } finally { backupImport.current = false }
   }
-  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','countryCardMotion','hideScrollbars','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
+  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','countryCardMotion','controlMotion','hideScrollbars','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
   const extraSettingKeys = ['world-atlas-map-layers','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-dock-maximized']
   function exportSettings() {
     const snapshot=dataRef.current
@@ -1447,7 +1447,9 @@ export default function App() {
       if(parsed?.type!=='world-atlas-settings'||parsed.version!==1||!parsed.settings||typeof parsed.settings!=='object'||Array.isArray(parsed.settings)||!parsed.extras||typeof parsed.extras!=='object'||Array.isArray(parsed.extras))throw Error('invalid')
       const patch:Record<string,unknown>={}
       for(const key of settingFields)if(key in parsed.settings){const value=parsed.settings[key],defaultValue=dataRef.current[key];if(value===null||typeof value!==typeof defaultValue&&defaultValue!==undefined)throw Error('invalid');if(['categories','lockedCategories','deletedCategories','tableColumns','dockOrder','dockActionOrder'].includes(key)&&!Array.isArray(value))throw Error('invalid');patch[key]=value}
-      if(patch.countryCardMotion!==undefined&&!['system','on','off'].includes(String(patch.countryCardMotion)))throw Error('invalid')
+      for (const key of ['countryCardMotion','controlMotion']) {
+        if (patch[key] !== undefined && !['system','on','off'].includes(String(patch[key]))) throw Error('invalid')
+      }
       if(patch.language!==undefined&&!isLanguage(patch.language))throw Error('invalid')
       for(const [key,value] of Object.entries(parsed.extras))if(extraSettingKeys.includes(key)&&typeof value!=='string')throw Error('invalid')
       if(!alive.current || !window.confirm(t("Применить настройки и метки из файла в «{0}»?", "Apply settings and tags to “{0}”?", workspace.current.name)))return
@@ -1462,7 +1464,7 @@ export default function App() {
   }
 
   const fullscreenLabel = dockMaximized ? t('Вернуть прежний размер панели','Restore previous panel size') : t('Развернуть панель на весь экран','Expand panel to full screen')
-  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${dockMaximized ? ' dock-maximized' : ''}${!dockMaximized && data.dockOpen && data.dockHeight >= window.innerHeight - 75 ? ' dock-overlap' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} style={{'--dock-height':dockMaximized?'100dvh':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
+  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${dockMaximized ? ' dock-maximized' : ''}${!dockMaximized && data.dockOpen && data.dockHeight >= window.innerHeight - 75 ? ' dock-overlap' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} data-control-motion={data.controlMotion} style={{'--dock-height':dockMaximized?'100dvh':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
     <div className={`map${mapSelectionMode ? ' map-select-mode' : ''}`} ref={mapNode} onPointerDown={beginMapSelection} onPointerMove={moveMapSelection} onPointerUp={endMapSelection} onPointerCancel={endMapSelection} />
     {countrySizeRequested && <Suspense fallback={null}><CountrySizeTool map={map} ready={mapReady} active={countrySizeActive} language={data.language} bottom={data.dockOpen?data.dockHeight+20:75}/></Suspense>}
     <MapDrawing key={drawingVersion} map={map} storage={storage} language={data.language} active={drawingActive} onClose={()=>setDrawingActive(false)}/>
@@ -1502,6 +1504,14 @@ export default function App() {
           </label>
           <label className="app-settings-wrap"><span>{t('Повтор карты за 180°','Repeat map past 180°')}</span><input type="checkbox" checked={data.worldWrap !== false} onChange={event=>save({worldWrap:event.target.checked})}/></label>
           <label className="app-settings-wrap"><span>{t('Инерция карты','Map inertia')}</span><input type="checkbox" checked={data.mapInertia} onChange={event=>save({mapInertia:event.target.checked})}/></label>
+          <label>
+            <span>{t('Анимации значков и оценок', 'Icon and rating animations')}</span>
+            <select value={data.controlMotion} onChange={event => save({ controlMotion: event.target.value as CardMotionPreference })}>
+              <option value="on">{t('Включены', 'On')}</option>
+              <option value="system">{t('Как в Windows', 'System setting')}</option>
+              <option value="off">{t('Выключены', 'Off')}</option>
+            </select>
+          </label>
           <label>
             <span>{t('Анимации карточки страны', 'Country card animations')}</span>
             <select value={data.countryCardMotion} onChange={event => save({ countryCardMotion: event.target.value as CardMotionPreference })}>

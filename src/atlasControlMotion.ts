@@ -12,11 +12,15 @@ function play(element: Element | null, keyframes: Keyframe[], duration = 280) {
   running.set(element, element.animate(keyframes, { duration, easing: keyframes.some(frame => frame.easing) ? 'linear' : ease }))
 }
 
+export function controlMotionEnabled(element: Element) {
+  const preference = element.closest<HTMLElement>('[data-control-motion]')?.dataset.controlMotion
+  return preference === 'on' ||
+    (preference !== 'off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
 export function animateAtlasControl(event: MouseEvent<HTMLButtonElement>, motion: ControlMotion) {
   const button = event.currentTarget
-  const preference = button.closest<HTMLElement>('[data-motion]')?.dataset.motion
-  if (event.button !== 0 || preference === 'off' ||
-    (preference !== 'on' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return
+  if (event.button !== 0 || !controlMotionEnabled(button)) return
 
   if (motion === 'settings') {
     const direction = button.getAttribute('aria-expanded') === 'true' ? -1 : 1
@@ -76,8 +80,7 @@ export function bindActionMotion(icon: SVGSVGElement, motion: Action) {
   const button = icon.closest('button, a')
   if (!button) return
   const run = () => {
-    if (button.matches(':disabled') || button.closest('[data-motion="off"]') ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (button.matches(':disabled') || !controlMotionEnabled(button)) return
     if (icon.getAnimations({ subtree: true }).some(animation => animation.playState === 'running')) return
     animateAction(icon, motion)
   }

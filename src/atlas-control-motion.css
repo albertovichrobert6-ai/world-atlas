@@ -102,8 +102,11 @@
 .sky-stars > :nth-child(4) { --reveal: 110ms; }
 .sky-stars > :nth-child(5) { --reveal: 155ms; }
 
+[data-control-motion=off] :is(.map-search-clock-minute, .map-search-clock-hour, .day-night-scene *) {
+  transition: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .map-search-clock-minute,
-  .map-search-clock-hour,
-  .day-night-scene * { transition: none !important; }
+  [data-control-motion=system] :is(.map-search-clock-minute, .map-search-clock-hour, .day-night-scene *) {
+    transition: none !important;
+  }
 }
