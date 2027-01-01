@@ -309,7 +309,7 @@ export default function CountryConstellation({ places, categories, categoryCount
     const prepareOpeningArtwork = (deadline: number) => {
       // Prepare cached artwork while bubbles and labels are still fading in.
       while (nextOpeningFlag < openingFlags.length && performance.now() < deadline) {
-        constellationFlagSprite(openingFlags[nextOpeningFlag++], true)
+        constellationFlagSprite(openingFlags[nextOpeningFlag++], true, graphSettings.size * 2 * transformRef.current.k * dpr)
       }
       while (nextOpeningCaption < nodes.length && performance.now() < deadline) {
         constellationCaptionTexture(labelInfo(nodes[nextOpeningCaption++]), Math.min(2,dpr))
@@ -421,7 +421,10 @@ export default function CountryConstellation({ places, categories, categoryCount
     const draw=()=>{
       if(!context)return
       context.setTransform(dpr,0,0,dpr,0,0)
-      context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high'
+      // Flags are prefiltered and captions are already at display resolution.
+      // Bilinear sampling keeps subpixel motion smooth without refiltering each frame.
+      context.imageSmoothingEnabled=true
+      context.imageSmoothingQuality='low'
       context.clearRect(0,0,width,height)
       const transform=transformRef.current,hovered=hoveredRef.current,activeNode=draggedNodeRef.current??hovered,activeCategory=activeNode?.place.category
       const now=performance.now()
@@ -511,7 +514,9 @@ export default function CountryConstellation({ places, categories, categoryCount
         const screenX = transform.applyX(x), screenY = transform.applyY(y)
         if(screenX < -margin || screenY < -margin || screenX > width+margin || screenY > height+margin)continue
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .56 : 1)*opacity
-        context.drawImage(constellationFlagSprite(flagCodes.get(node.id) ?? countryFlagCode(node.place.country || node.place.name),now>=simpleUntil),x-r,y-r,r*2,r*2)
+        const code = flagCodes.get(node.id) ?? countryFlagCode(node.place.country || node.place.name)
+        const sprite = constellationFlagSprite(code, now >= simpleUntil, r * 2 * transform.k * dpr)
+        context.drawImage(sprite,x-r,y-r,r*2,r*2)
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .56 : 1)*opacity
         const isSelected=selectedIdsRef.current.includes(node.id)
         context.strokeStyle=isSelected?'#ffffff':node===activeNode||node.place.favorite?colorForCategory(node.place.category,categoryColors):'rgba(229,238,242,.72)'

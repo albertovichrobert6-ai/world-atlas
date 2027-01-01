@@ -42,14 +42,20 @@ export function prepareConstellationFlag(code: string) {
   })
 }
 
-export function constellationFlagSprite(code: string, decorated: boolean) {
+export function constellationFlagSprite(code: string, decorated: boolean, diameter: number) {
   const flag = flagArtwork(code)
   const variant = decorated ? 'shaded' : 'plain'
   const cached = flag[variant]
-  if (cached) return cached
+  // Filter the source once per zoom band. Keep one size per variant, with
+  // hysteresis so small zoom changes don't rebuild every flag at the boundary.
+  if (cached && (cached.width >= diameter || cached.width === 128) &&
+      (cached.width <= diameter * 3 || cached.width === 16)) return cached
+  const size = Math.min(128, Math.max(16, 2 ** Math.ceil(Math.log2(diameter * 1.4))))
   const sprite = document.createElement('canvas')
-  sprite.width = sprite.height = 128
+  sprite.width = sprite.height = size
   const paint = sprite.getContext('2d')!
+  paint.scale(size / 128, size / 128)
+  paint.imageSmoothingQuality = 'high'
   paint.beginPath(); paint.arc(64, 64, 64, 0, Math.PI * 2); paint.clip()
   paint.fillStyle = '#25323a'; paint.fillRect(0, 0, 128, 128)
   const image = flag.image

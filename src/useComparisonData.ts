@@ -26,9 +26,11 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
   const state = selection.key === sessionKey ? selection.state
     : sessions.get(sessionKey) ?? emptyState(Boolean(key))
   const activeRef = useRef(active)
+  const pendingSelection = useRef<typeof selection | null>(null)
   const resumeRefresh = useRef<() => void>(() => {})
   useEffect(() => {
     const codes = key ? key.split(',') : []
+    pendingSelection.current = null
     let live = true
     const cached = sessions.get(sessionKey)
     let current = cached?.scores ?? []
@@ -39,7 +41,9 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
       if (!live) return
       latest = { ...latest, ...value }
       remember(sessionKey, latest)
-      setSelection({ key: sessionKey, state: latest })
+      const next = { key: sessionKey, state: latest }
+      if (activeRef.current) setSelection(next)
+      else pendingSelection.current = next
     }
     patch({ ...latest, restoring: (!cached || cached.restoring) && Boolean(codes.length), loading: false })
     const refresh = () => {
@@ -55,11 +59,18 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
           if (!live || signal.aborted) return
           const merged = mergeComparisonSnapshot(current, snapshot)
           current = merged.scores
-          patch({ scores: current, checkedAt: merged.meta.checkedAt, sourceStatus: merged.meta.status, refreshedAt: Date.now() })
-          try { await writeComparisonCache(merged); patch({ cacheError: false }) }
+          patch({ scores: current, checkedAt: merged.meta.checkedAt, sourceStatus: merged.meta.status, refreshedAt: Date.now(), loading: false })
+          try {
+            await writeComparisonCache(merged)
+            if (latest.cacheError) patch({ cacheError: false })
+          }
           catch { patch({ cacheError: true }) }
         } catch { patch({ sourceStatus: 'offline' }) }
-        finally { window.clearTimeout(timeout); patch({ loading: false }); request = null }
+        finally {
+          window.clearTimeout(timeout)
+          if (latest.loading) patch({ loading: false })
+          request = null
+        }
       })()
       return request
     }
@@ -96,7 +107,14 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
   useEffect(() => {
     const reopened = active && !activeRef.current
     activeRef.current = active
-    if (reopened) resumeRefresh.current()
+    if (reopened) {
+      if (pendingSelection.current) {
+        setSelection(pendingSelection.current)
+        pendingSelection.current = null
+      }
+      resumeRefresh.current()
+    }
   }, [active])
-  return state
+  // Show background results immediately, without rendering the hidden matrix.
+  return active && pendingSelection.current?.key === sessionKey ? pendingSelection.current.state : state
 }

@@ -164,10 +164,12 @@ function observationValue(source:DataSource,language:Language,fullPrecision=fals
   return `${source.qualifier ? source.qualifier + ' ' : ''}${formats[language].format(source.value)}`
 }
 
-function CompareCell({ country, criterionId, criterionLabel, entry, pending, user, language, onSave, onPreviewRating, onHoverCountry, personalOnly }: {
-  personalOnly?:boolean; pending:boolean; country:CompareCountry; criterionId:string; criterionLabel:string; entry?:InternetScore; user:UserScore|number|null; language:Language; onSave:(value:number|null,note:string)=>void
+const CompareCell = memo(function CompareCell({ country, criterionId, criterionLabel, entry, pending, user, language, updateUser, onPreviewRating, onHoverCountry, personalOnly }: {
+  personalOnly?:boolean; pending:boolean; country:CompareCountry; criterionId:string; criterionLabel:string; entry?:InternetScore; user:UserScore|number|null; language:Language
+  updateUser:(code:string,criterionId:string,value:number|null,note:string)=>void
   onPreviewRating:(code:string,criterionId:string,value:number|null)=>void; onHoverCountry?:(code:string|null)=>void
 }) {
+  const onSave = (value:number|null,note:string) => updateUser(country.code,criterionId,value,note)
   const userValue = typeof user === 'number' ? user : user?.value ?? null
   const userNote = typeof user === 'object' && user ? user.note || '' : ''
   const [ratingDraft,setRatingDraft] = useState<string|null>(null)
@@ -326,7 +328,7 @@ function CompareCell({ country, criterionId, criterionLabel, entry, pending, use
     </div>
 
   </div>
-}
+})
 
 const narrowCompareQuery = '(max-width: 700px)'
 function subscribeCompareWidth(callback: () => void) {
@@ -496,10 +498,10 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   }
   const patch=(value:Partial<SavedComparison>)=>setSaved(current=>({...current,...value}))
   const showNotice=(message:string)=>{setNotice(message);window.setTimeout(()=>setNotice(''),3500)}
-  const updateUser=(code:string,criterionId:string,value:number|null,note:string)=>{
+  const updateUser=useCallback((code:string,criterionId:string,value:number|null,note:string)=>{
     const updatedAt=new Date().toISOString()
     setSaved(current=>updateComparisonRating(current,code,criterionId,value,note,updatedAt))
-  }
+  },[setSaved])
   const renderRatingActions=(group?:CriterionGroup)=>{
     const groupId=group?.id??null
     const actions=ratingActions.get(groupId)
@@ -605,7 +607,11 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   const ratingCell=(country:CompareCountry,criterionId:string,criterionLabel:string,personalOnly:boolean)=>{
     const user=saved.users[country.code]?.[criterionId]??null
     const entry=personalOnly?null:scoreByKey[`${country.code}:${criterionId}`]
-    return <CompareCell key={`${profileId}:${country.code}:${criterionId}`} country={country} criterionId={criterionId} criterionLabel={criterionLabel} entry={entry} pending={!personalOnly&&countryPending(country.code)} personalOnly={personalOnly} user={user} language={language} onSave={(value,note)=>updateUser(country.code,criterionId,value,note)} onPreviewRating={previewRating} onHoverCountry={onHoverCountry}/>
+    return <CompareCell key={`${profileId}:${country.code}:${criterionId}`} country={country}
+      criterionId={criterionId} criterionLabel={criterionLabel} entry={entry}
+      pending={!personalOnly&&countryPending(country.code)} personalOnly={personalOnly}
+      user={user} language={language} updateUser={updateUser}
+      onPreviewRating={previewRating} onHoverCountry={onHoverCountry}/>
   }
   const renderMatrix=(shown:CompareCountry[],mobile=false)=><div className={`compare-matrix${mobile?' is-mobile':''}`} style={{'--compare-cols':shown.length} as React.CSSProperties}>
     <div className="compare-country-row">

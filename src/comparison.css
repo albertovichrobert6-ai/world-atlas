@@ -201,6 +201,10 @@
 .compare-matrix:not(.is-mobile) :is(.compare-summary-label,.compare-criterion-label) { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 4px 12px; padding: 8px 0 2px; }
 .compare-matrix:not(.is-mobile) .compare-summary-value { padding-block: 8px; }
 .compare-criterion-row { min-height: 54px; align-items: center; border-bottom: 1px solid var(--cmp-line); }
+.compare-desktop-matrix .compare-criterion-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 53px;
+}
 .compare-group > .compare-criterion-row { animation: compare-criterion-appear 140ms ease-out; }
 @keyframes compare-criterion-appear { from { opacity: .55; } to { opacity: 1; } }
 .compare-criterion-label { padding-right: 8px; }
