@@ -786,7 +786,7 @@ export default function CountryConstellation({ places, categories, categoryCount
       <button type="button" className="constellation-settings-toggle" onClick={()=>setSettingsOpen(value=>!value)} aria-expanded={settingsOpen} aria-label={translate(language, "Настройки графа", "Graph settings")} title={translate(language, "Настройки графа", "Graph settings")}><Settings2 size={15}/></button>
       <div><CountTooltip text={translate(language, "Число сохранённых отметок стран и территорий. Города и другие места не учитываются.", "Saved country and territory entries; cities and other places are excluded.")}><GlobeGridIcon size={15}/><b>{String(visitedCount).padStart(2,'0')}</b></CountTooltip></div>
       <div className="favorite-stat" title={translate(language, "Избранное", "Favorites")}><Star size={15} fill="currentColor"/><b>{String(favoriteCount).padStart(2,'0')}</b></div>
-      <div title={translate(language, "Средняя оценка", "Average rating")}><ChartsIcon size={15}/><b>{avgScore}<em>/10</em></b></div>
+      <div title={translate(language, "Средняя оценка", "Average rating")}><ChartsIcon size={15}/><b>{avgScore}</b></div>
     </div>
     <div className="constellation-stage" ref={stageRef}>
       <canvas className="constellation-canvas" ref={canvasRef} aria-label={translate(language, "Интерактивный граф сохранённых мест", "Interactive saved places graph")}/>
