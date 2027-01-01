@@ -21,7 +21,7 @@ Si la directiva de Windows impide ejecutar archivos por lotes, abre una terminal
 
 ### Aplicación para Windows
 
-Actualmente el código fuente se puede descargar como ZIP. Consulta las instrucciones de compilación y los tamaños medidos en la [guía para Windows](../windows-desktop.md). Los archivos EXE publicados aparecerán en [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
+Descarga la versión más reciente para Windows x64 desde [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest). Elige **WorldAtlas-Setup.exe** para instalar o **WorldAtlas.exe** para usar la versión portátil.
 
 ## Funciones
 

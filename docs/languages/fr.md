@@ -21,7 +21,7 @@ Si votre stratégie Windows interdit l’exécution des fichiers batch, ouvrez u
 
 ### Application Windows
 
-Le code source est actuellement disponible en ZIP. Le [guide Windows](../windows-desktop.md) indique comment compiler l’application et donne les tailles mesurées des fichiers. Les fichiers EXE publiés seront disponibles dans [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
+Téléchargez la dernière version pour Windows x64 sur [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest). Choisissez **WorldAtlas-Setup.exe** pour installer World Atlas ou **WorldAtlas.exe** pour la version portable.
 
 ## Fonctionnalités
 

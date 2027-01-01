@@ -21,7 +21,7 @@ Wenn deine Windows-Richtlinie Batchdateien blockiert, öffne ein Terminal im Ord
 
 ### Windows-App
 
-Der Quellcode steht derzeit als ZIP zum Download bereit. Die [Windows-Anleitung](../windows-desktop.md) enthält Build-Schritte und gemessene Dateigrößen. Veröffentlichte EXE-Dateien erscheinen unter [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
+Die aktuelle Version für Windows x64 findest du unter [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest). Verwende **WorldAtlas-Setup.exe** zur Installation oder **WorldAtlas.exe** für die portable Version.
 
 ## Funktionen
 

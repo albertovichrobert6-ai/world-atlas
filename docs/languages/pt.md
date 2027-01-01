@@ -21,7 +21,7 @@ Se a política do Windows impedir a execução de arquivos em lote, abra um term
 
 ### Aplicativo para Windows
 
-Atualmente o código-fonte está disponível em ZIP. Consulte as instruções de compilação e os tamanhos medidos no [guia para Windows](../windows-desktop.md). Os arquivos EXE publicados aparecerão em [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
+Baixe a versão mais recente para Windows x64 em [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest). Escolha **WorldAtlas-Setup.exe** para instalar ou **WorldAtlas.exe** para usar a versão portátil.
 
 ## Funcionalidades
 
