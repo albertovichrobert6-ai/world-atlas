@@ -1,3 +1,4 @@
+import { DeferredRow } from './DeferredRow'
 import { translate, translator } from './translate'
 import { languages, localeFor, type Language } from './language'
 import { FlagImage } from './FlagImage'
@@ -669,7 +670,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
         </button>
       </div>}
     </div>
-    {groups.map(group=>{
+    {groups.map((group,groupIndex)=>{
       const open=Boolean(saved.openGroups[group.id])
       return <section className="compare-group" key={group.id}>
         <div className="compare-group-heading" onClick={event=>{if(!(event.target as Element).closest('button'))openGroup(group.id)}}>
@@ -686,7 +687,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
               country={country.name} language={language}/>
           })}
         </div>
-        {open&&group.criteria.map(criterion=><div className="compare-criterion-row" key={criterion.id}>
+        {open&&group.criteria.map((criterion,index)=><DeferredRow eager={mobile||shown.length<3||(groupIndex===0&&index<4)} className="compare-criterion-row" key={criterion.id}>{ready=><>
           <div className="compare-criterion-label">
             <b><InlineName value={criterionName(criterion)} label={text('Переименовать критерий','Rename criterion')} onSave={name=>renameCriterion(group.id,criterion.id,name)}/></b>
             {!personal&&!criterion.personalOnly&&<button type="button" className="compare-source-jump"
@@ -695,9 +696,9 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
               onClick={event=>showSources(criterion.id,shown[0].code,event.currentTarget)}><BookOpen size={13} aria-hidden="true"/></button>}
           </div>
           <div className="compare-criterion-values">
-            {shown.map(country=>ratingCell(country,criterion.id,criterionName(criterion),Boolean(criterion.personalOnly)))}
+            {ready&&shown.map(country=>ratingCell(country,criterion.id,criterionName(criterion),Boolean(criterion.personalOnly)))}
           </div>
-        </div>)}
+        </>}</DeferredRow>)}
       </section>
     })}
   </div>

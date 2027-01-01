@@ -1,3 +1,4 @@
+import { DeferredRow } from './DeferredRow'
 import { AtlasActionIcon, FavoriteIcon } from './AtlasActionIcon'
 import { animateAtlasControl } from './atlasControlMotion'
 import { translator } from './translate'
@@ -247,22 +248,22 @@ export default function RecordsPanel(props:Props) {
     style={sidebarWidth===null?undefined:{'--records-sidebar-width':`${sidebarWidth}px`} as CSSProperties}
     aria-label={text('Записи о странах','Country notes')}>
     <aside className="records-sidebar" id={sidebarId}>
-      <div className="records-country-list" ref={countryList}>{listed.map(place=><div className={`records-country${selected?.id===place.id?' is-active':''}${pinnedCountries.includes(place.id)?' is-pinned':''}`} key={place.id} data-note-place={place.id} onContextMenu={event=>{if(place.id===draft?.id)return;event.preventDefault();setPinMenu({id:place.id,x:Math.max(0,Math.min(event.clientX,window.innerWidth-190)),y:Math.max(0,Math.min(event.clientY,window.innerHeight-50))})}} onClick={()=>onSelect(place.id)} style={{'--record-category':getCategoryColor(place.category)} as CSSProperties}>
+      <div className="records-country-list" ref={countryList}>{listed.map((place,index)=><DeferredRow eager={index<14||openIds.includes(place.id)} className={`records-country${selected?.id===place.id?' is-active':''}${pinnedCountries.includes(place.id)?' is-pinned':''}`} key={place.id} data-note-place={place.id} onContextMenu={event=>{if(place.id===draft?.id)return;event.preventDefault();setPinMenu({id:place.id,x:Math.max(0,Math.min(event.clientX,window.innerWidth-190)),y:Math.max(0,Math.min(event.clientY,window.innerHeight-50))})}} onClick={()=>onSelect(place.id)} style={{'--record-category':getCategoryColor(place.category)} as CSSProperties}>{ready=><>
         <button type="button" className="records-country-select" {...handle(place.id,true)}
           onDragStart={event=>event.preventDefault()}
           onClickCapture={event=>{if(event.detail&&suppressClick.current){event.stopPropagation();suppressClick.current=false}}}
           data-dragging={drag?.from===place.id} aria-label={collapsed?getLabel(place):undefined} title={collapsed?getLabel(place):undefined} aria-pressed={selected?.id===place.id}>
-          {flag(place)}
+          {ready&&flag(place)}
           <span className="records-country-copy">
             <span className="records-country-name"><b title={label(place)}>{label(place)}</b></span>
             <span className="records-country-summary">
-              <small title={place.note}>{sidebarExcerpt(place)||text('Пустая запись','Empty note')}</small>
+              <small title={ready?place.note:undefined}>{ready&&(sidebarExcerpt(place)||text('Пустая запись','Empty note'))}</small>
               {openIds.includes(place.id)&&<span id={`${sidebarId}-count-${place.id}`} className="records-country-count-slot"/>}
             </span>
           </span>
         </button>
-        {renderActions(place)}
-      </div>)}{!listed.length&&<p className="records-list-empty">{text('Ваши записи появятся здесь','Your notes will appear here')}</p>}</div>
+        {ready&&renderActions(place)}
+      </>}</DeferredRow>)}{!listed.length&&<p className="records-list-empty">{text('Ваши записи появятся здесь','Your notes will appear here')}</p>}</div>
       <div className="records-sidebar-resizer" role="separator" tabIndex={0} aria-orientation="vertical" aria-controls={sidebarId}
         aria-label={text('Ширина списка заметок','Notes sidebar width')}
         aria-valuemin={selected?0:FLAG_RAIL_WIDTH} aria-valuemax={SIDEBAR_MAX} aria-valuenow={focusMode&&selected?0:sidebarWidth??260}

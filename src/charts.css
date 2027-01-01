@@ -209,6 +209,8 @@
   scrollbar-width: thin;
 }
 .ac-timeline-day {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(4.8 * var(--ac-timeline-font) + 2 * var(--ac-timeline-row-inset) + 4px);
   display: grid;
   grid-template-columns: var(--ac-date-width) minmax(0,1fr);
   border-bottom: 1px solid var(--ac-line);

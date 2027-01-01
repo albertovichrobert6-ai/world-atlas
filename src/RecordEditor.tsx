@@ -2,7 +2,7 @@ import { translate, translator } from './translate'
 import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import { NodeSelection, type SelectionBookmark } from '@tiptap/pm/state'
@@ -84,6 +84,8 @@ export default function RecordEditor(props:Props) {
   },[countryMenu])
   const boardBookmark=useRef<SelectionBookmark|null>(null),drawingEdit=useRef<(scene:DrawingScene,position?:number,tool?:'pen'|'select'|'text',point?:{x:number;y:number})=>void>(()=>{}),imageAction=useRef<(image:HTMLImageElement,event?:MouseEvent)=>boolean>(()=>false),imageMode=useRef(false)
   changeRef.current=onChange;imageMode.current=imageTextMode
+  // Only seed a newly created editor. The sync effect below handles external edits.
+  const initialContent=useMemo(()=>initialNoteHtml(note,noteHtml),[id])
   const editor=useEditor({
     extensions:[
       StarterKit.configure({heading:{levels:[1,2,3,4,5,6]},link:{openOnClick:false,autolink:true,defaultProtocol:'https',isAllowedUri:url=>safeNoteLink(url)}}),
@@ -92,7 +94,7 @@ export default function RecordEditor(props:Props) {
       Image.configure({allowBase64:true}),Subscript,Superscript,NoteAudio,NoteLongRuns,NoteDrawing.configure({onEdit:(scene,position)=>drawingEdit.current(scene,position,'select')}),
       Placeholder.configure({placeholder:()=>translate(localeRef.current.language, 'Что вы хотите запомнить о стране «{0}»?', 'What would you like to remember about {0}?', localeRef.current.countryName)}),
     ],
-    content:initialNoteHtml(note,noteHtml),shouldRerenderOnTransaction:true,
+    content:initialContent,shouldRerenderOnTransaction:true,
     editorProps:{
       attributes:{class:'records-editor record-edit-surface',role:'textbox','aria-multiline':'true','aria-label':text("Текст записи: {0}", "Note text: {0}", countryName),lang:language,spellcheck:'true'},
       transformPastedHTML:cleanNoteHtml,

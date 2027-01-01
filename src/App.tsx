@@ -163,8 +163,14 @@ function load(storage:WorkspaceStorage): AtlasData {
   } catch { return defaults }
 }
 
+const ratingFormats = new Map<Language, Intl.NumberFormat>()
 function formatRating(score: number, language: Language) {
-  return Number(score).toLocaleString(localeFor(language), { maximumFractionDigits: 2 })
+  let formatter = ratingFormats.get(language)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 2 })
+    ratingFormats.set(language, formatter)
+  }
+  return formatter.format(Number(score))
 }
 
 export default function App() {
@@ -376,16 +382,17 @@ export default function App() {
   const tableRows = useMemo(() => {
     if (visibleDockTab !== 'Таблица') return []
     const query = normalizeSearchText(tableSearch)
+    const byName = new Intl.Collator(data.language).compare
     return countryPlaces.filter(place => {
       const matchesQuery = !query || normalizeSearchText(`${place.name} ${place.country}`).includes(query)
       const matchesCategory = !tableCategory || place.category === tableCategory
       const matchesRating = !tableRating || place.score >= Number(tableRating)
       return matchesQuery && matchesCategory && matchesRating
     }).sort((a, b) => {
-      if (tableSort === 'rating-desc') return b.score - a.score || a.name.localeCompare(b.name, data.language)
-      if (tableSort === 'rating-asc') return a.score - b.score || a.name.localeCompare(b.name, data.language)
-      if (tableSort === 'name-desc') return b.name.localeCompare(a.name, data.language)
-      return a.name.localeCompare(b.name, data.language)
+      if (tableSort === 'rating-desc') return b.score - a.score || byName(a.name, b.name)
+      if (tableSort === 'rating-asc') return a.score - b.score || byName(a.name, b.name)
+      if (tableSort === 'name-desc') return byName(b.name, a.name)
+      return byName(a.name, b.name)
     })
   }, [visibleDockTab, countryPlaces, data.language, tableSearch, tableCategory, tableRating, tableSort])
 
