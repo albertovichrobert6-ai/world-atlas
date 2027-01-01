@@ -69,11 +69,12 @@
   overflow: hidden;
   cursor: pointer;
 }
-.map-topbar :is(.atlas-day-night, .projection-toggle)[aria-checked=true] { background: #100f0d; }
+.map-topbar :is(.atlas-day-night[aria-checked=true], .projection-toggle[aria-checked=false]) {
+  background: #100f0d;
+}
 .day-night-scene { width: 100%; height: 100%; display: block; pointer-events: none; }
 .projection-globe-icon { fill: #10273f; }
-.projection-flat-icon { stroke: #465861; }
-.projection-toggle[aria-checked=true] .projection-globe-icon { fill: #c4cbd0; }
+.projection-flat-icon { stroke: #c4cbd0; }
 .projection-toggle[aria-checked=true] .projection-flat-icon { stroke: #1c2228; }
 .sky-disc { transition: transform 325ms cubic-bezier(.49,0,.32,1); }
 .sky-shadow {
@@ -90,11 +91,14 @@
   transition: opacity 90ms, transform 125ms ease-in;
 }
 [aria-checked=true] > .day-night-scene .sky-disc { transform: translateX(44px); }
-[aria-checked=true] > .day-night-scene .sky-shadow {
+:is(.atlas-day-night[aria-checked=true], .projection-toggle[aria-checked=false]) > .day-night-scene .sky-shadow {
   transform: scale(1);
   transition: transform 150ms cubic-bezier(.53,0,.45,1) 25ms;
 }
-[aria-checked=true] > .day-night-scene .sky-moon { opacity: 1; transition-delay: 80ms; }
+:is(.atlas-day-night[aria-checked=true], .projection-toggle[aria-checked=false]) > .day-night-scene .sky-moon {
+  opacity: 1;
+  transition-delay: 80ms;
+}
 [aria-checked=true] > .day-night-scene .sky-stars > * {
   opacity: 1;
   transform: scale(1);
