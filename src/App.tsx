@@ -579,6 +579,18 @@ export default function App() {
       fadeDuration: 0, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), maxTileCacheZoomLevels: 4,
     })
     activeMapRef.current = instance
+    // Reuse MapLibre's context so automatic driver fallbacks are detected too.
+    const canvas = instance.getCanvas()
+    const updateRenderer = () => {
+      const gl = canvas.getContext('webgl2')
+      if (!gl) return
+      const info = gl.getExtension('WEBGL_debug_renderer_info')
+      const renderer = gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
+      const software = /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|\bwarp\b/i.test(renderer)
+      instance.getContainer().toggleAttribute('data-software-renderer', software)
+    }
+    updateRenderer()
+    instance.on('webglcontextrestored', updateRenderer)
     const countryTooltip = createMapCountryTooltip(instance.getContainer(), () => languageRef.current)
     clearCountryTooltipRef.current = countryTooltip.clear
     const rememberCamera=()=>{

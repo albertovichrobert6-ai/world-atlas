@@ -16,6 +16,13 @@ mkdirSync(profile, { recursive: true })
 app.setPath('userData', profile)
 app.setName('World Atlas')
 app.setAppUserModelId(appId)
+// Let Chromium composite on the CPU when ANGLE itself is running in software.
+// WebGL stays available to MapLibre without routing every UI layer through it.
+const angleBackend = app.commandLine.getSwitchValue('use-angle')
+if (['swiftshader', 'swiftshader-webgl', 'd3d11-warp'].includes(angleBackend) ||
+    app.commandLine.getSwitchValue('use-gl') === 'swiftshader') {
+  app.commandLine.appendSwitch('disable-gpu-compositing')
+}
 protocol.registerSchemesAsPrivileged([{ scheme, privileges: {
   standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true,
 } }])

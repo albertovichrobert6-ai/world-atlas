@@ -6,3 +6,10 @@
 /* Keep map controls behind the panel when it reaches the top bar. */
 .app.dock-overlap > .dock { z-index: 20; }
 .app.dock-overlap > .map-topbar { visibility: hidden; }
+
+/* An opaque dock keeps the animated graph independent of the map underneath. */
+.app > .map[data-software-renderer] ~ .dock {
+  backdrop-filter: none;
+  background: #13181f;
+}
+.app.light > .map[data-software-renderer] ~ .dock { background: #fafcfb; }

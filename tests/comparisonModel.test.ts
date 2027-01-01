@@ -150,7 +150,9 @@ test('a country below the coverage threshold cannot shrink the sufficient partic
   assert.deepEqual([summary.dataTotal,summary.dataCount,summary.eligibleCount,summary.lowCoverage],[0,1,3,true])
 })
 
-test('sections without shared years show available country values and preliminary totals',()=>{
+test('sections without shared years show available country values and preliminary totals',t=>{
+  // Both observations must still be valid despite being seven years apart.
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1)})
   const data=[row('AA','a1',4),row('BB','a1',8,2018)]
   const groups=[smallGroups[0]],basis=comparisonBasis(pair,data,groups)
   assert.equal(basis.criterionIds.size,0)
