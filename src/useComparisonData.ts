@@ -8,6 +8,9 @@ type ComparisonState = {
   restoring: boolean; loading: boolean; cacheError: boolean; refreshedAt?: number
 }
 const sessions = new Map<string, ComparisonState>()
+const emptyState = (restoring: boolean): ComparisonState => ({
+  scores: [], checkedAt: null, sourceStatus: null, restoring, loading: false, cacheError: false,
+})
 function remember(key: string, state: ComparisonState) {
   sessions.delete(key)
   sessions.set(key, state)
@@ -17,9 +20,11 @@ function remember(key: string, state: ComparisonState) {
 export function useComparisonData(countries: readonly string[], workspaceId: string, active: boolean) {
   const key = [...countries].sort().join(',')
   const sessionKey = JSON.stringify([workspaceId, key])
-  const [state, setState] = useState<ComparisonState>(() => sessions.get(sessionKey) ?? {
-    scores: [], checkedAt: null, sourceStatus: null, restoring: Boolean(key), loading: false, cacheError: false,
-  })
+  const [selection, setSelection] = useState(() => ({
+    key: sessionKey, state: sessions.get(sessionKey) ?? emptyState(Boolean(key)),
+  }))
+  const state = selection.key === sessionKey ? selection.state
+    : sessions.get(sessionKey) ?? emptyState(Boolean(key))
   const activeRef = useRef(active)
   const resumeRefresh = useRef<() => void>(() => {})
   useEffect(() => {
@@ -34,7 +39,7 @@ export function useComparisonData(countries: readonly string[], workspaceId: str
       if (!live) return
       latest = { ...latest, ...value }
       remember(sessionKey, latest)
-      setState(latest)
+      setSelection({ key: sessionKey, state: latest })
     }
     patch({ ...latest, restoring: (!cached || cached.restoring) && Boolean(codes.length), loading: false })
     const refresh = () => {

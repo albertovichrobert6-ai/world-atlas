@@ -26,6 +26,10 @@ import {
 } from './comparisonModel'
 
 type GroupEditor = { kind:'group'|'criterion'; groupId?:string; criterionId?:string; name:string }
+
+function ComparePlaceholder({ variant = 'score' }: { variant?: 'header' | 'score' | 'final' | 'cell' }) {
+  return <span className="compare-placeholder" data-variant={variant} aria-hidden="true"/>
+}
 const trustModes = {
   you: { value: 0, ru: 'Себе', en: 'You' },
   equal: { value: 0.5, ru: 'Поровну', en: 'Equal' },
@@ -160,8 +164,8 @@ function observationValue(source:DataSource,language:Language,fullPrecision=fals
   return `${source.qualifier ? source.qualifier + ' ' : ''}${formats[language].format(source.value)}`
 }
 
-function CompareCell({ country, criterionId, criterionLabel, entry, user, language, onSave, onPreviewRating, onHoverCountry, personalOnly }: {
-  personalOnly?:boolean; country:CompareCountry; criterionId:string; criterionLabel:string; entry?:InternetScore; user:UserScore|number|null; language:Language; onSave:(value:number|null,note:string)=>void
+function CompareCell({ country, criterionId, criterionLabel, entry, pending, user, language, onSave, onPreviewRating, onHoverCountry, personalOnly }: {
+  personalOnly?:boolean; pending:boolean; country:CompareCountry; criterionId:string; criterionLabel:string; entry?:InternetScore; user:UserScore|number|null; language:Language; onSave:(value:number|null,note:string)=>void
   onPreviewRating:(code:string,criterionId:string,value:number|null)=>void; onHoverCountry?:(code:string|null)=>void
 }) {
   const userValue = typeof user === 'number' ? user : user?.value ?? null
@@ -240,7 +244,7 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
   return <div className="compare-cell" data-criterion={criterionId} data-country={country.code} data-tone={tone} style={ratingStyle}
     onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
     <div className="compare-cell-top">
-      {observation?<span className="compare-raw-observation" title={`${observationValue(observation,language,true)} ${observationUnit(observation,language)}`}>
+      {pending ? <ComparePlaceholder variant="cell"/> : observation?<span className="compare-raw-observation compare-data-reveal" title={`${observationValue(observation,language,true)} ${observationUnit(observation,language)}`}>
         <strong>{observationValue(observation,language)}</strong><small>{observationUnit(observation,language)}</small>
       </span>:!personalOnly&&<span className="compare-no-data">{data==null?text('Нет данных','No data'):text('По данным','Data')}</span>}
       <span className="compare-observation-meta">
@@ -316,7 +320,7 @@ function CompareCell({ country, criterionId, criterionLabel, entry, user, langua
           }
           focusRatingButton()
         }}/>:null}
-      {!personalOnly&&<span className={data==null?'compare-no-data':'compare-data-value'} title={text('Оценка по данным','Data score')}>
+      {!personalOnly&&!pending&&<span className={data==null?'compare-no-data':'compare-data-value'} title={text('Оценка по данным','Data score')}>
         {data==null?(observation?text('Справочно','Reference only'):'—'):<>{formatScore(data,language)}<small> /10</small></>}
       </span>}
     </div>
@@ -386,6 +390,9 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   const sourcePanel=useRef<HTMLDetailsElement>(null)
   const sourceReturn=useRef<{button:HTMLButtonElement;top:number}|null>(null)
   const {scores:rawScores,checkedAt,loading,restoring,sourceStatus,cacheError}=useComparisonData(personal?[]:saved.countries.map(country=>country.code),storage.workspaceId,active)
+  const hasSnapshot = useMemo(() => new Set(rawScores.map(row => row.countryCode)), [rawScores])
+  const pendingData = !personal && (loading || restoring)
+  const countryPending = (code: string) => pendingData && !hasSnapshot.has(code)
   const text=translator(language)
   const groupName=(group:CriterionGroup)=>group.title===group.titleEn ? group.title : text(group.title,group.titleEn)
   const criterionName=(criterion:CriterionGroup['criteria'][number])=>criterion.label===criterion.labelEn ? criterion.label : text(criterion.label,criterion.labelEn)
@@ -569,7 +576,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
         <span className="compare-country-label">
           <span className="compare-country-marker" style={{color}} title={`${categoryLabel(country.category)||text('Без категории','No category')}${country.favorite?` · ${text('Избранное','Favorite')}`:''}`} aria-label={`${categoryLabel(country.category)||text('Без категории','No category')}${country.favorite?` · ${text('Избранное','Favorite')}`:''}`}>{country.favorite?<Star size={11} fill="currentColor" aria-hidden="true"/>:<i aria-hidden="true"/>}</span>
           <button type="button" className={`compare-country-title${data?.rank!=null?' compare-ranked-country':''}`} data-medal={rankMedal(data?.rank)} title={country.name} onClick={()=>onOpenCountry(country.code)}>{country.name}</button>
-          {data&&<span className="compare-country-score" data-limited-data={hasLimitedIndividualData(data)||undefined} title={dataLabel}>
+          {!mobile&&countryPending(country.code) ? <ComparePlaceholder variant="header"/> : data&&<span className="compare-country-score compare-data-reveal" data-limited-data={hasLimitedIndividualData(data)||undefined} title={dataLabel}>
             <HeaderScore score={dataScore} total={data} language={language}/>
             <span className="sr-only">{dataLabel}</span>
           </span>}
@@ -598,7 +605,7 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
   const ratingCell=(country:CompareCountry,criterionId:string,criterionLabel:string,personalOnly:boolean)=>{
     const user=saved.users[country.code]?.[criterionId]??null
     const entry=personalOnly?null:scoreByKey[`${country.code}:${criterionId}`]
-    return <CompareCell key={`${profileId}:${country.code}:${criterionId}`} country={country} criterionId={criterionId} criterionLabel={criterionLabel} entry={entry} personalOnly={personalOnly} user={user} language={language} onSave={(value,note)=>updateUser(country.code,criterionId,value,note)} onPreviewRating={previewRating} onHoverCountry={onHoverCountry}/>
+    return <CompareCell key={`${profileId}:${country.code}:${criterionId}`} country={country} criterionId={criterionId} criterionLabel={criterionLabel} entry={entry} pending={!personalOnly&&countryPending(country.code)} personalOnly={personalOnly} user={user} language={language} onSave={(value,note)=>updateUser(country.code,criterionId,value,note)} onPreviewRating={previewRating} onHoverCountry={onHoverCountry}/>
   }
   const renderMatrix=(shown:CompareCountry[],mobile=false)=><div className={`compare-matrix${mobile?' is-mobile':''}`} style={{'--compare-cols':shown.length} as React.CSSProperties}>
     <div className="compare-country-row">
@@ -611,9 +618,13 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
         const total=dataByCode.get(country.code)
         const coverage=scoreCoverage(total)
         return <div className="compare-summary-value" key={country.code} data-limited-data={hasLimitedIndividualData(total)||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
-          <strong>{formatDataScore(total)}</strong>
-          <DataCoverage completion={coverage.completion} inScore={coverage.inScore} dataBasis={total?.dataBasis??'none'}
-            country={country.name} language={language} onOpenCoverage={()=>showCoverage(country.code)}/>
+          {countryPending(country.code) ? <><ComparePlaceholder/><ComparePlaceholder variant="cell"/></> : <>
+            <strong className="compare-data-reveal">{formatDataScore(total)}</strong>
+            {coverage.completion.rated > 0
+              ? <DataCoverage completion={coverage.completion} inScore={coverage.inScore} dataBasis={total?.dataBasis??'none'}
+                  country={country.name} language={language} onOpenCoverage={()=>showCoverage(country.code)}/>
+              : <small>{text('Нет данных','No data')}</small>}
+          </>}
         </div>
       })}
     </div>
@@ -637,10 +648,10 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
         const total=totalByCode.get(country.code)
         const limitedData=usesStatisticalFinal&&hasLimitedIndividualData(total)
         return <div className="compare-final-score" key={country.code} data-country={country.code} data-rank={total?.rank??undefined} data-limited-data={limitedData||undefined} onMouseEnter={()=>onHoverCountry?.(country.code)} onMouseLeave={()=>onHoverCountry?.(null)}>
-          <div className="compare-final-result">
+          {usesStatisticalFinal&&countryPending(country.code) ? <ComparePlaceholder variant="final"/> : <div className="compare-final-result compare-data-reveal">
             <strong>{formatFinalScore(total)}</strong>
             <ComparisonPlace total={total} language={language} badge showProvisionalMedals={showSharedCoverageNotice} title={rankExplanation}/>
-          </div>
+          </div>}
           {limitedData&&<button type="button" className="compare-coverage-warning" onClick={()=>showCoverage(country.code)}>
             {text('Мало данных','Limited data')}
           </button>}
@@ -779,7 +790,8 @@ function ComparisonPanel({ active = true, comparison, candidates, categories, la
       {sourceObservation?.methodology&&<p>{text(sourceObservation.methodology.ru,sourceObservation.methodology.en)}</p>}
     </details>}
     </footer>
-    {(loading||restoring)&&<span className="compare-loading" aria-live="polite">{restoring?text('Восстановление данных…','Restoring data…'):text('Обновление данных…','Refreshing data…')}</span>}
+    {pendingData&&<span className="compare-loading" role="status">{countries.some(country=>countryPending(country.code))
+      ? text('Загрузка данных…','Loading data…') : text('Обновление данных…','Refreshing data…')}</span>}
     {active&&managerOpen&&<ComparisonManager key={profileId} profileControls={profileControls} groups={groups} countries={countries} openGroups={saved.openGroups} language={language} lightMode={lightMode} suspended={Boolean(groupEditor||pickerOpen)}
       onClose={()=>setManagerOpen(false)} onAddGroup={()=>setGroupEditor({kind:'group',name:''})} onAddCriterion={groupId=>setGroupEditor({kind:'criterion',groupId,name:''})}
       onEditGroup={group=>setGroupEditor({kind:'group',groupId:group.id,name:groupName(group)})} onEditCriterion={(group,criterion)=>setGroupEditor({kind:'criterion',groupId:group.id,criterionId:criterion.id,name:criterionName(criterion)})}
