@@ -1580,6 +1580,7 @@ export default function App() {
       language={data.language}
       saved={selectedCountryPlace}
       motionPreference={data.countryCardMotion}
+      controlMotion={data.controlMotion}
       categories={countrySelection.placeName || !countrySelection.code ? [] : availableCategories}
       categoryLabel={categoryLabel}
       getCategoryColor={category => colorForCategory(category, data.categoryColors)}

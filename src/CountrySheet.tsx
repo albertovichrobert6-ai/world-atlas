@@ -48,6 +48,7 @@ type Props = {
   language: Language
   saved?: CountryMark
   motionPreference: CardMotionPreference
+  controlMotion: CardMotionPreference
   categories: string[]
   categoryLabel: (value: string) => string
   getCategoryColor: (value: string) => string
@@ -59,7 +60,7 @@ type Props = {
 }
 
 export default function CountrySheet({
-  code, name, language, saved, motionPreference, categories, categoryLabel, getCategoryColor, sheetRef, onClose, onCommit, inComparison, onToggleComparison,
+  code, name, language, saved, motionPreference, controlMotion, categories, categoryLabel, getCategoryColor, sheetRef, onClose, onCommit, inComparison, onToggleComparison,
 }: Props) {
   const layout = useCountrySheetLayout(sheetRef)
   const tooltip = useCountryCardTooltip()
@@ -240,7 +241,7 @@ export default function CountrySheet({
   </div>
   const palette = categories.length > 0 && <CountryCategoryPalette categories={categories}
     selected={mark.category} favorite={Boolean(mark.favorite)} label={categoryLabel} color={getCategoryColor}
-    ariaLabel={text('Категория отметки', 'Mark category')} motion={motion} motionPreference={motionPreference}
+    ariaLabel={text('Категория отметки', 'Mark category')} motion={motion} motionPreference={controlMotion}
     tooltipHandlers={tooltip.handlers} onSelect={category => {
       if (reportSave(onCommit({ category }))) setMotion({ category, jump: true })
     }}/>

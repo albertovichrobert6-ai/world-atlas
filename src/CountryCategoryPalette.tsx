@@ -35,18 +35,18 @@ function CategorySwatch({ name, color, active, favorite, motion, motionPreferenc
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (motionPreference === 'off' || (motionPreference === 'system' && preference.matches)) return
 
-    const length = String(tick.getTotalLength())
-    tick.style.strokeDasharray = length
+    const length = tick.getTotalLength()
+    const checkDelay = motion.jump ? 70 : 150
     const animations = [tick.animate([
-      { strokeDashoffset: length, opacity: 1 },
-      { strokeDashoffset: '0', opacity: 1 },
-    ], { duration: 240, delay: 35, easing: 'ease-out', fill: 'backwards' })]
+      { strokeDasharray: String(length), strokeDashoffset: String(length) },
+      { strokeDasharray: String(length), strokeDashoffset: '0' },
+    ], { duration: 290, delay: checkDelay, easing: 'ease-out', fill: 'backwards' })]
 
-    if (motion.jump) animations.push(group.animate([
-      { transform: 'scale(.85)', offset: 0 },
-      { transform: 'scale(1.27)', offset: .55 },
-      { transform: 'scale(1)', offset: 1 },
-    ], { duration: 280, easing: 'ease-out' }))
+    animations.push(group.animate([
+      { transform: 'scale(.9)', easing: 'ease-out' },
+      { transform: motion.jump ? 'scale(1.24)' : 'scale(1.16)', offset: .42, easing: 'ease-out' },
+      { transform: 'scale(1)' },
+    ], { duration: 440 }))
 
     const cancel = () => animations.forEach(animation => animation.cancel())
     if (motionPreference === 'system') preference.addEventListener('change', cancel)
@@ -61,7 +61,6 @@ function CategorySwatch({ name, color, active, favorite, motion, motionPreferenc
     style={{ '--swatch-color': color, '--swatch-check': checkColor(color) } as CSSProperties} onClick={onClick}>
     <svg viewBox="0 0 32 32" aria-hidden="true">
       <g ref={symbol} className="country-swatch-symbol">
-        <circle className="country-swatch-ring" cx="16" cy="16" r="13.1"/>
         <circle className="country-swatch-circle" cx="16" cy="16" r="9.1"/>
         <path className="country-swatch-star" d="M16 5 19.2 12.1 27 13 21.2 18.3 22.8 26 16 22.1 9.2 26 10.8 18.3 5 13 12.8 12.1Z"/>
         <g className="country-swatch-check-group">
