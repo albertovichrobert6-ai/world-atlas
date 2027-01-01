@@ -216,6 +216,9 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
         tension * dy / distance + (target.y - previous.y) * flow, k)
     }
   }
+  // Node order is fixed for this simulation. Only reindex changed cell ranges.
+  let repulsionPairs: ReturnType<typeof indexNearbyPairs<N>> | undefined
+  let contactPairs: ReturnType<typeof indexNearbyPairs<N>> | undefined
   const force=(()=>{
     const v=view(),k=Math.max(.03,v.k),time=clock()/1000,active=dragged()
     tick++
@@ -258,16 +261,20 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     }
     applyPull(active, k)
     // Finite-range repulsion: distant categories do not react to a grabbed node.
-    const repulsionPairs=indexNearbyPairs(nodes, node => {
+    const repulsionBounds=(node:N) => {
       const extent=node.radius*k+(Math.max(4,tuning.gap*.35)+Math.max(22+tuning.rep*.045,28+tuning.cross*.015))*spread/2+1
       const x=(node.x??0)*k+v.x,y=(node.y??0)*k+v.y
       return {left:x-extent,right:x+extent,top:y-extent,bottom:y+extent}
-    })
+    }
+    if(repulsionPairs) repulsionPairs.refresh(repulsionBounds)
+    else repulsionPairs=indexNearbyPairs(nodes,repulsionBounds)
     repulsionPairs.visit((a,b,i,j)=>{
       const same=a.place.category===b.place.category
-      let dx=((b.x??0)-(a.x??0))*k,dy=((b.y??0)-(a.y??0))*k,d=Math.hypot(dx,dy)
-      if(d<.001){const p=(phases.get(a.id)??0)+j;dx=Math.cos(p)*.01;dy=Math.sin(p)*.01;d=.01}
+      let dx=((b.x??0)-(a.x??0))*k,dy=((b.y??0)-(a.y??0))*k
       const touching=a.radius*k+b.radius*k+Math.max(4,tuning.gap*.35)*spread,reach=touching+(same?22+tuning.rep*.045:28+tuning.cross*.015)*spread
+      if(Math.abs(dx)>=reach||Math.abs(dy)>=reach)return
+      let d=Math.hypot(dx,dy)
+      if(d<.001){const p=(phases.get(a.id)??0)+j;dx=Math.cos(p)*.01;dy=Math.sin(p)*.01;d=.01}
       if(d>=reach)return
       const magnitude=Math.min(2.5,(reach-d)/reach*(same?.18+tuning.rep*.0005:.22+tuning.cross*.00012)+(d<touching?(touching-d)*.22:0))
       const aw=a.fx==null?(b.fx==null?.5:1):0,bw=b.fx==null?(a.fx==null?.5:1):0
@@ -278,10 +285,12 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
     // .68 is the velocity retained by the simulation's .32 decay.
     const retained=.68
     const projected=nodes.map(node=>({x:(node.fx??((node.x??0)+(node.vx??0)*retained))*k+v.x,y:(node.fy??((node.y??0)+(node.vy??0)*retained))*k+v.y}))
-    const contactPairs=indexNearbyPairs(nodes, (_node,index)=>{
+    const contactBounds=(_node:N,index:number)=>{
       const p=projected[index],f=footprints[index]
       return {left:p.x+f.left-2,right:p.x+f.right+2,top:p.y+f.top-2,bottom:p.y+f.bottom+2}
-    })
+    }
+    if(contactPairs) contactPairs.refresh(contactBounds)
+    else contactPairs=indexNearbyPairs(nodes,contactBounds)
     const room=(p:number,low:number,high:number,direction:number,fixed:boolean)=>fixed?0:active?Infinity:Math.max(0,direction<0?p-low:high-p)
     // Crowded atlases distribute contact resolution over successive ticks.
     const contactPasses=nodes.length>64?3:8
@@ -325,7 +334,13 @@ export function constellationForce<N extends ConstellationBody,L extends Simulat
       const ox=Math.min(pa.x+fa.right,pb.x+fb.right)-Math.max(pa.x+fa.left,pb.x+fb.left)
       const oy=Math.min(pa.y+fa.bottom,pb.y+fb.bottom)-Math.max(pa.y+fa.top,pb.y+fb.top)
       const pressure=ox>2&&oy>2?(blockedContacts.get(key)??0)+1:0
-      if(pressure)activeContacts.add(key)
+      // A non-contact never needs a temporary zero entry in the history.
+      if(!pressure){
+        contactAxes.delete(key)
+        escapeAxes.delete(key)
+        return
+      }
+      activeContacts.add(key)
       blockedContacts.set(key,pressure)
       if(pressure>24&&(escapeAxes.get(key)?.until??0)<=tick){
         escapeAxes.set(key,{horizontal:!contactAxes.get(key),until:tick+90})

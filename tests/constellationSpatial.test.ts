@@ -2,6 +2,31 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { indexNearbyPairs } from '../src/constellationSpatial.ts'
 
+test('reused grid preserves exact pair order across word boundaries and resizes', () => {
+  const items = Array.from({length: 240}, (_, i) => i)
+  let scale = 0
+  const bounds = (i: number) => {
+    const left = (i % 15 - 8) * scale, top = Math.floor(i / 15) * scale
+    return {left, top, right:left + 70, bottom:top + 36}
+  }
+  const grid = indexNearbyPairs(items, bounds)
+  for (scale of [0, 27, 115, 0]) {
+    grid.refresh(bounds)
+    const actual:number[] = [], expected:number[] = []
+    grid.visit((i,j) => { actual.push(i * items.length + j) })
+    const cell = (x:number) => Math.floor(x / 48)
+    for (const i of items) {
+      const a = bounds(i)
+      for (let j=i+1; j<items.length; j++) {
+        const b = bounds(j)
+        if (cell(a.left)<=cell(b.right) && cell(b.left)<=cell(a.right) &&
+            cell(a.top)<=cell(b.bottom) && cell(b.top)<=cell(a.bottom)) expected.push(i * items.length + j)
+      }
+    }
+    assert.deepEqual(actual, expected)
+  }
+})
+
 test('spatial grid retains all overlapping footprints, including long labels and negative positions', () => {
   const boxes = Array.from({length:250},(_,i)=>({left:(i*73)%1500-200,top:(i*37)%650-100,right:(i*73)%1500-200+20+i%180,bottom:(i*37)%650-100+45}))
   const seen = new Set<string>()

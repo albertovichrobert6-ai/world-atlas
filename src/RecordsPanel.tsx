@@ -5,7 +5,7 @@ import { type Language } from './language'
 import { FlagImage } from './FlagImage'
 import { NotePinIcon } from './NotePinIcon'
 import { createPortal } from 'react-dom'
-import { useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Columns2, Rows2, GripVertical, Check, Maximize2, Minimize2, MapPin, Plus, X } from 'lucide-react'
 import { hasPlaceNote, noteExcerpt, type NotePlace } from './countryNotes'
 import './records.css'
@@ -24,6 +24,16 @@ const SIDEBAR_WIDTH_KEY='world-atlas-notes-sidebar-width'
 const PICKER_NOTES_ONLY_KEY='world-atlas-notes-picker-notes-only'
 
 type Props={noteDock:HTMLDivElement|null;headerHidden:boolean;setHeaderHidden:(hidden:boolean)=>void;places:NotePlace[];draft?:NotePlace;selectedId:string|null;focusRequest:{id:string}|null;onFocusHandled:(request:{id:string})=>void;language:Language;getLabel:(place:NotePlace)=>string;getFlagCode:(place:NotePlace)=>string;getCategoryLabel:(category:string)=>string;getCategoryColor:(category:string)=>string;onSelect:(id:string)=>void;onChange:(id:string,note:string,html?:string)=>void;onToggleFavorite:(id:string)=>void;onDelete:(id:string)=>void;onLocate:(id:string)=>void;lightMode:boolean}
+
+// Unchanged place objects survive edits in neighbouring panes.
+const previews = new WeakMap<NotePlace,string>()
+function sidebarExcerpt(place:NotePlace) {
+  const cached = previews.get(place)
+  if(cached !== undefined)return cached
+  const excerpt = noteExcerpt(place.note || '')
+  previews.set(place,excerpt)
+  return excerpt
+}
 
 export default function RecordsPanel(props:Props) {
   const {places,draft,selectedId,focusRequest,onFocusHandled,language,getLabel,getFlagCode,getCategoryLabel,getCategoryColor,onSelect,onChange,onLocate}=props
@@ -153,14 +163,22 @@ export default function RecordsPanel(props:Props) {
     setFocusMode(Boolean(selected)&&width<=HIDE_AT)
     saveSidebarWidth(width<COLLAPSE_AT?FLAG_RAIL_WIDTH:Math.max(SIDEBAR_MIN,width))
   }
-  const savedCountryCount=new Set(noted.map(place=>getFlagCode(place)||place.country.trim()||place.id)).size
-  const search=(place:NotePlace,query:string)=>`${getLabel(place)} ${place.country} ${place.category} ${place.note}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
-  const byPinnedThenName=(a:NotePlace,b:NotePlace)=>Number(pinnedCountries.includes(b.id))-Number(pinnedCountries.includes(a.id))||getLabel(a).localeCompare(getLabel(b),language)
+  const savedCountryCount=pickerOpen?new Set(noted.map(place=>getFlagCode(place)||place.country.trim()||place.id)).size:0
+  const query=pickerQuery.trim().toLocaleLowerCase()
+  const search=(place:NotePlace)=>!query||`${getLabel(place)} ${place.country} ${place.category} ${place.note}`.toLocaleLowerCase().includes(query)
+  const collator=useMemo(()=>new Intl.Collator(language),[language])
+  const labels=new Map<NotePlace,string>()
+  const label=(place:NotePlace)=>{
+    if(!labels.has(place))labels.set(place,getLabel(place))
+    return labels.get(place)!
+  }
+  const byPinnedThenName=(a:NotePlace,b:NotePlace)=>Number(pinnedCountries.includes(b.id))-Number(pinnedCountries.includes(a.id))||collator.compare(label(a),label(b))
   const listed=visiblePlaces.filter(place=>hasPlaceNote(place)||pinnedCountries.includes(place.id)||openIds.includes(place.id))
     .sort((a,b)=>Number(b.id===active)-Number(a.id===active)||byPinnedThenName(a,b))
   const toolbarCountries=toolbarAtSide?[...listed].sort(byPinnedThenName):listed
-  const candidates=places.filter(place=>(pickerMode!=='split'||!openIds.includes(place.id))&&
-    (!pickerNotesOnly||hasPlaceNote(place))&&search(place,pickerQuery))
+  const countryTabs=toolbarCountries.map(item=>({id:item.id,name:label(item),code:getFlagCode(item),pinned:pinnedCountries.includes(item.id),canPin:item.id!==draft?.id}))
+  const candidates=!pickerOpen?[]:places.filter(place=>(pickerMode!=='split'||!openIds.includes(place.id))&&
+    (!pickerNotesOnly||hasPlaceNote(place))&&search(place))
     .sort((a,b)=>Number(hasPlaceNote(b))-Number(hasPlaceNote(a))||byPinnedThenName(a,b))
   const pickerFilterLabel=pickerNotesOnly?text('Показать все страны','Show all countries'):text('Показать только страны с записями','Show only countries with notes')
   useEffect(()=>{
@@ -236,9 +254,9 @@ export default function RecordsPanel(props:Props) {
           data-dragging={drag?.from===place.id} aria-label={collapsed?getLabel(place):undefined} title={collapsed?getLabel(place):undefined} aria-pressed={selected?.id===place.id}>
           {flag(place)}
           <span className="records-country-copy">
-            <span className="records-country-name"><b title={getLabel(place)}>{getLabel(place)}</b></span>
+            <span className="records-country-name"><b title={label(place)}>{label(place)}</b></span>
             <span className="records-country-summary">
-              <small title={place.note}>{noteExcerpt(place.note||'')||text('Пустая запись','Empty note')}</small>
+              <small title={place.note}>{sidebarExcerpt(place)||text('Пустая запись','Empty note')}</small>
               {openIds.includes(place.id)&&<span id={`${sidebarId}-count-${place.id}`} className="records-country-count-slot"/>}
             </span>
           </span>
@@ -336,7 +354,7 @@ export default function RecordsPanel(props:Props) {
                 onSplit={()=>{setPickerQuery('');setPickerMode(pickerMode==='split'?null:'split')}}
                 onFindCountry={()=>{setPickerQuery('');setPickerMode(pickerMode==='select'?null:'select')}}
                 toolbarCountryAnchor={toolbarCountryAnchor}
-                countryTabs={toolbarCountries.map(item=>({id:item.id,name:getLabel(item),code:getFlagCode(item),pinned:pinnedCountries.includes(item.id),canPin:item.id!==draft?.id}))}
+                countryTabs={countryTabs}
                 onSelectCountry={onSelect} onTogglePin={togglePin} onChange={(note,html)=>onChange(place.id,note,html)}/>
             </article>
           })}

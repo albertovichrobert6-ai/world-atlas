@@ -146,7 +146,7 @@ function colorForCategory(category: string, customColors: Record<string,string> 
 }
 function load(storage:WorkspaceStorage): AtlasData {
   try {
-    const saved = JSON.parse(storage.getItem('world-atlas-v1') || '{}')
+    const saved = JSON.parse(storage.getItem(WORKSPACE_DATA_KEY) || '{}')
     const savedOrder = Array.isArray(saved.dockOrder) ? saved.dockOrder.filter((key: unknown): key is string => typeof key === 'string' && keys.includes(key)) : []
     const dockOrder = savedOrder.join('|') === previousDockOrder.join('|') ? keys : notesDockOrder(savedOrder,keys)
     const savedActionOrder = Array.isArray(saved.dockActionOrder) ? saved.dockActionOrder.filter((key: unknown): key is string => typeof key === 'string' && dockActions.includes(key)) : []
@@ -171,6 +171,10 @@ export default function App() {
   const workspace=useWorkspace(),storage=workspace.storage
   const alive=useRef(true),apiReadyRef=useRef(false),syncReady=useRef(false)
   const [data, setData] = useState<AtlasData>(()=>load(storage))
+  // State updates replace AtlasData. Remember the last successful write without
+  // retaining an obsolete copy of large notes while the next save is pending.
+  const persisted = useRef<WeakSet<AtlasData> | null>(null)
+  if (!persisted.current) persisted.current = new WeakSet(data.places.length ? [data] : [])
   useLayoutEffect(() => {
     const root = document.documentElement
     root.toggleAttribute('data-hide-scrollbars', data.hideScrollbars)
@@ -300,7 +304,8 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = data.language }, [data.language])
   const getComparisonCategoryColor = useCallback((category: string) => colorForCategory(category,data.categoryColors), [data.categoryColors])
   const countryPlaces = useMemo(() => data.places.filter(isCountryPlace), [data.places])
-  const countryActivity = useMemo(() => data.placeActivity.filter(event => isCountryPlace(event.place)), [data.placeActivity])
+  const countryActivity = useMemo(() => visibleDockTab === 'Графики'
+    ? data.placeActivity.filter(event => isCountryPlace(event.place)) : [], [data.placeActivity,visibleDockTab])
   // Include categories used by saved places even if they are missing from old/imported category lists.
   const { availableCategories, categoryPlaceCounts } = useMemo(() => {
     const counts = new Map((data.categories?.length ? data.categories : categories).map(category => [category, 0]))
@@ -403,8 +408,12 @@ export default function App() {
     let timer: ReturnType<typeof setTimeout> | undefined
     const flush = () => {
       clearTimeout(timer)
+      if(persisted.current?.has(dataRef.current))return
       if(!apiReadyRef.current && storage.getItem('world-atlas-v1')===null && !dataRef.current.places.length)return
-      try { storage.setItem('world-atlas-v1', JSON.stringify(dataRef.current)) } catch {}
+      try {
+        storage.setItem(WORKSPACE_DATA_KEY, JSON.stringify(dataRef.current))
+        persisted.current = new WeakSet([dataRef.current])
+      } catch {}
     }
     const schedule = () => { clearTimeout(timer); timer = setTimeout(flush, 250) }
     persistenceRef.current = schedule
@@ -1180,6 +1189,7 @@ export default function App() {
 
     try {
       storage.setItem('world-atlas-v1', JSON.stringify(next))
+      persisted.current = new WeakSet([next])
     } catch { return null }
     dataRef.current = next
     setData(next)
@@ -1241,6 +1251,7 @@ export default function App() {
     const current=alive.current?dataRef.current:load(storage)
     const next={...current,places:current.places.map(place=>place.id===placeId?{...place,...('note' in patch&&!('noteHtml' in patch)&&patch.note!==place.note?{noteHtml:''}:{}),...patch}:place)}
     storage.setItem('world-atlas-v1',JSON.stringify(next));dataRef.current=next
+    persisted.current = new WeakSet([next])
     if(alive.current)setData(next)
     else {
       window.dispatchEvent(new CustomEvent('world-atlas:workspace-data',{detail:{id:workspace.current.id}}))
@@ -1462,6 +1473,7 @@ export default function App() {
         ['world-atlas-note-pins', JSON.stringify([...new Set(notePins)].filter(id => ids.has(id)))],
         [WORKSPACE_DATA_KEY, JSON.stringify(next)],
       ])
+      persisted.current = new WeakSet([next])
       dataRef.current = next
       setData(next)
       setDrawingVersion(version=>version+1)

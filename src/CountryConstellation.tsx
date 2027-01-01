@@ -505,6 +505,11 @@ export default function CountryConstellation({ places, categories, categoryCount
         if(!departures.has(node.id)&&(node.pulse??0)>0){context.globalAlpha=node.pulse??0;context.strokeStyle=colorForCategory(node.place.category,categoryColors);context.lineWidth=2/transform.k;context.beginPath();context.arc(x,y,r+(1-(node.pulse??0))*14,0,Math.PI*2);context.stroke();node.pulse=Math.max(0,(node.pulse??0)-.03);context.globalAlpha=1}
         if(!departures.has(node.id)&&(node.out??0)>0){context.globalAlpha=node.out??0;context.strokeStyle='#ff6b6b';context.lineWidth=2/transform.k;context.beginPath();context.arc(x,y,r+(node.out??0)*14,0,Math.PI*2);context.stroke();context.font=`${11/transform.k}px system-ui`;context.textAlign='center';context.textBaseline='middle';context.fillStyle=colorForCategory(node.place.category,categoryColors);context.fillText('★',x+r*.85+(1-(node.out??0))*12,y-r*.85-(1-(node.out??0))*16);node.out=Math.max(0,(node.out??0)-.03);context.globalAlpha=1}
         if (opacity <= 0) continue
+        // Keep simulating offscreen nodes and their links, but skip sprite and
+        // badge work outside the viewport. Pulses above still advance normally.
+        const margin = r * transform.k + 14
+        const screenX = transform.applyX(x), screenY = transform.applyY(y)
+        if(screenX < -margin || screenY < -margin || screenX > width+margin || screenY > height+margin)continue
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .56 : 1)*opacity
         context.drawImage(constellationFlagSprite(flagCodes.get(node.id) ?? countryFlagCode(node.place.country || node.place.name),now>=simpleUntil),x-r,y-r,r*2,r*2)
         context.globalAlpha=(activeCategory&&node.place.category!==activeCategory ? .56 : 1)*opacity
