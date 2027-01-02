@@ -50,7 +50,9 @@ import { CountrySizeIcon } from './CountrySizeIcon'
 import { parseMapDrawings } from './mapDrawingModel'
 import { AtlasActionIcon } from './AtlasActionIcon'
 import { animateAtlasControl, controlMotionEnabled } from './atlasControlMotion'
-import ProjectionToggle, { DayNightScene } from './ProjectionToggle'
+import ProjectionToggle from './ProjectionToggle'
+import AppearanceSettings from './AppearanceSettings'
+import { isDarkPalette, paletteVariables, readAppearance, resolvePalette, type Appearance, type Palette } from './appearance'
 import './dock-layout.css'
 import { countryBounds, localCountryNameExpression, mapNameExpression, normalizeLongitude } from './mapInteractions'
 import { measurementRoute, type MeasurePoint } from './mapMeasurement'
@@ -83,7 +85,7 @@ const preloadPanel = (key: string) => { void panelLoaders[key as keyof typeof pa
 export type Place = PlaceAddition & FavoriteFields & { id: string; name: string; country: string; lon: number; lat: number; category: string; note: string; noteHtml?:string; noteTitle?:string; score: number; customFields?: Record<string,string> }
 type CountrySelection = {code:string;lon:number;lat:number;placeId?:string;placeName?:string}
 type TableColumn = { key: string; title: string; visible: boolean; custom?: boolean }
-type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: MapTheme; projection: string; worldWrap?: boolean; mapInertia: boolean; countryCardMotion: CardMotionPreference; controlMotion: CardMotionPreference; hideScrollbars: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; language: Language }
+type AtlasData = { places: Place[]; placeActivity: PlaceActivity[]; category: string; categories?: string[]; lockedCategories?: string[]; deletedCategories?: string[]; categoryColors?: Record<string,string>; tableColumns?: TableColumn[]; theme: MapTheme; projection: string; worldWrap?: boolean; mapInertia: boolean; countryCardMotion: CardMotionPreference; controlMotion: CardMotionPreference; hideScrollbars: boolean; dockTab: string; dockOrder: string[]; dockActionOrder: string[]; dockOpen: boolean; dockHeight: number; pinned: boolean; dark: boolean; appearance?: Appearance; language: Language }
 const keys = ['Обзор', 'Графики', 'Сравнение', 'Легенда', 'Записи', 'Таблица', 'Избранное', 'Рабочие пространства']
 const dockActions = ['locate', 'select', 'draw', 'measure', 'country-size', 'expand', 'collapse', 'fullscreen', 'layers', 'import', 'export', 'pin', 'favorites', 'compare']
 const previousDockOrder = ['Обзор', 'Легенда', 'Таблица', 'Сравнение', 'Графики', 'Избранное', 'Записи', 'Рабочие пространства']
@@ -159,7 +161,7 @@ function load(storage:WorkspaceStorage): AtlasData {
     }
     const savedDockHeight=saved.dockHeight===226?defaults.dockHeight:Number(saved.dockHeight??defaults.dockHeight)
     const dockHeight=Math.max(57,Math.min(window.innerHeight,savedDockHeight))
-    return { ...defaults, ...saved, hideScrollbars: typeof saved.hideScrollbars === 'boolean' ? saved.hideScrollbars : defaults.hideScrollbars, language: isLanguage(saved.language) ? saved.language : defaults.language, theme: normalizeMapTheme(saved.theme), controlMotion: ['on','off','system'].includes(saved.controlMotion) ? saved.controlMotion : saved.countryCardMotion === 'off' ? 'off' : defaults.controlMotion, countryCardMotion: saved.countryCardMotion === 'on' || saved.countryCardMotion === 'off' ? saved.countryCardMotion : 'system', dockHeight, ...readCategorySettings(saved, places.filter(isCountryPlace)), places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategoryName), dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
+    return { ...defaults, ...saved, appearance: readAppearance(saved.appearance), hideScrollbars: typeof saved.hideScrollbars === 'boolean' ? saved.hideScrollbars : defaults.hideScrollbars, language: isLanguage(saved.language) ? saved.language : defaults.language, theme: normalizeMapTheme(saved.theme), controlMotion: ['on','off','system'].includes(saved.controlMotion) ? saved.controlMotion : saved.countryCardMotion === 'off' ? 'off' : defaults.controlMotion, countryCardMotion: saved.countryCardMotion === 'on' || saved.countryCardMotion === 'off' ? saved.countryCardMotion : 'system', dockHeight, ...readCategorySettings(saved, places.filter(isCountryPlace)), places, placeActivity: readPlaceActivity(saved.placeActivity,normalizeCategoryName), dockTab: keys.includes(saved.dockTab) ? saved.dockTab : defaults.dockTab, dockOrder, dockActionOrder, tableColumns: Array.isArray(saved.tableColumns) ? saved.tableColumns : defaultTableColumns }
   } catch { return defaults }
 }
 
@@ -234,6 +236,9 @@ export default function App() {
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsHelp, setSettingsHelp] = useState(false)
+  const [appearanceDraft, setAppearanceDraft] = useState<Palette | null>(null)
+  const palette = (settingsOpen && !settingsHelp ? appearanceDraft : null) ?? resolvePalette(data.appearance)
+  const uiDark = palette ? isDarkPalette(palette) : data.dark
   const previousMapSelection = useRef<string[]>([])
   const persistenceRef = useRef<()=>void>(()=>{})
   const dataRef = useRef(data)
@@ -1503,7 +1508,7 @@ export default function App() {
         : t('Не удалось загрузить копию данных стран','Could not import the country data backup'))
     } finally { backupImport.current = false }
   }
-  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','countryCardMotion','controlMotion','hideScrollbars','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','language'] as const
+  const settingFields = ['category','categories','lockedCategories','deletedCategories','categoryColors','tableColumns','theme','projection','worldWrap','mapInertia','countryCardMotion','controlMotion','hideScrollbars','dockTab','dockOrder','dockActionOrder','dockOpen','dockHeight','pinned','dark','appearance','language'] as const
   const extraSettingKeys = ['world-atlas-map-layers','world-atlas-chart-settings','world-atlas-graph-settings','world-atlas-table-view','world-atlas-country-card-mode','world-atlas-dock-maximized']
   function exportSettings() {
     const snapshot=dataRef.current
@@ -1524,6 +1529,7 @@ export default function App() {
       for (const key of ['countryCardMotion','controlMotion']) {
         if (patch[key] !== undefined && !['system','on','off'].includes(String(patch[key]))) throw Error('invalid')
       }
+      if (patch.appearance !== undefined && !readAppearance(patch.appearance)) throw Error('invalid appearance')
       if(patch.language!==undefined&&!isLanguage(patch.language))throw Error('invalid')
       for(const [key,value] of Object.entries(parsed.extras))if(extraSettingKeys.includes(key)&&typeof value!=='string')throw Error('invalid')
       if(!alive.current || !window.confirm(t("Применить настройки и метки из файла в «{0}»?", "Apply settings and tags to “{0}”?", workspace.current.name)))return
@@ -1538,7 +1544,7 @@ export default function App() {
   }
 
   const fullscreenLabel = dockMaximized ? t('Вернуть прежний размер панели','Restore previous panel size') : t('Развернуть панель на весь экран','Expand panel to full screen')
-  const appView = <main className={`${data.dark ? 'app dark' : 'app light'}${dockMaximized ? ' dock-maximized' : ''}${!dockMaximized && data.dockOpen && data.dockHeight >= window.innerHeight - 75 ? ' dock-overlap' : ''}${countrySelection ? ' country-is-open' : ''}`} data-map-style={data.theme} data-control-motion={data.controlMotion} style={{'--dock-height':dockMaximized?'100dvh':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
+  const appView = <main className={`${uiDark ? 'app dark' : 'app light'}${dockMaximized ? ' dock-maximized' : ''}${!dockMaximized && data.dockOpen && data.dockHeight >= window.innerHeight - 75 ? ' dock-overlap' : ''}${countrySelection ? ' country-is-open' : ''}`} data-ui-palette={palette ? '' : undefined} data-map-style={data.theme} data-control-motion={data.controlMotion} style={{...paletteVariables(palette),'--dock-height':dockMaximized?'100dvh':`${data.dockOpen?data.dockHeight:57}px`} as CSSProperties}>
     <div className={`map${mapSelectionMode ? ' map-select-mode' : ''}`} ref={mapNode} onPointerDown={beginMapSelection} onPointerMove={moveMapSelection} onPointerUp={endMapSelection} onPointerCancel={endMapSelection} />
     {countrySizeRequested && <Suspense fallback={null}><CountrySizeTool map={map} ready={mapReady} active={countrySizeActive} language={data.language} bottom={data.dockOpen?data.dockHeight+20:75}/></Suspense>}
     <MapDrawing key={drawingVersion} map={map} storage={storage} language={data.language} active={drawingActive} onClose={()=>setDrawingActive(false)}/>
@@ -1550,13 +1556,14 @@ export default function App() {
         recentCountries={recentCountries} onChooseRecent={code => { void openCatalogCountry(code) }} onRemoveRecent={code => setRecentCountries(current => current.filter(item => item !== code))}/>
       <div className="header-actions"><ProjectionToggle projection={data.projection} onSettled={setRequestedProjection} onChange={projection=>save({projection})} language={data.language}/><button className="icon-btn app-settings-trigger" type="button" aria-label={t('Настройки','Settings')} aria-expanded={settingsOpen} onClick={event=>{
         animateAtlasControl(event,'settings')
+        setAppearanceDraft(null)
         setSettingsOpen(open=>!open)
       }}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
         <path d="M10 1h4l.35 3 1.65.7 2.4-1.9 2.8 2.8-1.9 2.4.7 1.65 3 .35v4l-3 .35-.7 1.65 1.9 2.4-2.8 2.8-2.4-1.9-1.65.7L14 23h-4l-.35-3L8 19.3l-2.4 1.9-2.8-2.8L4.7 16 4 14.35 1 14v-4l3-.35L4.7 8 2.8 5.6l2.8-2.8L8 4.7 9.65 4Z"/>
         <circle cx="12" cy="12" r="3.5" stroke="#e96143"/>
       </svg></button></div>
       {settingsOpen && <section className="app-settings" aria-label={t('Настройки','Settings')}>
-        <div className="app-settings-head"><b>{settingsHelp?t('Справка','Help'):t('Настройки','Settings')}</b><button type="button" aria-label={t('Закрыть','Close')} onClick={()=>{setSettingsOpen(false);setSettingsHelp(false)}}><X size={17}/></button></div>
+        <div className="app-settings-head"><b>{settingsHelp?t('Справка','Help'):t('Настройки','Settings')}</b><button type="button" aria-label={t('Закрыть','Close')} onClick={()=>{setSettingsOpen(false);setSettingsHelp(false);setAppearanceDraft(null)}}><X size={17}/></button></div>
         {settingsHelp ? <div className="app-settings-help">
           <p>{t('Ваш атлас помогает сохранять страны, оценивать их и сравнивать данные с личным опытом.','Your atlas helps you save countries, rate them, and compare data with your experience.')}</p>
           {[[t('Обзор','Overview'),t('Связи между сохранёнными странами по категориям.','Connections between saved countries by category.')],[t('Сравнение','Compare'),t('Показатели стран и ваши оценки.','Country indicators and your ratings.')],[t('Отметки','Tags'),t('Управление категориями и отметками стран.','Manage categories and country marks.')],[t('Таблица','Table'),t('Список стран с фильтрами и настраиваемыми столбцами.','A country list with filters and configurable columns.')],[t('Графики','Charts'),t('Визуализация оценок сохранённых стран.','Visualize ratings of saved countries.')],[t('Избранное','Favorites'),t('Страны, добавленные в избранное.','Countries marked as favorites.')],[t('Записи','Notes'),t('Ваши заметки о странах.','Your country notes.')],[t('Рабочие пространства','Workspaces'),t('Отдельные наборы стран и настроек.','Separate collections of countries and settings.')]].map(([title,description])=><p key={title}><strong>{title}</strong><br/>{description}</p>)}
@@ -1564,14 +1571,12 @@ export default function App() {
           <button type="button" className="app-settings-back" onClick={()=>setSettingsHelp(false)}>{t('Назад к настройкам','Back to settings')}</button>
         </div> : <div className="app-settings-body">
           <label><span>{t('Язык','Language')}</span><select value={data.language} onChange={event=>{const language=event.target.value;if(isLanguage(language))save({language})}}>{languages.map(({code,name})=><option key={code} value={code} lang={code}>{name}</option>)}</select></label>
-          <div className="app-appearance">
-            <span id="app-appearance-label">{t('Оформление','Appearance')}</span>
-            <button type="button" className="atlas-day-night" role="switch" aria-checked={data.dark}
-              aria-labelledby="app-appearance-label app-night-label" onClick={()=>save({dark:!data.dark})}>
-              <DayNightScene/>
-            </button>
-            <span id="app-night-label" className="atlas-visually-hidden">{t('Ночной режим','Night mode')}</span>
-          </div>
+          <AppearanceSettings appearance={data.appearance} dark={data.dark} draft={appearanceDraft}
+            language={data.language} onPreview={setAppearanceDraft} onClose={()=>setAppearanceDraft(null)}
+            onSave={appearance=>{
+              const chosen = resolvePalette(appearance)
+              if (chosen) save({appearance,dark:isDarkPalette(chosen)})
+            }}/>
           <label>
             <span>{t('Скрывать полосы прокрутки', 'Hide scrollbars')}</span>
             <input type="checkbox" checked={data.hideScrollbars} onChange={event => save({ hideScrollbars: event.target.checked })}/>
@@ -1619,7 +1624,7 @@ export default function App() {
           <details className="app-settings-transfer"><summary>{t('Копия настроек','Settings backup')}</summary><div><button type="button" onClick={exportSettings}><AtlasActionIcon action="download" size={15}/>{t('Скачать','Download')}</button><button type="button" onClick={()=>settingsImportNode.current?.click()}><AtlasActionIcon action="upload" size={15}/>{t('Загрузить','Import')}</button></div></details>
           <details className="app-settings-transfer"><summary>{t('Копия данных стран','Country data backup')}</summary><div><button type="button" onClick={exportAtlas}><AtlasActionIcon action="download" size={15}/>{t('Скачать','Download')}</button><button type="button" onClick={()=>importNode.current?.click()}><AtlasActionIcon action="upload" size={15}/>{t('Загрузить','Import')}</button></div></details>
           <input ref={settingsImportNode} type="file" accept="application/json,.json" hidden onChange={e=>{void importSettings(e.target.files?.[0]);e.currentTarget.value=''}}/>
-          <button type="button" onClick={()=>setSettingsHelp(true)}><CircleHelp size={16}/>{t('О приложении','About')}</button>
+          <button type="button" onClick={()=>{setAppearanceDraft(null);setSettingsHelp(true)}}><CircleHelp size={16}/>{t('О приложении','About')}</button>
         </div>}
       </section>}
     </header>
@@ -1711,11 +1716,11 @@ export default function App() {
       <div className="dock-body" aria-hidden={!dockExpanded} aria-busy={visibleDockTab!==data.dockTab} style={dockExpanded ? undefined : { height:0, minHeight:0, overflow:'hidden', pointerEvents:'none' }}><Suspense fallback={<div role="status">{t('Загрузка…','Loading…')}</div>}>
         {keepCompare && <ComparisonPanel active={compareVisible} comparison={comparison} candidates={comparisonCandidates}
           categories={availableCategories} language={data.language} categoryLabel={categoryLabel}
-          getCategoryColor={getComparisonCategoryColor} lightMode={!data.dark}
+          getCategoryColor={getComparisonCategoryColor} lightMode={!uiDark}
           onHoverCountry={highlightComparisonCountry} onOpenCountry={navigateFromCompare}/>}
         {visibleDockTab === 'Сравнение' ? null : visibleDockTab === 'Обзор' ? (dockExpanded &&
         <CountryConstellation places={overviewPlaces} categories={availableCategories} categoryCounts={categoryPlaceCounts} categoryColors={data.categoryColors} layoutPositions={workspace.graphLayout} language={data.language} map={map} colorForCategory={colorForCategory} placeDisplayName={placeDisplayName} countryFlagCode={countryFlagCode} visitedCount={overviewCount} favoriteCount={selectedCount} avgScore={avgScore} selectionMode={mapSelectionMode} selectedIds={mapSelectionIds} onSelectionChange={setMapSelectionIds} onSelect={openSavedPlace} onToggleFavorite={toggleFavorite} onOpenNote={openCountryRecord}/>
-      ) : visibleDockTab === 'Записи' ? <RecordsPanel noteDock={noteDock} headerHidden={notesHeaderHidden} setHeaderHidden={setHideNotesHeader} key={drawingVersion} places={countryPlaces} draft={noteDraft?.place} selectedId={noteDraft?.place.id ?? recordPlaceId} focusRequest={recordFocus} onFocusHandled={request => setRecordFocus(current => current === request ? null : current)} language={data.language} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={selectRecord} lightMode={!data.dark} onChange={saveRecord} onToggleFavorite={toggleFavorite} onDelete={id=>updatePlace(id,{note:'',noteHtml:'',noteTitle:''})} onLocate={id=>{const place=data.places.find(item=>item.id===id);if(place)openSavedPlace(place)}}/> : visibleDockTab === 'Избранное' ? <FavoritesPanel
+      ) : visibleDockTab === 'Записи' ? <RecordsPanel noteDock={noteDock} headerHidden={notesHeaderHidden} setHeaderHidden={setHideNotesHeader} key={drawingVersion} places={countryPlaces} draft={noteDraft?.place} selectedId={noteDraft?.place.id ?? recordPlaceId} focusRequest={recordFocus} onFocusHandled={request => setRecordFocus(current => current === request ? null : current)} language={data.language} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={selectRecord} lightMode={!uiDark} onChange={saveRecord} onToggleFavorite={toggleFavorite} onDelete={id=>updatePlace(id,{note:'',noteHtml:'',noteTitle:''})} onLocate={id=>{const place=data.places.find(item=>item.id===id);if(place)openSavedPlace(place)}}/> : visibleDockTab === 'Избранное' ? <FavoritesPanel
         places={favoritePlaces}
         categories={availableCategories}
         language={data.language}
@@ -1749,7 +1754,7 @@ export default function App() {
   <div className="table-scroll" onPointerDown={beginTableRange} onPointerMove={extendTableRange} onPointerUp={endTableRange} onPointerCancel={endTableRange}>
     <table><thead><tr>{visibleTableColumns.map(column=><th key={column.key} draggable onDragStart={()=>setDraggedTableColumn(column.key)} onDragOver={event=>event.preventDefault()} onDrop={()=>reorderTableColumn(column.key)} onDragEnd={()=>setDraggedTableColumn(null)} title={t('Перетащите, чтобы изменить порядок','Drag to reorder')}>{tableColumnLabel(column)}</th>)}</tr></thead><tbody>{tableRows.map(place=><tr key={place.id} data-place-id={place.id} className={tableSelectedIds.includes(place.id)?'table-row-selected':''} onClick={event=>{if((event.target as HTMLElement).closest('input,button,select,textarea'))return;if(skipTableClick.current){skipTableClick.current=false;return}openSavedPlace(place)}}>{visibleTableColumns.map(column=><td key={column.key}>{column.key==='name'?(placeNameLabel(place)||'—'):column.key==='country'?(localizedCountryName(place.country,data.language)||'—'):column.key==='category'?!place.category?<span>{categoryLabel('')}</span>:categoryInlineEditing===place.category&&categoryEditPlaceId===place.id?<input className="table-category-edit" autoFocus value={categoryDraft} onChange={event=>setCategoryDraft(event.target.value)} onBlur={()=>renameCategory(place.category,categoryDraft.trim()||place.category)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){setCategoryDraft(place.category);setCategoryInlineEditing(null);setCategoryEditPlaceId(null)}}}/>:<button type="button" className="table-tag table-category-button" style={{color:colorForCategory(place.category,data.categoryColors)}} onClick={event=>{event.stopPropagation();setCategoryDraft(categoryLabel(place.category));setCategoryInlineEditing(place.category);setCategoryEditPlaceId(place.id)}}>{categoryLabel(place.category)}</button>:column.key==='score'?<>{formatRating(place.score,data.language)}/10</>:column.key==='coordinates'?<>{place.lat.toFixed(4)}°, {place.lon.toFixed(4)}°</>:<input className="table-cell-input" aria-label={tableColumnLabel(column) + ': ' + placeDisplayName(place,data.language)} value={place.customFields?.[column.key]||''} onChange={event=>updateCustomTableValue(place,column.key,event.target.value)}/>}</td>)}</tr>)}</tbody></table>{!tableRows.length && <div className="table-empty">{countryPlaces.length?t('По этим фильтрам ничего не найдено','No countries match these filters'):t('Добавьте страну на карте, чтобы увидеть её здесь','Save a country on the map to see it here')}</div>}
   </div>
-  </div> : visibleDockTab === '\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430' ? <WorkspacesPanel language={data.language} dark={data.dark} activeSummary={activeWorkspaceSummary}/> : <ChartsPanel places={overviewPlaces} placeActivity={countryActivity} markedCountryCount={markedCountryCount} categories={availableCategories} language={data.language} lightMode={!data.dark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={openSavedPlace}/>}</Suspense>
+  </div> : visibleDockTab === '\u0420\u0430\u0431\u043e\u0447\u0438\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0430' ? <WorkspacesPanel language={data.language} dark={data.dark} activeSummary={activeWorkspaceSummary}/> : <ChartsPanel places={overviewPlaces} placeActivity={countryActivity} markedCountryCount={markedCountryCount} categories={availableCategories} language={data.language} lightMode={!uiDark} getLabel={place=>placeDisplayName(place,data.language)} getFlagCode={place=>countryFlagCode(place.country||place.name)} getCategoryLabel={categoryLabel} getCategoryColor={category=>colorForCategory(category,data.categoryColors)} onSelect={openSavedPlace}/>}</Suspense>
     </div>
     </div>
 

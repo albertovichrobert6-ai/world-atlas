@@ -1,0 +1,126 @@
+.appearance-settings {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+}
+.appearance-settings > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.appearance-settings > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.appearance-settings[open] > summary::after { transform: rotate(225deg); }
+.appearance-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+.appearance-settings button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+}
+.appearance-settings button:hover,
+.appearance-settings button[aria-pressed=true] {
+  border-color: var(--green);
+  color: var(--green);
+}
+.appearance-settings :is(summary, button, input):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.appearance-presets > button { display: flex; align-items: center; gap: 5px; text-align: left; }
+.appearance-presets > button > svg { margin-left: auto; flex: none; }
+.appearance-swatch {
+  width: 19px;
+  height: 15px;
+  flex: none;
+  border: 1px solid var(--swatch-accent);
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--swatch-panel) 52%, var(--swatch-surface) 52%);
+}
+.appearance-custom, .appearance-editor-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.appearance-custom:not(:empty) { padding: 0 8px 8px; }
+.appearance-editor { display: grid; gap: 5px; padding: 8px; border-top: 1px solid var(--line); }
+.app-settings .appearance-editor label { font-size: 12px; }
+.appearance-color { display: flex; align-items: center; gap: 6px; }
+.appearance-color code { font-size: 10px; }
+.appearance-color input {
+  width: 30px;
+  height: 24px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.appearance-warning {
+  margin: 3px 0;
+  padding-left: 7px;
+  border-left: 2px solid var(--gold);
+  color: var(--text);
+  font-size: 11px;
+}
+.appearance-warning p { margin: 0 0 4px; }
+.appearance-editor-actions { margin-top: 4px; }
+.appearance-settings .appearance-save {
+  background: var(--green);
+  color: var(--theme-on-accent, #11151b);
+}
+.appearance-settings .appearance-save:hover { color: var(--theme-on-accent, #11151b); }
+
+/* Apply interface colors to views that carry their own defaults. */
+.app[data-ui-palette] > .map[data-software-renderer] ~ .dock { background: var(--panel); }
+.app[data-ui-palette] .country-sheet {
+  --card-bg: var(--panel);
+  --card-input: var(--panel2);
+  --card-line: var(--line);
+  --card-text: var(--text);
+  --card-muted: var(--muted);
+  --card-subtle: var(--subtle);
+  --card-accent: var(--green);
+}
+.app[data-ui-palette] .favorites-panel {
+  --favorites-bg: var(--panel);
+  --favorites-search: var(--panel2);
+  --favorites-hover: color-mix(in srgb, var(--green) 8%, var(--panel2));
+  --favorites-selected: color-mix(in srgb, var(--green) 15%, var(--panel2));
+  --favorites-border: var(--line);
+  --favorites-line: var(--line);
+  --favorites-mint: var(--green);
+}
+.app[data-ui-palette] .ac-root {
+  --ac-bg: var(--panel);
+  --ac-surface: var(--panel2);
+  --ac-text: var(--text);
+  --ac-muted: var(--muted);
+  --ac-line: var(--line);
+  --ac-accent: var(--green);
+}
+.app[data-ui-palette] .records-panel { --record-note: var(--green); }
+.app[data-ui-palette] .graph-settings {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--subtle);
+}
+.app[data-ui-palette] .graph-settings-title { border-color: var(--line); }
+.app[data-ui-palette] .graph-settings-title > b { color: var(--text); }
+.app[data-ui-palette] .graph-settings :is(select, .graph-settings-reset) {
+  background: var(--panel2);
+  border-color: var(--line);
+  color: var(--text);
+}
