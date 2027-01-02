@@ -783,13 +783,15 @@ export default function App() {
       const e = latestHover
       if (!e) return
       const crosshair = mapSelectionModeRef.current || measureActiveRef.current
-      const moving = instance.isMoving() || mapDragActive.current
+      const canvas = instance.getCanvas()
+      const draggingCountry = canvas.dataset.countrySizeDragging === 'true'
+      const moving = instance.isMoving() || mapDragActive.current || draggingCountry
       const target = moving || crosshair
         ? undefined
         : countryMapTarget(instance, e.point, languageRef.current, countrySizeRef.current ? undefined : savedCountry)
       setHover(target?.code ?? null)
       if (layersRef.current.hoverCountryArea) countryTooltip.showAfterHover(countrySizeRef.current ? '' : target?.code ?? '', e.point)
-      instance.getCanvas().style.cursor = mapDragActive.current ? 'grabbing' : crosshair ? 'crosshair' : target ? 'pointer' : 'default'
+      canvas.style.cursor = mapDragActive.current || draggingCountry ? 'grabbing' : crosshair ? 'crosshair' : target ? 'pointer' : 'default'
       if (performance.now() - lastCoordsUpdate.current > 200) {
         const position = instance.unproject(e.point)
         const lon = normalizeLongitude(position.lng), lat = position.lat

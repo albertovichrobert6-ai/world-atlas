@@ -42,7 +42,7 @@ export async function loadCountrySizeOutline(code: string) {
 }
 
 const rad = Math.PI / 180
-const mercatorY = (latitude:number) => Math.log(Math.tan(Math.PI/4+Math.max(-85.051128,Math.min(85.051128,latitude))*rad/2))
+export const mercatorY = (latitude:number) => Math.log(Math.tan(Math.PI/4+Math.max(-85.051128,Math.min(85.051128,latitude))*rad/2))
 const latitudeFromY = (y:number) => (2*Math.atan(Math.exp(y))-Math.PI/2)/rad
 const wrap = (longitude:number) => ((longitude+180)%360+360)%360-180
 const signedArea = (ring: number[][]) => ring.reduce((sum, p, i) => {
