@@ -55,6 +55,7 @@ function readableAccent(palette: Palette) {
 
 export function paletteVariables(palette?: Palette): CSSProperties {
   if (!palette) return {}
+  const controlAccent = readableAccent(palette)
   return {
     '--bg': palette.background,
     '--panel': palette.panel,
@@ -64,7 +65,8 @@ export function paletteVariables(palette?: Palette): CSSProperties {
     '--subtle': 'color-mix(in srgb, var(--text) 88%, var(--panel))',
     '--muted': 'color-mix(in srgb, var(--text) 73%, var(--panel))',
     '--green': palette.accent,
-    '--theme-readable-accent': readableAccent(palette),
+    '--theme-readable-accent': controlAccent,
+    '--theme-on-readable-accent': contrast('#000000', controlAccent) >= contrast('#ffffff', controlAccent) ? '#000000' : '#ffffff',
     '--theme-on-accent': contrast('#000000', palette.accent) >= contrast('#ffffff', palette.accent) ? '#000000' : '#ffffff',
   } as CSSProperties
 }

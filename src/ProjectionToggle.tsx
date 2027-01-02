@@ -36,11 +36,11 @@ export default function ProjectionToggle({ projection, onChange, onSettled, lang
 // The expanding sky travels with the disc. Stars stay fixed to the track.
 export function DayNightScene({ showProjectionIcons = false }: { showProjectionIcons?: boolean }) {
   return <svg className="day-night-scene" viewBox="0 0 78 36" preserveAspectRatio="none" aria-hidden="true">
-    <path fill="#f3f0e5" d="M0 0h78v36H0z"/>
-    <path fill="#d9d6cd" d="M32 36Q39 30 48 28T78 13V36Z"/>
+    <path className="sky-track" fill="#f3f0e5" d="M0 0h78v36H0z"/>
+    <path className="sky-ridge" fill="#d9d6cd" d="M32 36Q39 30 48 28T78 13V36Z"/>
     <g className="sky-disc">
       <circle className="sky-shadow" cx="17" cy="18" r="68" fill="#100f0d"/>
-      <circle cx="17" cy="18" r="13.4" fill="#e75336"/>
+      <circle className="sky-sun" cx="17" cy="18" r="13.4" fill="#e75336"/>
       <g className="sky-moon">
         <circle cx="17" cy="18" r="13.4" fill="#fffdf4"/>
         {!showProjectionIcons && <g fill="#e2dfd7">
