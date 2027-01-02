@@ -155,18 +155,17 @@
   stroke-width: 1.65;
 }
 .country-star-outline {
-  stroke: color-mix(in srgb, var(--card-text) 59%, var(--card-bg));
-  stroke-width: 1;
-  fill: color-mix(in srgb, var(--card-text) 26%, var(--card-bg));
+  stroke: none;
+  fill: color-mix(in srgb, var(--card-muted) 32%, transparent);
 }
 .country-star-fill {
-  fill: #e95738;
+  fill: var(--country-rating-dark-color, #e95738);
   stroke: none;
   /* Only the leading star is partially painted. Keep its silhouette visible. */
   --fraction: clamp(0, var(--country-rating-visual) * .6 - var(--country-star-index), 1);
   clip-path: inset(0 calc(100% - var(--fraction) * 100%) 0 0);
 }
-.app.light .country-star-fill { fill: #bd412b; }
+.app.light .country-star-fill { fill: var(--country-rating-light-color, #bd412b); }
 .country-rating-value {
   position: relative;
   display: grid;

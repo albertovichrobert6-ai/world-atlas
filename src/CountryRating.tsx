@@ -1,4 +1,5 @@
 import { controlMotionEnabled } from './atlasControlMotion'
+import { countryRatingColors } from './countryRatingColor'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { languages, type Language } from './language'
 import { translate } from './translate'
@@ -61,6 +62,9 @@ export function CountryRating({ value, unrated, language, onCommit }: {
       const text = formatters[language].format(visual.current)
       if (text !== label.textContent) label.textContent = text
       container.style.setProperty('--country-rating-visual', String(visual.current))
+      const [dark, light] = countryRatingColors(visual.current)
+      container.style.setProperty('--country-rating-dark-color', dark)
+      container.style.setProperty('--country-rating-light-color', light)
       if (t < 1) frame = requestAnimationFrame(draw)
     }
     draw(start)
