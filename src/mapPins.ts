@@ -9,11 +9,17 @@ type Pin = { id: string; lon: number; lat: number; category: string; color: stri
 type ColorPreview = { category: string; color: string }
 type PinProperties = { id: string; color: string; favorite: boolean; rated: boolean; markIcon: string; selectedMarkIcon: string }
 type Pins = Map<string, Pin>
+type PinFade = { pin: Pin; to: 0 | 1; from: number; opacity: number; started?: number }
 type SourceState = {
-  desired: Pins; applied?: Pins; running: boolean
+  desired: Pins; visible: Pins; applied?: Pins; running: boolean
+  fades: Map<string, PinFade>; fadeFrame?: number
   nextPreview?: ColorPreview; shownPreview?: ColorPreview; previewFrame?: number
 }
 const states = new WeakMap<GeoJSONSource, SourceState>()
+const pinSource = 'atlas-pins'
+const fadeInMs = 260
+const fadeOutMs = 220
+const maxAnimatedChanges = 24
 const ratingFormats = Object.fromEntries(languages.map(({ code, locale }) => [
   code, new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
 ]))
@@ -39,10 +45,11 @@ function feature(map: AtlasMap, pin: Pin, preview?: ColorPreview): Feature<Point
 }
 
 async function flush(map: AtlasMap, source: GeoJSONSource, state: SourceState) {
+  if (state.running) return
   state.running = true
   try {
-    while (state.applied !== state.desired && map.getSource('atlas-pins') === source) {
-      const { applied, desired } = state
+    while (state.applied !== state.visible && map.getSource(pinSource) === source) {
+      const { applied, visible: desired } = state
       const replace = () => source.setData({ type: 'FeatureCollection', features: [...desired.values()].map(pin => feature(map, pin, state.shownPreview)) })
       if (!applied) await replace()
       else {
@@ -63,7 +70,7 @@ async function flush(map: AtlasMap, source: GeoJSONSource, state: SourceState) {
           const diff: GeoJSONSourceDiff = { remove, add, update }
           try { await source.updateData(diff) }
           catch {
-            if (map.getSource('atlas-pins') !== source) return
+            if (map.getSource(pinSource) !== source) return
             await replace()
           }
         }
@@ -75,11 +82,50 @@ async function flush(map: AtlasMap, source: GeoJSONSource, state: SourceState) {
     state.applied = undefined
   } finally {
     state.running = false
+    scheduleFades(map, source, state)
   }
 }
 
-export function syncMapPins(map: AtlasMap, places: readonly Place[], getColor: (category: string) => string, ratingLanguage?: Language) {
-  const source = map.getSource<GeoJSONSource>('atlas-pins')
+function updateVisible(state: SourceState) {
+  const exits = [...state.fades.values()].filter(fade => fade.to === 0)
+  state.visible = exits.length ? new Map([...state.desired, ...exits.map(({ pin }) => [pin.id, pin] as const)]) : state.desired
+}
+
+function scheduleFades(map: AtlasMap, source: GeoJSONSource, state: SourceState) {
+  if (state.fadeFrame !== undefined || ![...state.fades.keys()].some(id => state.applied?.has(id))) return
+  state.fadeFrame = requestAnimationFrame(now => {
+    state.fadeFrame = undefined
+    if (map.getSource(pinSource) !== source) return
+    let removed = false
+    for (const [id, fade] of state.fades) {
+      if (!state.applied?.has(id)) continue
+      fade.started ??= now
+      const progress = Math.min(1, (now - fade.started) / (fade.to === 1 ? fadeInMs : fadeOutMs))
+      const eased = fade.to === 1 ? 1 - (1 - progress) ** 3 : progress ** 2
+      fade.opacity = fade.from + (fade.to - fade.from) * eased
+      map.setFeatureState({ source: pinSource, id }, { pinOpacity: fade.opacity })
+      if (progress === 1) {
+        state.fades.delete(id)
+        // Keep a finished exit transparent while the worker removes its feature.
+        if (fade.to === 0) removed = true
+        else map.removeFeatureState({ source: pinSource, id }, 'pinOpacity')
+      }
+    }
+    if (removed) {
+      updateVisible(state)
+      void flush(map, source, state)
+    }
+    scheduleFades(map, source, state)
+  })
+}
+
+export function isMapPinActive(map: AtlasMap, id: string) {
+  const source = map.getSource<GeoJSONSource>(pinSource)
+  return Boolean(source && states.get(source)?.desired.has(id))
+}
+
+export function syncMapPins(map: AtlasMap, places: readonly Place[], getColor: (category: string) => string, ratingLanguage?: Language, animate = false) {
+  const source = map.getSource<GeoJSONSource>(pinSource)
   if (!source) return
   const colors = new Map<string, string>()
   const desired: Pins = new Map()
@@ -94,9 +140,42 @@ export function syncMapPins(map: AtlasMap, places: readonly Place[], getColor: (
     desired.set(id, { id, lon, lat, category, color, favorite: Boolean(favorite), ratingLabel })
   }
   let state = states.get(source)
-  if (!state) { state = { desired, running: false }; states.set(source, state) }
-  else state.desired = desired
-  if (!state.running) void flush(map, source, state)
+  if (!state) {
+    state = { desired, visible: desired, running: false, fades: new Map() }
+    states.set(source, state)
+  } else {
+    const previous = state.desired
+    const entering = [...desired.values()].filter(pin => !previous.has(pin.id))
+    const exiting = [...previous.values()].filter(pin => !desired.has(pin.id))
+    if (animate && entering.length + exiting.length <= maxAnimatedChanges) {
+      for (const [pins, to] of [[entering, 1], [exiting, 0]] as const) {
+        for (const pin of pins) {
+          const opacity = state.fades.get(pin.id)?.opacity ?? (to === 1 ? 0 : 1)
+          if (to === 0 && opacity === 0) {
+            state.fades.delete(pin.id)
+            continue
+          }
+          state.fades.set(pin.id, { pin, to, from: opacity, opacity })
+          map.setFeatureState({ source: pinSource, id: pin.id }, { pinOpacity: opacity })
+        }
+      }
+    } else {
+      for (const [id, fade] of state.fades) {
+        if (desired.has(id)) map.removeFeatureState({ source: pinSource, id }, 'pinOpacity')
+        else if (fade.opacity !== 0) map.setFeatureState({ source: pinSource, id }, { pinOpacity: 0 })
+      }
+      for (const { id } of entering) {
+        if (!state.fades.has(id)) map.removeFeatureState({ source: pinSource, id }, 'pinOpacity')
+      }
+      state.fades.clear()
+      if (state.fadeFrame !== undefined) cancelAnimationFrame(state.fadeFrame)
+      state.fadeFrame = undefined
+    }
+    state.desired = desired
+    updateVisible(state)
+  }
+  void flush(map, source, state)
+  scheduleFades(map, source, state)
 }
 
 export function previewMapPinColor(map: AtlasMap, preview?: ColorPreview) {

@@ -3,7 +3,7 @@ import test from 'node:test'
 import type { GeoJSONSourceDiff, Map as AtlasMap } from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
 import type { Place } from '../src/App'
-import { previewMapPinColor, syncMapPins } from '../src/mapPins'
+import { isMapPinActive, previewMapPinColor, syncMapPins } from '../src/mapPins'
 
 const tick = () => new Promise<void>(resolve => setImmediate(resolve))
 const place = (id: string): Place => ({ id, country: 'FR', name: '', category: 'red', lon: 2, lat: 47, note: '', score: 5 })
@@ -30,6 +30,7 @@ function fixture() {
   const diffs: GeoJSONSourceDiff[] = []
   const images = new Map<string, string>()
   const updatedImages: string[] = []
+  const opacity = new Map<string, number>()
   const source = {
     setData: async (data: FeatureCollection) => { replacements.push(data) },
     updateData: async (diff: GeoJSONSourceDiff) => { diffs.push(diff) },
@@ -39,10 +40,67 @@ function fixture() {
     hasImage: (id: string) => images.has(id),
     addImage: (id: string, value: string) => images.set(id, value),
     updateImage: (id: string, value: string) => { images.set(id, value); updatedImages.push(id) },
+    setFeatureState: ({ id }: { id: string }, value: { pinOpacity: number }) => opacity.set(id, value.pinOpacity),
+    removeFeatureState: ({ id }: { id: string }) => opacity.delete(id),
     triggerRepaint() {},
   } as unknown as AtlasMap
-  return { map, source, replacements, diffs, images, updatedImages }
+  return { map, source, replacements, diffs, images, updatedImages, opacity }
 }
+
+test('pin fades keep the source stable during playback and reverse when a pin is restored', async () => {
+  const { map, diffs, opacity, replacements } = fixture()
+  const originalFrame = globalThis.requestAnimationFrame
+  const originalCancel = globalThis.cancelAnimationFrame
+  const frames = new Map<number, FrameRequestCallback>()
+  let next = 0
+  globalThis.requestAnimationFrame = draw => { frames.set(++next, draw); return next }
+  globalThis.cancelAnimationFrame = id => { frames.delete(id) }
+  const frame = (time: number) => {
+    const current = [...frames.values()]
+    frames.clear()
+    current.forEach(draw => draw(time))
+  }
+  try {
+    const a = place('a'), b = place('b')
+    syncMapPins(map, [a], color, undefined, true)
+    await tick()
+    assert.equal(opacity.size, 0)
+    syncMapPins(map, [a, b], color, undefined, true)
+    await tick()
+    assert.equal(opacity.get('b'), 0)
+    frame(0)
+    frame(100)
+    assert.ok(opacity.get('b')! > 0 && opacity.get('b')! < 1)
+    assert.equal(diffs.length, 1)
+    frame(270)
+    assert.equal(opacity.has('b'), false)
+
+    syncMapPins(map, [a], color, undefined, true)
+    assert.equal(isMapPinActive(map, 'b'), false)
+    frame(300)
+    frame(420)
+    const fading = opacity.get('b')!
+    assert.ok(fading < 1 && fading > 0)
+    assert.equal(diffs.length, 1)
+    syncMapPins(map, [a, b], color, undefined, true)
+    assert.equal(isMapPinActive(map, 'b'), true)
+    assert.equal(opacity.get('b'), fading)
+    frame(430)
+    frame(710)
+    assert.equal(opacity.has('b'), false)
+    assert.equal(diffs.length, 1)
+
+    syncMapPins(map, [a], color, undefined, true)
+    frame(800)
+    frame(1030)
+    await tick()
+    assert.deepEqual(diffs.at(-1)?.remove, ['b'])
+    assert.equal(replacements.length, 1)
+  } finally {
+    globalThis.requestAnimationFrame = originalFrame
+    globalThis.cancelAnimationFrame = originalCancel
+  }
+})
 
 test('pin updates send only affected IDs and skip changes to notes or scores', async () => {
   const { map, replacements, diffs } = fixture()

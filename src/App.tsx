@@ -14,7 +14,7 @@ import { AtlasIcon } from './AtlasIcon'
 import { OverviewIcon } from './OverviewIcon'
 import { MarkIcon } from './MarkIcon'
 import { CategoryColorPicker } from './CategoryColorPicker'
-import { previewMapPinColor, syncMapPins } from './mapPins'
+import { isMapPinActive, previewMapPinColor, syncMapPins } from './mapPins'
 import { loadBasemap } from './mapBasemap'
 import { ANTARCTICA_LABEL, installAntarcticaLabel } from './mapAntarcticaLabel'
 import { COUNTRY_HIT_LAYER, COUNTRY_MAP_SOURCE, SMALL_COUNTRY_LAYER, countryMapTarget, installCountryMapLayers, setCountryMapState, updateCoastalCoverVisibility, updateCountryBorderVisibility } from './mapCountryLayers'
@@ -686,13 +686,14 @@ export default function App() {
           } catch (error) { console.error('[World Atlas country boundaries]', error) }
         })
         instance.addSource('atlas-pins', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: [] } })
+        const pinOpacity: maplibregl.ExpressionSpecification = ['number', ['feature-state', 'pinOpacity'], 1]
         instance.addLayer({
           id: 'atlas-pin-dots', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false],
           layout: {
             'icon-image': ['get', 'markIcon'], 'icon-size': 0.8, 'icon-anchor': 'bottom', 'icon-offset': [0, 4],
             'icon-allow-overlap': true, 'icon-ignore-placement': true,
           },
-          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] },
+          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, pinOpacity] },
         })
         instance.addLayer({
           id: 'atlas-pin-favorites', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], true],
@@ -702,7 +703,7 @@ export default function App() {
             'icon-offset': ['case', ['get', 'rated'], ['literal', [0, 4]], ['literal', [0, 0]]],
             'icon-allow-overlap': true, 'icon-ignore-placement': true,
           },
-          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, 1] },
+          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, pinOpacity] },
         })
         instance.addLayer({
           id: 'atlas-pin-selected', type: 'symbol', source: 'atlas-pins',
@@ -712,7 +713,7 @@ export default function App() {
             'icon-offset': ['case', ['all', ['get', 'favorite'], ['!', ['get', 'rated']]], ['literal', [0, 0]], ['literal', [0, 4]]],
             'icon-allow-overlap': true, 'icon-ignore-placement': true,
           },
-          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0] },
+          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], pinOpacity, 0] },
         })
         instance.addSource('atlas-measurement', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-measurement-line', type: 'line', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#67e3b5', 'line-width': 2.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 } })
@@ -760,6 +761,7 @@ export default function App() {
     })
     let hoverFrame=0
     const savedCountry = (id: string) => {
+      if (!isMapPinActive(instance, id)) return ''
       const place = dataRef.current.places.find(item => item.id === id)
       return place && isCountryPlace(place) ? normalizeCountryCode(countryFlagCode(place.country)) : ''
     }
@@ -977,8 +979,8 @@ export default function App() {
   }, [map, dockExpanded, data.dockTab])
   useEffect(() => {
     if (map && mapReady) syncMapPins(map, overviewPlaces, category => colorForCategory(category, data.categoryColors),
-      layers.showMarkerRatings ? data.language : undefined)
-  }, [map, mapReady, overviewPlaces, data.categoryColors, data.language, layers.showMarkerRatings])
+      layers.showMarkerRatings ? data.language : undefined, layers.markers && controlMotionEnabled(map.getContainer()))
+  }, [map, mapReady, overviewPlaces, data.categoryColors, data.language, data.controlMotion, layers.markers, layers.showMarkerRatings])
   useEffect(() => {
     if(!map || !mapReady || !map.getSource('atlas-pins'))return
     for(const id of previousMapSelection.current)map.removeFeatureState({source:'atlas-pins',id}, 'selected')
@@ -1381,10 +1383,11 @@ export default function App() {
     const left = Math.min(start.x,x), right = Math.max(start.x,x), top = Math.min(start.y,y), bottom = Math.max(start.y,y)
     if (right-left > 5 || bottom-top > 5) {
       const features = map.getLayer('atlas-pin-dots') ? map.queryRenderedFeatures([[left,top],[right,bottom]], { layers:['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] }) : []
-      const found = [...new Set(features.map(feature => String(feature.properties?.id || '')).filter(Boolean))]
+      const found = [...new Set(features.map(feature => String(feature.properties?.id || '')).filter(id=>id&&isMapPinActive(map,id)))]
       setMapSelectionIds(ids => [...new Set([...(start.shift ? ids : []), ...found])])
     } else {
-      const point = map.getLayer('atlas-pin-dots') ? map.queryRenderedFeatures([x,y], { layers:['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] })[0] : undefined
+      const point = map.getLayer('atlas-pin-dots') ? map.queryRenderedFeatures([x,y], { layers:['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites'] })
+        .find(feature=>isMapPinActive(map,String(feature.properties?.id || ''))) : undefined
       const id = String(point?.properties?.id || '')
       setMapSelectionIds(ids => id ? start.shift ? [...new Set([...ids,id])] : [id] : start.shift ? ids : [])
     }
