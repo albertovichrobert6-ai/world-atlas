@@ -359,15 +359,16 @@
 .country-languages-popover li + li { border-top: 1px solid var(--card-line); }
 .country-languages-popover small { color: var(--card-muted); font-weight: 400; }
 
-.country-summary { margin-top: 15px; color: var(--card-subtle); line-height: 1.65; }
+.country-summary { margin-top: 10px; color: var(--card-subtle); line-height: 1.65; }
 .country-summary p { margin: 0; }
 .country-summary:not(.is-expanded) p {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.country-summary > button { padding: 8px 0; color: var(--card-accent); }
+.country-summary-actions { flex: none; padding: 0 25px 6px 17px; }
+.country-summary-actions > button { padding: 4px 0; color: var(--card-accent); }
 .country-source-controls { margin-top: 12px; }
 .country-sheet .country-source-toggle { display: flex; align-items: center; gap: 4px; padding: 2px 0; color: var(--card-muted); }
 .country-source-toggle[aria-expanded=true] > svg { transform: rotate(180deg); }
@@ -419,6 +420,7 @@
 
 @container (max-width: 350px) {
   .country-sheet-scroll { padding-inline: 11px; }
+  .country-summary-actions { padding-inline-start: 11px; }
   .country-sheet-head { gap: 6px; }
 }
 

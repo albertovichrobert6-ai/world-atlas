@@ -301,9 +301,6 @@ export default function CountrySheet({
             </dl>
         {mode==='full'&&profile?.summary&&<div className={'country-summary'+(summaryOpen?' is-expanded':'')}>
           <p ref={summaryNode} lang={profile.article?.language}>{profile.summary}</p>
-          {(summaryOpen||summaryClipped)&&<button type="button" aria-expanded={summaryOpen} onClick={()=>setSummaryOpen(open=>!open)}>
-            {summaryOpen?text('Свернуть текст','Less'):text('Ещё','More')}
-          </button>}
         </div>}
         {mode === 'full' && <div className="country-source-controls">
             <button
@@ -334,6 +331,14 @@ export default function CountrySheet({
       </section>}
       </>}
     </div>
+
+    {mode === 'full' && profile?.summary && (summaryOpen || summaryClipped) &&
+      <div className="country-summary-actions">
+        <button type="button" aria-expanded={summaryOpen} onClick={()=>{
+          if (!summaryOpen) summaryNode.current?.scrollIntoView({block:'nearest',inline:'nearest'})
+          setSummaryOpen(!summaryOpen)
+        }}>{summaryOpen ? text('Свернуть текст','Less') : text('Ещё','More')}</button>
+      </div>}
 
     {saveError && <div className="country-sheet-save-error" role="alert">{text('Не удалось сохранить изменения.', 'Changes could not be saved.')}</div>}
     <button type="button" className="country-sheet-resize" aria-label={resizeLabel} title={resizeLabel} {...handlers}
