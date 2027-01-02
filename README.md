@@ -10,6 +10,10 @@
 
 ## Getting started
 
+### Open the browser edition
+
+[Open World Atlas in your browser](https://albertovichrobert6-ai.github.io/world-atlas/). The hosted edition supports country tags, personal ratings, favorites, notes, workspaces, and backup links. It uses bundled country facts and local data. Run from source for server features such as geographic place search and published statistics in Compare.
+
 ### Windows app
 
 Download the latest Windows x64 release from [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest). Choose **WorldAtlas-Setup.exe** to install World Atlas with Start menu and desktop shortcuts, or **WorldAtlas.exe** to run the portable edition. The release includes SHA-256 checksums. See the [Windows guide](docs/windows-desktop.md) for profile locations, updates, and migration.

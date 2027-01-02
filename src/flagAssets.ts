@@ -2,7 +2,8 @@ import { normalizeCountryCode } from './countryCatalog'
 
 export function flagAssetUrls(code: string) {
   const normalized = normalizeCountryCode(code).toLowerCase()
-  return normalized ? [`/flags/svg/${normalized}.svg`, `/flags/${normalized}.png`] : []
+  const base = import.meta.env?.BASE_URL ?? '/'
+  return normalized ? [`${base}flags/svg/${normalized}.svg`, `${base}flags/${normalized}.png`] : []
 }
 
 // Keep edge emblems in frame and preserve flags with details across their full width.
