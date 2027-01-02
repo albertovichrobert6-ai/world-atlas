@@ -36,8 +36,8 @@
 }
 .appearance-settings button:hover,
 .appearance-settings button[aria-pressed=true] {
-  border-color: var(--green);
-  color: var(--green);
+  border-color: var(--theme-readable-accent, var(--green));
+  color: var(--theme-readable-accent, var(--green));
 }
 .appearance-settings :is(summary, button, input):focus-visible {
   outline: 2px solid var(--green);

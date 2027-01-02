@@ -155,8 +155,9 @@
   stroke-width: 1.65;
 }
 .country-star-outline {
-  stroke: none;
-  fill: color-mix(in srgb, var(--card-muted) 32%, transparent);
+  stroke: color-mix(in srgb, var(--card-text) 59%, var(--card-bg));
+  stroke-width: 1;
+  fill: color-mix(in srgb, var(--card-text) 26%, var(--card-bg));
 }
 .country-star-fill {
   fill: #e95738;
@@ -165,6 +166,7 @@
   --fraction: clamp(0, var(--country-rating-visual) * .6 - var(--country-star-index), 1);
   clip-path: inset(0 calc(100% - var(--fraction) * 100%) 0 0);
 }
+.app.light .country-star-fill { fill: #bd412b; }
 .country-rating-value {
   position: relative;
   display: grid;

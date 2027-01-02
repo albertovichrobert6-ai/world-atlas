@@ -73,9 +73,9 @@
   background: #100f0d;
 }
 .day-night-scene { width: 100%; height: 100%; display: block; pointer-events: none; }
-.projection-globe-icon { fill: #10273f; }
-.projection-flat-icon { stroke: #c4cbd0; }
-.projection-toggle[aria-checked=true] .projection-flat-icon { stroke: #1c2228; }
+.projection-globe-icon { fill: #0c2239; }
+.projection-flat-icon { stroke: #e4e9ec; }
+.projection-toggle[aria-checked=true] .projection-flat-icon { stroke: #13191f; }
 .sky-disc { transition: transform 325ms cubic-bezier(.49,0,.32,1); }
 .sky-shadow {
   transform-origin: 17px 18px;

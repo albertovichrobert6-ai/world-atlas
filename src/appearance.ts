@@ -46,6 +46,13 @@ export function isDarkPalette(palette: Palette) {
   return contrast('#ffffff', palette.panel) >= contrast('#000000', palette.panel)
 }
 
+function readableAccent(palette: Palette) {
+  const againstControls = (color: string) => Math.min(contrast(color, palette.panel), contrast(color, palette.surface))
+  if (againstControls(palette.accent) >= 4.5) return palette.accent
+  if (againstControls(palette.text) >= 4.5) return palette.text
+  return againstControls('#ffffff') > againstControls('#000000') ? '#ffffff' : '#000000'
+}
+
 export function paletteVariables(palette?: Palette): CSSProperties {
   if (!palette) return {}
   return {
@@ -57,6 +64,7 @@ export function paletteVariables(palette?: Palette): CSSProperties {
     '--subtle': 'color-mix(in srgb, var(--text) 88%, var(--panel))',
     '--muted': 'color-mix(in srgb, var(--text) 73%, var(--panel))',
     '--green': palette.accent,
+    '--theme-readable-accent': readableAccent(palette),
     '--theme-on-accent': contrast('#000000', palette.accent) >= contrast('#ffffff', palette.accent) ? '#000000' : '#ffffff',
   } as CSSProperties
 }

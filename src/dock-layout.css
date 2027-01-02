@@ -13,3 +13,10 @@
   background: #13181f;
 }
 .app.light > .map[data-software-renderer] ~ .dock { background: #fafcfb; }
+
+.dock-heading .dock-icon,
+.dock-tabs button.active {
+  color: var(--theme-readable-accent, var(--green));
+}
+.dock-heading small { color: var(--subtle); }
+.dock-tabs button.active > span { text-shadow: 0 0 .45px currentColor; }
