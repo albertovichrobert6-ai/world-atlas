@@ -89,7 +89,7 @@ El almacenamiento del navegador y el perfil de Electron son los modos predetermi
 
 ## Historial de desarrollo
 
-El commit más antiguo que se conserva es del **21 de octubre de 2026**. Los registros disponibles de Codex recogen aproximadamente **31 horas y 12 minutos** de actividad y **1 351 097 438 tokens** en dos periodos documentados hasta el 3 de diciembre de 2026. El coste estimado según las tarifas de la API asciende a **351,00 USD**.
+El commit más antiguo que se conserva es del **21 de octubre de 2026**. Hasta el **2 de enero de 2027**, los registros de World Atlas recogen aproximadamente **55 horas y 31 minutos** de actividad de Codex y **2 249 715 341 tokens**, incluida la entrada en caché. Estas cifras corresponden al desarrollo. La aplicación funciona sin una clave de OpenAI ni descargas de modelos.
 
 La estimación actualizada para un proveedor externo, con el alcance actual, es de **565–980 horas**, o **14 125–48 020 USD**. [Desglose por modelo, estimación de esfuerzo y metodología](../development-history.md)
 

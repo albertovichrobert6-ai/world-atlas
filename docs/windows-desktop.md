@@ -4,15 +4,9 @@ The [source ZIP](https://github.com/albertovichrobert6-ai/world-atlas/archive/re
 
 The Windows builds include Electron and the local API. **WorldAtlas.exe** runs directly. **WorldAtlas-Setup.exe** installs for the current Windows user and creates shortcuts. Published Windows packages are listed in [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases).
 
-## Download sizes
+## Downloads
 
-| Download | Size |
-| --- | ---: |
-| Source ZIP | about 73 MiB |
-| `WorldAtlas.exe` portable build for Windows x64 | 433.4 MiB |
-| `WorldAtlas-Setup.exe` installer for Windows x64 | 180.3 MiB |
-
-The source ZIP extracts to about **92 MiB**. Node.js, npm dependencies and profile data use additional disk space. The EXE sizes are for World Atlas 0.1.1. The release includes checksums. These packages are unsigned, so Windows SmartScreen may show a warning.
+Both Windows x64 packages are public. GitHub lists the current file sizes and SHA-256 checksums on the release page. Windows SmartScreen may show a warning for unsigned packages. [Installer](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest/download/WorldAtlas-Setup.exe) · [Portable build](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest/download/WorldAtlas.exe) · [Latest release](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest)
 
 ## Data and migration
 

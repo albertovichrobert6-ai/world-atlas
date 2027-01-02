@@ -89,7 +89,7 @@ Le stockage dans le navigateur ou dans le profil Electron est utilisé par défa
 
 ## Historique du développement
 
-Le plus ancien commit conservé date du **21 octobre 2026**. Les journaux Codex disponibles recensent environ **31 heures et 12 minutes** d’activité et **1 351 097 438 jetons** sur deux périodes documentées qui se terminent le 3 décembre 2026. Le coût équivalent estimé selon les tarifs de l’API s’élève à **351,00 USD**.
+Le plus ancien commit conservé date du **21 octobre 2026**. Les journaux disponibles de World Atlas jusqu’au **2 janvier 2027** recensent environ **55 heures et 31 minutes** d’activité de Codex et **2 249 715 341 jetons**, dont les entrées mises en cache. Ces chiffres concernent le développement. L’application fonctionne sans clé OpenAI ni téléchargement de modèle.
 
 L’estimation actualisée pour un prestataire, à périmètre actuel, est de **565 à 980 heures**, soit **14 125 à 48 020 USD**. [Répartition par modèle, estimation de la charge et méthodologie](../development-history.md)
 

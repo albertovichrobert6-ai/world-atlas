@@ -16,7 +16,7 @@
 
 ### Windows app
 
-Download the latest Windows x64 release from [GitHub Releases](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest). Choose **WorldAtlas-Setup.exe** to install World Atlas with Start menu and desktop shortcuts, or **WorldAtlas.exe** to run the portable edition. The release includes SHA-256 checksums. See the [Windows guide](docs/windows-desktop.md) for profile locations, updates, and migration.
+Download the latest Windows x64 build without a GitHub account. The installer creates Start menu and desktop shortcuts. The portable build runs directly. [Installer](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest/download/WorldAtlas-Setup.exe) · [Portable](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest/download/WorldAtlas.exe) · [Release notes and checksums](https://github.com/albertovichrobert6-ai/world-atlas/releases/latest) · [Windows guide](docs/windows-desktop.md)
 
 ### Run from source in a desktop browser
 
@@ -31,12 +31,12 @@ If your Windows policy prevents running batch files, open a terminal in the fold
 
 | View | What you can do |
 | --- | --- |
-| **Map and globe** | Search countries, cities and places, revisit recently selected countries, and tag countries and territories. Open country cards with sourced facts, notes, a personal rating and an independent Compare switch. Measure distances, draw on the map or stack country outlines to compare sizes. |
+| **Map and globe** | Search countries, cities and places, revisit recently selected countries, and tag countries and territories. Map pins fade in and out, and transition between a pin and a star when favorites change. Open country cards with sourced facts, notes, a personal rating and an independent Compare switch. Measure distances, draw on the map or stack country outlines to compare sizes. |
 | **Overview** | Explore connections between tagged countries and territories. Drag nodes and open country notes. The settings menu has separate switches for the startup animation and for bubble motion while idle. |
 | **Charts** | View personal ratings as charts, sort and filter saved countries, and browse the addition and removal timeline by date. The world count tracks the 193 UN member states and two observer states. |
 | **Compare** | Compare up to six countries across 30 criteria in seven sections. Inspect the published value, unit, year and coverage. Switch between Data, Equal and You. Compare displays preliminary positions when coverage is limited and keeps distinct scores readable. |
 | **Tags, Table and Favorites** | Use color-coded categories, browse a table of saved countries, and filter or sort favorites. Favorites and Compare have separate controls. |
-| **Notes** | Write country notes with formatted text, images, tables and drawings. Play audio recordings already saved in notes or restored from a backup. |
+| **Notes** | Open up to four country notes side by side, resize and rearrange panes, and edit with a shared toolbar. Switch individual notes between formatted text and a drawing canvas. Play audio recordings saved in notes or restored from a backup. |
 | **Workspaces** | Keep independent collections for relocation, travel or study. Export a full atlas backup with workspaces, country notes, audio, comparisons and settings. |
 
 ## Screenshots
@@ -96,9 +96,9 @@ Browser storage and the Electron profile are the default storage modes. PostgreS
 
 ## Development history
 
-The earliest preserved commit is dated **October 21, 2026**. Available Codex logs record approximately **31 hours 12 minutes** of activity and **1,351,097,438 tokens** across two documented periods ending December 3, 2026. Their estimated API equivalent totals **$351.00**.
+The earliest preserved commit is dated **October 21, 2026**. Available project logs through **January 2, 2027** record approximately **55 hours 31 minutes** of Codex activity and **2,249,715,341 tokens**, including cached input. The latest audit adds **898,617,903 tokens** with a breakdown by model and token type. These are development figures. World Atlas runs without an OpenAI API key or a model download. [Usage breakdown and methodology](docs/development-history.md)
 
-An updated contractor estimate for the current scope is **565–980 hours** or **$14,125–$48,020 USD**. [Model breakdown, effort estimate and methodology](docs/development-history.md)
+The December 3 benchmark estimated **565–980 hours** of commissioned development, or **$14,125–$48,020 USD**. [Effort estimate](docs/development-history.md#estimated-cost-to-build-the-december-3-scope)
 
 ## Build and test
 
