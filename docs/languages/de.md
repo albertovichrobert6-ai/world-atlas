@@ -1,6 +1,6 @@
 # World Atlas
 
-[![World-Atlas-Karte mit der Länderkarte der USA, markierten Ländern und der Atlas-Symbolleiste](../screenshots/map.png)](../screenshots/map.png)
+[![World-Atlas-Karte mit der Länderkarte der USA, Bewertungssternen und markierten Ländern](../screenshots/map.png)](../screenshots/map.png)
 
 **Ein persönlicher Atlas zum Erkunden von Ländern, Vergleichen veröffentlichter Statistiken und Festhalten von Rechercheergebnissen.** Nutze ihn als Windows-App oder starte ihn aus dem Quellcode in einem Desktopbrowser.
 
@@ -41,7 +41,7 @@ Die aktuelle Version für Windows x64 findest du unter [GitHub Releases](https:/
 
 Veröffentlichte Statistiken, persönliche Bewertungen und die finale Platzierung von sechs Ländern.
 
-[![Vergleich von Irland, den USA, Kanada, Australien, Italien und Japan](../screenshots/comparison-current.png)](../screenshots/comparison-current.png)
+[![Vergleich von Irland, Australien, den USA, Kanada, Japan und Neuseeland](../screenshots/comparison-current.png)](../screenshots/comparison-current.png)
 
 ### Atlas-Übersicht
 

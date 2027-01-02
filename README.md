@@ -1,6 +1,6 @@
 # World Atlas
 
-[![World Atlas map with the United States country card, tagged countries, and the atlas toolbar](docs/screenshots/map.png)](docs/screenshots/map.png)
+[![World Atlas map with the United States country card, rating stars, and tagged countries](docs/screenshots/map.png)](docs/screenshots/map.png)
 
 **A personal atlas for exploring countries, comparing published statistics, and keeping research notes.** Run it as a Windows desktop app or in a desktop browser from source.
 
@@ -45,7 +45,7 @@ If your Windows policy prevents running batch files, open a terminal in the fold
 
 Published statistics, personal ratings, and the final rankings for six countries.
 
-[![Compare shows Ireland, the United States, Canada, Australia, Italy and Japan](docs/screenshots/comparison-current.png)](docs/screenshots/comparison-current.png)
+[![Compare shows Ireland, Australia, the United States, Canada, Japan and New Zealand](docs/screenshots/comparison-current.png)](docs/screenshots/comparison-current.png)
 
 ### Atlas overview
 

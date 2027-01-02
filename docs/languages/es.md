@@ -1,6 +1,6 @@
 # World Atlas
 
-[![Mapa de World Atlas con la ficha de Estados Unidos, países etiquetados y la barra de herramientas](../screenshots/map.png)](../screenshots/map.png)
+[![Mapa de World Atlas con la ficha de Estados Unidos, estrellas de valoración y países etiquetados](../screenshots/map.png)](../screenshots/map.png)
 
 **Un atlas personal para explorar países, comparar estadísticas publicadas y tomar notas de investigación.** Úsalo como aplicación para Windows o ejecútalo desde el código fuente en un navegador de escritorio.
 
@@ -41,7 +41,7 @@ Descarga la versión más reciente para Windows x64 desde [GitHub Releases](http
 
 Estadísticas publicadas, valoraciones personales y clasificación final de seis países.
 
-[![Comparación de Irlanda, Estados Unidos, Canadá, Australia, Italia y Japón](../screenshots/comparison-current.png)](../screenshots/comparison-current.png)
+[![Comparación de Irlanda, Australia, Estados Unidos, Canadá, Japón y Nueva Zelanda](../screenshots/comparison-current.png)](../screenshots/comparison-current.png)
 
 ### Vista general del atlas
 
