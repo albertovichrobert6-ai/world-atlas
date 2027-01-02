@@ -9,7 +9,7 @@ const starCount = 6
 const starOutline = 'M12 2.5 15 8.6 22 9.6 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.6 9 8.6Z'
 const step = 1
 const formatters = Object.fromEntries(languages.map(({ code, locale }) => [
-  code, new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  code, new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
 ]))
 const normalize = (rating: number) => Math.round(Math.max(0, Math.min(maximum, rating)) * 10) / 10
 
