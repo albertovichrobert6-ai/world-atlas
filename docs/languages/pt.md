@@ -89,7 +89,7 @@ O armazenamento do navegador e o perfil do Electron são os modos padrão. A sin
 
 ## Histórico de desenvolvimento
 
-O commit mais antigo preservado é de **21 de outubro de 2026**. Até **2 de janeiro de 2027**, os registros disponíveis do World Atlas contabilizam aproximadamente **55 horas e 31 minutos** de atividade do Codex e **2.249.715.341 tokens**, incluindo entradas em cache. Esses dados se referem ao desenvolvimento. O aplicativo funciona sem chave da OpenAI ou download de modelos.
+O commit mais antigo preservado é de **21 de outubro de 2026**. Até **2 de janeiro de 2027**, os registros disponíveis do World Atlas contabilizam aproximadamente **56 horas e 45 minutos** de atividade do Codex e **2.303.370.688 tokens**, com custo equivalente de API estimado em **US$ 650,71**. Esses dados se referem ao desenvolvimento. O aplicativo funciona sem chave da OpenAI ou download de modelos.
 
 A estimativa atualizada para contratação externa no escopo atual é de **565–980 horas**, ou **US$ 14.125–48.020**. [Detalhamento por modelo, estimativa de esforço e metodologia](../development-history.md)
 

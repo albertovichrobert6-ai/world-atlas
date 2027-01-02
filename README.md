@@ -96,7 +96,7 @@ Browser storage and the Electron profile are the default storage modes. PostgreS
 
 ## Development history
 
-The earliest preserved commit is dated **October 21, 2026**. Available project logs through **January 2, 2027** record approximately **55 hours 31 minutes** of Codex activity and **2,249,715,341 tokens**, including cached input. The latest audit adds **898,617,903 tokens** with a breakdown by model and token type. These are development figures. World Atlas runs without an OpenAI API key or a model download. [Usage breakdown and methodology](docs/development-history.md)
+The earliest preserved commit is dated **October 21, 2026**. Available project records through **January 2, 2027** show approximately **56 hours 45 minutes** of Codex activity and **2,303,370,688 tokens**, with an estimated API equivalent of **$650.71**. These are development figures. World Atlas runs without an OpenAI API key or a model download. [All-time usage by model and methodology](docs/development-history.md)
 
 The December 3 benchmark estimated **565–980 hours** of commissioned development, or **$14,125–$48,020 USD**. [Effort estimate](docs/development-history.md#estimated-cost-to-build-the-december-3-scope)
 

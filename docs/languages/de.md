@@ -89,7 +89,7 @@ Standardmäßig werden Daten im Browser oder im Electron-Profil gespeichert. Die
 
 ## Entwicklungsgeschichte
 
-Der älteste erhaltene Commit stammt vom **21. Oktober 2026**. Die verfügbaren World-Atlas-Protokolle bis zum **2. Januar 2027** verzeichnen rund **55 Stunden und 31 Minuten** Codex-Aktivität und **2.249.715.341 Tokens** einschließlich zwischengespeicherter Eingaben. Diese Zahlen betreffen die Entwicklung. Die App läuft ohne OpenAI-Schlüssel und ohne Modelldownload.
+Der älteste erhaltene Commit stammt vom **21. Oktober 2026**. Die verfügbaren World-Atlas-Protokolle bis zum **2. Januar 2027** verzeichnen rund **56 Stunden und 45 Minuten** Codex-Aktivität und **2.303.370.688 Tokens** bei geschätzten API-Kosten von **650,71 USD**. Diese Zahlen betreffen die Entwicklung. Die App läuft ohne OpenAI-Schlüssel und ohne Modelldownload.
 
 Die aktualisierte Schätzung für externe Entwicklungsarbeit im aktuellen Umfang beträgt **565–980 Stunden** beziehungsweise **14.125–48.020 USD**. [Aufschlüsselung nach Modellen, Aufwandsschätzung und Methodik](../development-history.md)
 
