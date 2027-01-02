@@ -8,6 +8,7 @@ import { createWorkspaceStorage, MAX_WORKSPACES, workspaceSummary, workspaceDisp
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { NoteIcon } from './NoteIcon'
 import { exportAtlasBackup, importAtlasBackup, MAX_ATLAS_BACKUP_BYTES, readAtlasBackup } from './atlasBackup'
+import { createAtlasLink } from './atlasLink'
 import './workspaces.css'
 
 export default function WorkspacesPanel({language,dark,activeSummary}:{language:Language;dark:boolean;activeSummary:ReturnType<typeof workspaceSummary>}){
@@ -15,6 +16,7 @@ export default function WorkspacesPanel({language,dark,activeSummary}:{language:
   const root=useRef<HTMLElement>(null),[compact,setCompact]=useState(false)
   const input=useRef<HTMLInputElement>(null)
   const [backupBusy,setBackupBusy]=useState(false),[backupMessage,setBackupMessage]=useState('')
+  const [backupLink,setBackupLink]=useState('')
   useEffect(()=>{
     const body=root.current?.parentElement
     if(!body)return
@@ -46,6 +48,30 @@ export default function WorkspacesPanel({language,dark,activeSummary}:{language:
     }catch{setBackupMessage(t('Не удалось открыть копию. Проверьте формат и свободное место.','Could not restore the backup. Check its format and available storage.'))}
     finally{setBackupBusy(false)}
   }
+  async function prepareBackupLink() {
+    setBackupLink('')
+    if (!window.confirm(t(
+      'Создать ссылку со всеми рабочими пространствами, включая личные заметки? Любой, у кого есть ссылка, сможет прочитать эти данные.',
+      'Create a link containing all workspaces, including private notes? Anyone with the link can read the data.',
+    ))) return
+    setBackupBusy(true)
+    setBackupMessage('')
+    try {
+      window.dispatchEvent(new Event('world-atlas:flush'))
+      const backup = await exportAtlasBackup(localStorage)
+      setBackupLink(await createAtlasLink(backup, new URL(window.location.href)))
+    } catch {
+      setBackupMessage(t('Не удалось создать ссылку. Для больших атласов используй файл резервной копии.', 'Could not create a link. Use a backup file for large atlases.'))
+    } finally { setBackupBusy(false) }
+  }
+  async function copyBackupLink() {
+    try {
+      await navigator.clipboard.writeText(backupLink)
+      setBackupMessage(t('Ссылка скопирована', 'Link copied'))
+    } catch {
+      setBackupMessage(t('Выдели и скопируй ссылку из поля.', 'Select and copy the link from the field.'))
+    }
+  }
   const full=workspace.items.length>=MAX_WORKSPACES
   return <section ref={root} className={`workspaces-panel${compact?' is-compact':''}`} aria-label={t('Рабочие пространства','Workspaces')}>
 
@@ -63,6 +89,11 @@ export default function WorkspacesPanel({language,dark,activeSummary}:{language:
     <div className="workspace-backup">
       <button type="button" disabled={backupBusy} onClick={exportBackup}><AtlasActionIcon action="download" size={14}/>{t('Скачать копию атласа','Export atlas backup')}</button>
       <button type="button" disabled={backupBusy} onClick={()=>input.current?.click()}><AtlasActionIcon action="upload" size={14}/>{t('Открыть копию','Import backup')}</button>
+      {(location.protocol==='http:'||location.protocol==='https:')&&<button type="button" disabled={backupBusy} onClick={prepareBackupLink}>{t('Ссылка с копией атласа','Link with atlas backup')}</button>}
+      {backupLink&&<>
+        <input aria-label={t('Ссылка с копией атласа','Link with atlas backup')} value={backupLink} readOnly onFocus={event=>event.currentTarget.select()}/>
+        <button type="button" onClick={copyBackupLink}>{t('Копировать ссылку','Copy link')}</button>
+      </>}
       <input ref={input} type="file" accept="application/json,.json" hidden onChange={event=>{void importBackup(event.currentTarget.files?.[0]);event.currentTarget.value=''}}/>
       {backupMessage&&<p className="workspace-error" role="alert">{backupMessage}</p>}
     </div>

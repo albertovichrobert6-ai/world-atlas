@@ -4,6 +4,10 @@ import { WorkspaceContext } from './WorkspaceContext'
 import { createWorkspaceStorage, MAX_WORKSPACES, readWorkspaceRegistry, removeWorkspace, WORKSPACES_KEY, type WorkspaceRegistry } from './workspaceModel'
 import { deleteWorkspacePlaces } from './workspaceSync'
 import { DEFAULT_MAP_THEME } from './mapThemes'
+import { atlasLinkPayload, decodeAtlasLink } from './atlasLink'
+import { importAtlasBackup, readAtlasBackup } from './atlasBackup'
+import { translator } from './translate'
+import { isLanguage } from './language'
 
 export default function WorkspaceApp(){
   const [registry,setRegistry]=useState(()=>readWorkspaceRegistry(localStorage)),[error,setError]=useState('')
@@ -13,6 +17,41 @@ export default function WorkspaceApp(){
   const layouts=useRef(new Map<string,Map<string,{x:number;y:number}>>())
   if(!layouts.current.has(current.id))layouts.current.set(current.id,new Map())
   const storage=useMemo(()=>createWorkspaceStorage(localStorage,current.id,{registeredOnly:true}),[current.id])
+  const openingLink = useRef(false)
+  useEffect(() => {
+    const language = navigator.language.split('-')[0]
+    const t = translator(isLanguage(language) ? language : 'en')
+    async function openLink() {
+      if (openingLink.current) return
+      const url = new URL(window.location.href)
+      const payload = atlasLinkPayload(url)
+      if (payload === null) return
+      openingLink.current = true
+      try {
+        const backup = readAtlasBackup(await decodeAtlasLink(payload))
+        if (url.href !== window.location.href) return
+        url.hash = ''
+        if (!window.confirm(t(
+          'Открыть копию атласа из ссылки? Она заменит рабочие пространства в этом браузере. Если они нужны, сначала сохрани резервную копию.',
+          'Open the atlas backup from this link? It will replace this browser’s workspaces. Export your current atlas first if you need to keep it.',
+        ))) {
+          window.history.replaceState(null, '', url.href)
+          return
+        }
+        window.dispatchEvent(new Event('world-atlas:flush'))
+        await importAtlasBackup(localStorage, backup)
+        window.history.replaceState(null, '', url.href)
+        window.location.reload()
+      } catch {
+        window.alert(t('Не удалось открыть копию атласа из ссылки.', 'Could not open the atlas backup from this link.'))
+      } finally {
+        openingLink.current = false
+      }
+    }
+    window.addEventListener('hashchange', openLink)
+    void openLink()
+    return () => window.removeEventListener('hashchange', openLink)
+  }, [])
   useEffect(()=>{
     const followReplacement=(event:StorageEvent)=>{
       if(event.storageArea!==localStorage||event.key!==WORKSPACES_KEY)return
