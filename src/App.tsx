@@ -14,7 +14,7 @@ import { AtlasIcon } from './AtlasIcon'
 import { OverviewIcon } from './OverviewIcon'
 import { MarkIcon } from './MarkIcon'
 import { CategoryColorPicker } from './CategoryColorPicker'
-import { isMapPinActive, previewMapPinColor, syncMapPins } from './mapPins'
+import { isMapPinActive, pinLayers, previewMapPinColor, syncMapPins } from './mapPins'
 import { loadBasemap } from './mapBasemap'
 import { ANTARCTICA_LABEL, installAntarcticaLabel } from './mapAntarcticaLabel'
 import { COUNTRY_HIT_LAYER, COUNTRY_MAP_SOURCE, SMALL_COUNTRY_LAYER, countryMapTarget, installCountryMapLayers, setCountryMapState, updateCoastalCoverVisibility, updateCountryBorderVisibility } from './mapCountryLayers'
@@ -687,13 +687,19 @@ export default function App() {
         })
         instance.addSource('atlas-pins', { type: 'geojson', promoteId: 'id', data: { type: 'FeatureCollection', features: [] } })
         const pinOpacity: maplibregl.ExpressionSpecification = ['number', ['feature-state', 'pinOpacity'], 1]
+        const favorite = ['get', 'favorite'] as const
+        const favoriteMix: maplibregl.ExpressionSpecification = ['number', ['feature-state', 'favoriteMix'], ['case', [...favorite], 1, 0]]
+        const dotMix: maplibregl.ExpressionSpecification = ['-', 1, favoriteMix]
+        const markOpacity: maplibregl.ExpressionSpecification = ['case', ['get', 'rated'], pinOpacity, ['*', pinOpacity, ['case', [...favorite], favoriteMix, dotMix]]]
+        const alternateOpacity: maplibregl.ExpressionSpecification = ['*', pinOpacity, ['case', [...favorite], dotMix, favoriteMix]]
+        const selectedState: maplibregl.ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false]
         instance.addLayer({
           id: 'atlas-pin-dots', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], false],
           layout: {
             'icon-image': ['get', 'markIcon'], 'icon-size': 0.8, 'icon-anchor': 'bottom', 'icon-offset': [0, 4],
             'icon-allow-overlap': true, 'icon-ignore-placement': true,
           },
-          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, pinOpacity] },
+          paint: { 'icon-opacity': ['case', selectedState, 0, markOpacity] },
         })
         instance.addLayer({
           id: 'atlas-pin-favorites', type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'favorite'], true],
@@ -703,7 +709,7 @@ export default function App() {
             'icon-offset': ['case', ['get', 'rated'], ['literal', [0, 4]], ['literal', [0, 0]]],
             'icon-allow-overlap': true, 'icon-ignore-placement': true,
           },
-          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0, pinOpacity] },
+          paint: { 'icon-opacity': ['case', selectedState, 0, markOpacity] },
         })
         instance.addLayer({
           id: 'atlas-pin-selected', type: 'symbol', source: 'atlas-pins',
@@ -713,8 +719,22 @@ export default function App() {
             'icon-offset': ['case', ['all', ['get', 'favorite'], ['!', ['get', 'rated']]], ['literal', [0, 0]], ['literal', [0, 4]]],
             'icon-allow-overlap': true, 'icon-ignore-placement': true,
           },
-          paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], pinOpacity, 0] },
+          paint: { 'icon-opacity': ['case', selectedState, markOpacity, 0] },
         })
+        for (const selected of [false, true]) {
+          instance.addLayer({
+            id: selected ? 'atlas-pin-alternate-selected' : 'atlas-pin-alternate',
+            type: 'symbol', source: 'atlas-pins', filter: ['==', ['get', 'transitioning'], true],
+            layout: {
+              'icon-image': ['get', selected ? 'alternateSelectedIcon' : 'alternateIcon'],
+              'icon-size': selected ? 0.88 : ['case', [...favorite], 0.8, 0.9],
+              'icon-anchor': ['case', [...favorite], 'bottom', 'center'],
+              'icon-offset': ['case', [...favorite], ['literal', [0, 4]], ['literal', [0, 0]]],
+              'icon-allow-overlap': true, 'icon-ignore-placement': true,
+            },
+            paint: { 'icon-opacity': ['case', selectedState, selected ? alternateOpacity : 0, selected ? 0 : alternateOpacity] },
+          })
+        }
         instance.addSource('atlas-measurement', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
         instance.addLayer({ id: 'atlas-measurement-line', type: 'line', source: 'atlas-measurement', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#67e3b5', 'line-width': 2.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 } })
         createMeasureFlagIcon(instance)
@@ -1034,7 +1054,7 @@ export default function App() {
   }, [measureActive])
   useEffect(() => {
     if (!map || !mapReady) return
-    for (const id of ['atlas-pin-dots','atlas-pin-selected','atlas-pin-favorites']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.markers ? 'visible' : 'none')
+    for (const id of pinLayers) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers.markers ? 'visible' : 'none')
     if (map.getLayer('atlas-graticule-lines')) map.setLayoutProperty('atlas-graticule-lines', 'visibility', layers.grid ? 'visible' : 'none')
   }, [map, mapReady, layers.markers, layers.grid])
   useEffect(() => {

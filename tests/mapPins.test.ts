@@ -31,6 +31,7 @@ function fixture() {
   const images = new Map<string, string>()
   const updatedImages: string[] = []
   const opacity = new Map<string, number>()
+  const favoriteMix = new Map<string, number>()
   const source = {
     setData: async (data: FeatureCollection) => { replacements.push(data) },
     updateData: async (diff: GeoJSONSourceDiff) => { diffs.push(diff) },
@@ -40,15 +41,18 @@ function fixture() {
     hasImage: (id: string) => images.has(id),
     addImage: (id: string, value: string) => images.set(id, value),
     updateImage: (id: string, value: string) => { images.set(id, value); updatedImages.push(id) },
-    setFeatureState: ({ id }: { id: string }, value: { pinOpacity: number }) => opacity.set(id, value.pinOpacity),
-    removeFeatureState: ({ id }: { id: string }) => opacity.delete(id),
+    setFeatureState: ({ id }: { id: string }, value: { pinOpacity?: number; favoriteMix?: number }) => {
+      if (value.pinOpacity !== undefined) opacity.set(id, value.pinOpacity)
+      if (value.favoriteMix !== undefined) favoriteMix.set(id, value.favoriteMix)
+    },
+    removeFeatureState: ({ id }: { id: string }, key: string) => (key === 'favoriteMix' ? favoriteMix : opacity).delete(id),
     triggerRepaint() {},
   } as unknown as AtlasMap
-  return { map, source, replacements, diffs, images, updatedImages, opacity }
+  return { map, source, replacements, diffs, images, updatedImages, opacity, favoriteMix }
 }
 
-test('pin fades keep the source stable during playback and reverse when a pin is restored', async () => {
-  const { map, diffs, opacity, replacements } = fixture()
+test('pin and favorite fades keep the source stable during playback and support reversal', async () => {
+  const { map, diffs, opacity, favoriteMix, replacements } = fixture()
   const originalFrame = globalThis.requestAnimationFrame
   const originalCancel = globalThis.cancelAnimationFrame
   const frames = new Map<number, FrameRequestCallback>()
@@ -61,13 +65,14 @@ test('pin fades keep the source stable during playback and reverse when a pin is
     current.forEach(draw => draw(time))
   }
   try {
-    const a = place('a'), b = place('b')
+    const a = place('a'), b = { ...place('b'), favorite: true }
     syncMapPins(map, [a], color, undefined, true)
     await tick()
     assert.equal(opacity.size, 0)
     syncMapPins(map, [a, b], color, undefined, true)
     await tick()
     assert.equal(opacity.get('b'), 0)
+    assert.equal(diffs[0].add?.[0].properties.markIcon, 'atlas-pin-star-red-normal')
     frame(0)
     frame(100)
     assert.ok(opacity.get('b')! > 0 && opacity.get('b')! < 1)
@@ -95,6 +100,31 @@ test('pin fades keep the source stable during playback and reverse when a pin is
     frame(1030)
     await tick()
     assert.deepEqual(diffs.at(-1)?.remove, ['b'])
+
+    syncMapPins(map, [{ ...a, favorite: true }], color, undefined, true)
+    await tick()
+    assert.equal(favoriteMix.get('a'), 0)
+    assert.ok(diffs.at(-1)?.update?.[0].addOrUpdateProperties?.some(
+      ({ key, value }) => key === 'alternateIcon' && value === 'atlas-pin-dot-red-normal',
+    ))
+    const changes = diffs.length
+    frame(1100)
+    frame(1230)
+    assert.equal(favoriteMix.get('a'), 0.5)
+    assert.equal(diffs.length, changes)
+
+    syncMapPins(map, [a], color, undefined, true)
+    await tick()
+    assert.equal(favoriteMix.get('a'), 0.5)
+    frame(1250)
+    frame(1380)
+    assert.equal(favoriteMix.get('a'), 0.25)
+    frame(1520)
+    await tick()
+    assert.equal(favoriteMix.has('a'), false)
+    assert.ok(diffs.at(-1)?.update?.[0].addOrUpdateProperties?.some(
+      ({ key, value }) => key === 'transitioning' && value === false,
+    ))
     assert.equal(replacements.length, 1)
   } finally {
     globalThis.requestAnimationFrame = originalFrame
